@@ -1,0 +1,8 @@
+# Rev10 — memória, decisão preliminar
+Fonte primária: Microchip DS20005022F (2025), pp. 3, 9, 23, 31.
+https://ww1.microchip.com/downloads/aemDocuments/documents/MPD/ProductDocuments/DataSheets/SST39SF010A-SST39SF020A-SST39SF040-Data-Sheet-DS20005022.pdf
+
+A BOM Rev9 usa SST39SF010A-70-4C-PHE, efetivamente PDIP32 600 mil (corrige dúvida anterior). Alternativa SST39SF040-70-4C-PHE, 512 KiB, mesmo pinout funcional exceto pino 1 A18 e pino 30 A17, antes NC. A16 pino 2 já aterrado. Para manter função de leitura atual, ligar 1 e 30 ao GND no símbolo/circuito candidato. Não ligar pinos NC de uma peça sem conferir datasheet. Não requer banco adicional. Alternativa PLCC -55-4C-NHE exige adaptador e validação de carga: 55 ns especificado a 30 pF, 70 ns a 100 pF. Não assumir ganho de 15 ns em protoboard.
+Capacidade acessível por Flash permanece 64 KiB. Quatro imagens de 128 KiB atuais podem ser estendidas com FF para 512 KiB sem mudar primeiros 64 KiB. Não habilitar WE# nesta etapa. Programação interna e saves exigem caminho de execução independente e lógica de comando/proteção.
+SRAM U40 CY7C199CN-15PXC: 15 endereços, 32 KiB. Manter referência de 15 ns até qualificar substituta. SRAM de 55 ns não é equivalente na janela atual. Não usar capacidade como substituto de auditoria de tOE, tHZOE, tPWE, tSD, tHD e carga.
+Preços, disponibilidade, pinagem de SRAM alternativa e adaptadores ainda não verificados. Não comprar com base nesta decisão. Nenhuma alteração no esquemático ou liberação física.

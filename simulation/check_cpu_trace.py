@@ -8,6 +8,7 @@ acc=opb=out=ml=mh=None
 ram={}
 expected_writes=[]
 count=0
+conditional=[0,0]
 for line in Path("reports/cpu-trace.csv").read_text().splitlines():
     cycle,p,o,a,b,l,h=line.split(",")
     assert int(cycle)==count
@@ -18,6 +19,8 @@ for line in Path("reports/cpu-trace.csv").read_text().splitlines():
     data=(imm[pc] if src==0 else ((~(acc&opb) if code&32 else acc+opb)&255) if src==1 else ram[address] if src==2 else 0)
     target=None if mh is None else (mh<<8)|imm[pc]
     jump=dst==6 or (dst==7 and bool(acc&128))
+    if dst==7:
+        conditional[int(jump)]+=1
     if dst==0: opb=data
     elif dst==1: acc=data
     elif dst==2: out=data
@@ -44,3 +47,7 @@ if dst==5 and src!=2:
     expected_writes.pop()
 assert actual_writes==expected_writes, (len(actual_writes),len(expected_writes),next(((i,a,b) for i,(a,b) in enumerate(zip(actual_writes,expected_writes)) if a!=b),None))
 print(f"PASS SRAM write address/data sequence: {len(actual_writes)} writes")
+
+if len(sys.argv)>1:
+    assert all(conditional), conditional
+    print(f"PASS conditional branch coverage: not taken={conditional[0]}, taken={conditional[1]}")

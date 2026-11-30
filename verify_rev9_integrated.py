@@ -267,7 +267,7 @@ def timing_margins():
     )
 
 
-def report(path=DEFAULT_NETLIST):
+def report(path=DEFAULT_NETLIST, *, regression_only=False):
     connect_check(path)
     deferred_write_cases()
     reset_cases()
@@ -309,15 +309,16 @@ def report(path=DEFAULT_NETLIST):
     print("Lógica e distribuição, tabelas switching characteristics:")
     for model in ("SN74ACT00", "SN74ACT08", "SN74ACT11", "CDC328A"):
         print(f"https://www.ti.com/lit/gpn/{model}")
-    return int(bool(qualification_pending) or any(item.raw < RESERVE for item in margins))
+    return int(any(item.raw <= RESERVE for item in margins) or (bool(qualification_pending) and not regression_only))
 
 
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("netlist", type=Path, nargs="?", default=DEFAULT_NETLIST)
+    parser.add_argument('--regression-only', action='store_true', help='Testa regressões e margens; não libera fabricação.')
     args = parser.parse_args()
     try:
-        return report(args.netlist)
+        return report(args.netlist, regression_only=args.regression_only)
     except (OSError, ParseError, KeyError, ValueError) as error:
         parser.exit(1, f"[FAIL] {error}\n")
 

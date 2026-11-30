@@ -1,6 +1,8 @@
 """Independent architectural reference for the original ROM; compare PC and OUT."""
 from pathlib import Path
-op, imm = (Path(n).read_bytes() for n in ("rom_op.bin","rom_imm.bin"))
+import sys
+root=Path(sys.argv[1]) if len(sys.argv)>1 else Path('.')
+op, imm = ((root/n).read_bytes() for n in ("rom_op.bin","rom_imm.bin"))
 pc=0
 acc=opb=out=ml=mh=None
 ram={}

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 485" width="1000" height="485" role="img" aria-labelledby="title description">
+  <title id="title">Temporização da SRAM e condições para a captura</title>
+  <desc id="description">Limites de escrita da Rev. 8 com divisor ideal, seguidos da ordem a verificar para leitura seguida de escrita e escrita seguida de leitura.</desc>
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #172532; font-size: 14px; }
+    .heading { font-size: 25px; font-weight: 700; }
+    .section { font-size: 17px; font-weight: 650; }
+    .label { font-weight: 600; }
+    .muted { fill: #465765; }
+    .error { fill: #a02124; }
+  </style>
+  <rect width="1000" height="485" fill="#ffffff"/>
+  <text class="heading" x="35" y="40">SRAM e captura · limites para a Rev. 9</text>
+  <text class="muted" x="35" y="68">Referência: Rev. 8 com divisor ideal, ticks de 32 ns. Tempos a partir da borda do oscilador.</text>
+  <rect x="35" y="90" width="930" height="172" rx="8" fill="#f3f6f8"/>
+  <text class="section" x="52" y="119">Escrita ULA → SRAM</text>
+  <path d="M 192 170 H 912" fill="none" stroke="#607684" stroke-width="2"/>
+  <g fill="#fff" stroke-width="2">
+    <circle cx="246" cy="170" r="5" stroke="#607684"/>
+    <circle cx="605" cy="170" r="5" stroke="#a02124"/>
+    <circle cx="758" cy="170" r="5" stroke="#17644e"/>
+    <circle cx="853" cy="170" r="5" stroke="#17644e"/>
+  </g>
+  <text x="246" y="150" text-anchor="middle">98 ns</text>
+  <text class="error" x="605" y="150" text-anchor="middle">132 ns</text>
+  <text x="755" y="150" text-anchor="end">146,5 ns</text>
+  <text x="861" y="150" text-anchor="start">155,5 ns</text>
+  <text x="246" y="198" text-anchor="middle">OP válido</text>
+  <text class="error" x="595" y="198" text-anchor="end">~WE pode subir</text>
+  <text x="751" y="198" text-anchor="end">DQ válido</text>
+  <text x="863" y="198" text-anchor="start">Setup atendido</text>
+  <text class="error label" x="52" y="237">Déficit de setup: 23,5 ns. Com fechamento comum, DQ também pode ficar em Hi-Z 7,5 ns antes de ~WE subir.</text>
+  <text class="section" x="35" y="300">Ordem a verificar nas transições consecutivas</text>
+  <text class="label" x="35" y="335">Escrita → leitura</text>
+  <text x="205" y="335">~WE sobe → manter endereço e DQ → driver de escrita em Hi-Z → DIR de leitura → habilitar leitura</text>
+  <text class="label" x="35" y="371">Leitura → escrita</text>
+  <text x="205" y="371">Desabilitar saída da SRAM e 245 → ambos em Hi-Z → DIR de escrita → habilitar o driver → pulso ~WE</text>
+  <text class="label" x="35" y="407">Captura</text>
+  <text x="205" y="407">BUS válido até 129,5 ns → clock registrado a 132–141 ns → manter BUS pelo hold mínimo</text>
+  <text class="muted" x="35" y="454">A netlist de captura verifica os clocks. Os dados, o endereço e os sinais da SRAM ainda exigem a folha integrada.</text>
+</svg>

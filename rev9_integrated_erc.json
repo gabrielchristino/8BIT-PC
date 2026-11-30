@@ -1,0 +1,38 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-11-28T09:26:38-0300",
+    "included_severities": [
+        "error",
+        "warning"
+    ],
+    "kicad_version": "9.0.9",
+    "sheets": [
+        {
+            "path": "/PC e Flash de programa/",
+            "uuid_path": "/2731a142-29da-53b0-807f-4081d16319d5/9e8ecd84-a95f-5c57-8273-ebb24d36e64d",
+            "violations": []
+        },
+        {
+            "path": "/Multiplexação e registradores da ISA/",
+            "uuid_path": "/2731a142-29da-53b0-807f-4081d16319d5/9ab06beb-9200-595e-83aa-245a4b7c330b",
+            "violations": []
+        },
+        {
+            "path": "/SRAM com escrita postergada e encaminhamento em DQ/",
+            "uuid_path": "/2731a142-29da-53b0-807f-4081d16319d5/24b73457-ef62-5b1a-b368-40f3b8995c5d",
+            "violations": []
+        },
+        {
+            "path": "/Oscilador local, distribuição e reset de alimentação/",
+            "uuid_path": "/2731a142-29da-53b0-807f-4081d16319d5/2ff46464-97f3-5086-b65d-34e7a7b13787",
+            "violations": []
+        },
+        {
+            "path": "/",
+            "uuid_path": "/2731a142-29da-53b0-807f-4081d16319d5",
+            "violations": []
+        }
+    ],
+    "source": "rev9_integrated.kicad_sch"
+}

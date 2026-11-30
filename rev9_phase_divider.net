@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <design>
+    <source>/mnt/c/Users/gabri/projetos/isa1/rev9_phase_divider.kicad_sch</source>
+    <date>Fri Nov 27 22:48:50 2026</date>
+    <tool>Eeschema 7.0.11+dfsg-1build4</tool>
+    <sheet number="1" name="/" tstamps="/">
+      <title_block>
+        <title>Rev. 9 - Divisor por cinco</title>
+        <company/>
+        <rev/>
+        <date/>
+        <source>rev9_phase_divider.kicad_sch</source>
+        <comment number="1" value=""/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+  </design>
+  <components>
+    <comp ref="C1">
+      <value>100nF</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <libsource lib="Divider" part="Capacitor" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="rev9_phase_divider.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>dc787bf8-1929-59ab-9de1-46f573065b5f</tstamps>
+    </comp>
+    <comp ref="C2">
+      <value>100nF</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <libsource lib="Divider" part="Capacitor" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="rev9_phase_divider.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>473af3a1-c2ad-5a30-9184-8f8bc932059f</tstamps>
+    </comp>
+    <comp ref="C3">
+      <value>100nF</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <libsource lib="Divider" part="Capacitor" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="rev9_phase_divider.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>14fcd0b2-a580-5858-a950-e91dafd6070e</tstamps>
+    </comp>
+    <comp ref="J1">
+      <value>Alimentacao, clock e reset</value>
+      <footprint>Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical</footprint>
+      <libsource lib="Divider" part="Header5" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="rev9_phase_divider.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>83e79aef-6275-5934-80fc-0dda499f3fc2</tstamps>
+    </comp>
+    <comp ref="J2">
+      <value>Fases registradas e PC_CLK</value>
+      <footprint>Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical</footprint>
+      <libsource lib="Divider" part="Header6" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="rev9_phase_divider.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>51e86dcc-83ad-5fa0-8dff-f030d58ab809</tstamps>
+    </comp>
+    <comp ref="U1">
+      <value>SN74ACT74D</value>
+      <footprint>Package_SO:SOIC-14_3.9x8.7mm_P1.27mm</footprint>
+      <libsource lib="Divider" part="SN74ACT74D" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="rev9_phase_divider.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>76406f10-191c-5459-8ac3-f37d2a20cca3</tstamps>
+    </comp>
+    <comp ref="U2">
+      <value>SN74ACT74D</value>
+      <footprint>Package_SO:SOIC-14_3.9x8.7mm_P1.27mm</footprint>
+      <libsource lib="Divider" part="SN74ACT74D" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="rev9_phase_divider.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>b640cf84-ed68-5282-b357-9b6a54ad0ba9</tstamps>
+    </comp>
+    <comp ref="U3">
+      <value>SN74ACT74D</value>
+      <footprint>Package_SO:SOIC-14_3.9x8.7mm_P1.27mm</footprint>
+      <libsource lib="Divider" part="SN74ACT74D" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="rev9_phase_divider.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>dfa05cdd-a7f1-5f5a-b150-88c957367ee2</tstamps>
+    </comp>
+  </components>
+  <libparts>
+    <libpart lib="Divider" part="Capacitor">
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">Capacitor</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="passive"/>
+        <pin num="2" name="2" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Divider" part="Header5">
+      <fields>
+        <field name="Reference">J</field>
+        <field name="Value">Header5</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="passive"/>
+        <pin num="2" name="2" type="passive"/>
+        <pin num="3" name="3" type="passive"/>
+        <pin num="4" name="4" type="passive"/>
+        <pin num="5" name="5" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Divider" part="Header6">
+      <fields>
+        <field name="Reference">J</field>
+        <field name="Value">Header6</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="passive"/>
+        <pin num="2" name="2" type="passive"/>
+        <pin num="3" name="3" type="passive"/>
+        <pin num="4" name="4" type="passive"/>
+        <pin num="5" name="5" type="passive"/>
+        <pin num="6" name="6" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Divider" part="SN74ACT74D">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">SN74ACT74D</field>
+      </fields>
+      <pins>
+        <pin num="1" name="~{CLR1}" type="input"/>
+        <pin num="2" name="D1" type="input"/>
+        <pin num="3" name="CLK1" type="input"/>
+        <pin num="4" name="~{PRE1}" type="input"/>
+        <pin num="5" name="Q1" type="output"/>
+        <pin num="6" name="~{Q1}" type="output"/>
+        <pin num="7" name="GND" type="power_in"/>
+        <pin num="8" name="~{Q2}" type="output"/>
+        <pin num="9" name="Q2" type="output"/>
+        <pin num="10" name="~{PRE2}" type="input"/>
+        <pin num="11" name="CLK2" type="input"/>
+        <pin num="12" name="D2" type="input"/>
+        <pin num="13" name="~{CLR2}" type="input"/>
+        <pin num="14" name="VCC" type="power_in"/>
+      </pins>
+    </libpart>
+  </libparts>
+  <libraries/>
+  <nets>
+    <net code="1" name="/+5V">
+      <node ref="C1" pin="1" pinfunction="1" pintype="passive"/>
+      <node ref="C2" pin="1" pinfunction="1" pintype="passive"/>
+      <node ref="C3" pin="1" pinfunction="1" pintype="passive"/>
+      <node ref="J1" pin="1" pinfunction="1" pintype="passive"/>
+      <node ref="U1" pin="1" pinfunction="~{CLR1}" pintype="input"/>
+      <node ref="U1" pin="10" pinfunction="~{PRE2}" pintype="input"/>
+      <node ref="U1" pin="14" pinfunction="VCC" pintype="power_in"/>
+      <node ref="U2" pin="10" pinfunction="~{PRE2}" pintype="input"/>
+      <node ref="U2" pin="14" pinfunction="VCC" pintype="power_in"/>
+      <node ref="U2" pin="4" pinfunction="~{PRE1}" pintype="input"/>
+      <node ref="U3" pin="10" pinfunction="~{PRE2}" pintype="input"/>
+      <node ref="U3" pin="14" pinfunction="VCC" pintype="power_in"/>
+      <node ref="U3" pin="4" pinfunction="~{PRE1}" pintype="input"/>
+    </net>
+    <net code="2" name="/CLK_31M25">
+      <node ref="J1" pin="3" pinfunction="3" pintype="passive"/>
+      <node ref="U1" pin="11" pinfunction="CLK2" pintype="input"/>
+      <node ref="U1" pin="3" pinfunction="CLK1" pintype="input"/>
+      <node ref="U2" pin="11" pinfunction="CLK2" pintype="input"/>
+      <node ref="U2" pin="3" pinfunction="CLK1" pintype="input"/>
+      <node ref="U3" pin="11" pinfunction="CLK2" pintype="input"/>
+      <node ref="U3" pin="3" pinfunction="CLK1" pintype="input"/>
+    </net>
+    <net code="3" name="/GND">
+      <node ref="C1" pin="2" pinfunction="2" pintype="passive"/>
+      <node ref="C2" pin="2" pinfunction="2" pintype="passive"/>
+      <node ref="C3" pin="2" pinfunction="2" pintype="passive"/>
+      <node ref="J1" pin="2" pinfunction="2" pintype="passive"/>
+      <node ref="U1" pin="7" pinfunction="GND" pintype="power_in"/>
+      <node ref="U2" pin="7" pinfunction="GND" pintype="power_in"/>
+      <node ref="U3" pin="7" pinfunction="GND" pintype="power_in"/>
+    </net>
+    <net code="4" name="/PC_CLK">
+      <node ref="J2" pin="6" pinfunction="6" pintype="passive"/>
+      <node ref="U3" pin="9" pinfunction="Q2" pintype="output"/>
+    </net>
+    <net code="5" name="/PH0">
+      <node ref="J2" pin="1" pinfunction="1" pintype="passive"/>
+      <node ref="U1" pin="12" pinfunction="D2" pintype="input"/>
+      <node ref="U1" pin="5" pinfunction="Q1" pintype="output"/>
+    </net>
+    <net code="6" name="/PH1">
+      <node ref="J2" pin="2" pinfunction="2" pintype="passive"/>
+      <node ref="U1" pin="9" pinfunction="Q2" pintype="output"/>
+      <node ref="U2" pin="2" pinfunction="D1" pintype="input"/>
+    </net>
+    <net code="7" name="/PH2">
+      <node ref="J2" pin="3" pinfunction="3" pintype="passive"/>
+      <node ref="U2" pin="12" pinfunction="D2" pintype="input"/>
+      <node ref="U2" pin="5" pinfunction="Q1" pintype="output"/>
+    </net>
+    <net code="8" name="/PH3">
+      <node ref="J2" pin="4" pinfunction="4" pintype="passive"/>
+      <node ref="U2" pin="9" pinfunction="Q2" pintype="output"/>
+      <node ref="U3" pin="2" pinfunction="D1" pintype="input"/>
+    </net>
+    <net code="9" name="/PH4">
+      <node ref="J2" pin="5" pinfunction="5" pintype="passive"/>
+      <node ref="U1" pin="2" pinfunction="D1" pintype="input"/>
+      <node ref="U3" pin="12" pinfunction="D2" pintype="input"/>
+      <node ref="U3" pin="5" pinfunction="Q1" pintype="output"/>
+    </net>
+    <net code="10" name="/RESET_N">
+      <node ref="J1" pin="4" pinfunction="4" pintype="passive"/>
+      <node ref="U1" pin="13" pinfunction="~{CLR2}" pintype="input"/>
+      <node ref="U1" pin="4" pinfunction="~{PRE1}" pintype="input"/>
+      <node ref="U2" pin="1" pinfunction="~{CLR1}" pintype="input"/>
+      <node ref="U2" pin="13" pinfunction="~{CLR2}" pintype="input"/>
+      <node ref="U3" pin="1" pinfunction="~{CLR1}" pintype="input"/>
+      <node ref="U3" pin="13" pinfunction="~{CLR2}" pintype="input"/>
+    </net>
+    <net code="11" name="unconnected-(J1-Pad5)">
+      <node ref="J1" pin="5" pinfunction="5" pintype="passive+no_connect"/>
+    </net>
+    <net code="12" name="unconnected-(U1-~{Q1}-Pad6)">
+      <node ref="U1" pin="6" pinfunction="~{Q1}" pintype="output+no_connect"/>
+    </net>
+    <net code="13" name="unconnected-(U1-~{Q2}-Pad8)">
+      <node ref="U1" pin="8" pinfunction="~{Q2}" pintype="output+no_connect"/>
+    </net>
+    <net code="14" name="unconnected-(U2-~{Q1}-Pad6)">
+      <node ref="U2" pin="6" pinfunction="~{Q1}" pintype="output+no_connect"/>
+    </net>
+    <net code="15" name="unconnected-(U2-~{Q2}-Pad8)">
+      <node ref="U2" pin="8" pinfunction="~{Q2}" pintype="output+no_connect"/>
+    </net>
+    <net code="16" name="unconnected-(U3-~{Q1}-Pad6)">
+      <node ref="U3" pin="6" pinfunction="~{Q1}" pintype="output+no_connect"/>
+    </net>
+    <net code="17" name="unconnected-(U3-~{Q2}-Pad8)">
+      <node ref="U3" pin="8" pinfunction="~{Q2}" pintype="output+no_connect"/>
+    </net>
+  </nets>
+</export>

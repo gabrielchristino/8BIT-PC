@@ -1,0 +1,30 @@
+name: Rev10 engineering inventory
+on:
+  push:
+    branches: ['rev10/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install KiCad 9
+        run: |
+          sudo add-apt-repository --yes ppa:kicad/kicad-9.0-releases
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends kicad kicad-symbols kicad-footprints
+          kicad-cli version | grep -E '^9\.'
+      - name: Export and audit baseline
+        run: |
+          mkdir -p reports
+          kicad-cli sch export netlist --format kicadxml -o reports/netlist.xml rev9_integrated.kicad_sch
+          python3 verify_rev9_integrated.py --regression-only reports/netlist.xml
+          python3 tools/rev10_inventory.py reports/netlist.xml reports
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rev10-inventory
+          path: reports/

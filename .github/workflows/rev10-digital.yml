@@ -30,6 +30,11 @@ jobs:
         run: |
           iverilog -g2012 -s tb_act -o reports/act.vvp simulation/act_datapath.v simulation/tb_act_datapath.v
           vvp reports/act.vvp | tee reports/act.txt
+      - name: Flash and logic regression
+        run: |
+          python3 simulation/rom_hex.py
+          iverilog -g2012 -s tb_flash -o reports/flash.vvp simulation/flash_read.v simulation/logic_buffers.v simulation/tb_flash_logic.v
+          vvp reports/flash.vvp | tee reports/flash.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

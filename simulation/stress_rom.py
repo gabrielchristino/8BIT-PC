@@ -15,6 +15,14 @@ emit(0,0)
 emit(4,0)
 emit(16,0)
 emit(12,0)
+# Conditional jumps in page zero: exercise both sign states.
+emit(4,0x7f)
+emit(28,p+2) # not taken
+emit(8,0x55)
+emit(4,0x80)
+emit(28,p+2) # taken
+emit(8,0xee) # must be skipped
+emit(8,0xaa)
 for address in [0,1,255,256,16383,32767,32768,65535]+[rng.randrange(65536) for _ in range(128)]:
     emit(16,address>>8)
     emit(12,address&255)

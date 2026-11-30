@@ -47,6 +47,11 @@ jobs:
         run: |
           iverilog -g2012 -s tb_sc -o reports/sram-control.vvp simulation/act74.v simulation/act_datapath.v simulation/sram_control.v simulation/tb_sram_control.v
           vvp reports/sram-control.vvp | tee reports/sram-control.txt
+      - name: Integrated CPU ROM regression
+        run: |
+          iverilog -g2012 -s tb_core -o reports/core.vvp simulation/{act74,act_datapath,logic_buffers,flash_read,phase_ring,cpu_control,cpu_bus,sram_control,sram_async,cpu_core,tb_cpu_core}.v
+          vvp reports/core.vvp | tee reports/core.txt
+          python3 simulation/check_cpu_trace.py | tee reports/trace-check.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

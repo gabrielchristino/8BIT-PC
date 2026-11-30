@@ -22,6 +22,10 @@ jobs:
             iverilog -g2012 -s tb -Ptb.AW=$aw -o reports/sram-$aw.vvp simulation/sram_async.v simulation/tb_sram.v
             vvp reports/sram-$aw.vvp | tee reports/sram-$aw.txt
           done
+      - name: Phase ring regression
+        run: |
+          iverilog -g2012 -s tb_phase -o reports/phase.vvp simulation/act74.v simulation/phase_ring.v simulation/tb_phase_ring.v
+          vvp reports/phase.vvp | tee reports/phase.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

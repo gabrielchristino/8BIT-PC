@@ -21,7 +21,7 @@ jobs:
           mkdir -p reports
           python --version | tee reports/python.txt
           python verify_design_9.py --capture rev9_phase_capture.net 2>&1 | tee reports/phase.txt
-          python verify_rev9_integrated.py 2>&1 | tee reports/integrated.txt
+          python verify_rev9_integrated.py --regression-only 2>&1 | tee reports/integrated.txt
           sha256sum *.bin > reports/rom-sha256.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -45,12 +45,17 @@ jobs:
           mkdir -p reports
           kicad-cli sch export netlist --format kicadxml -o reports/netlist.xml rev9_integrated.kicad_sch
           kicad-cli sch export bom -o reports/bom.csv rev9_integrated.kicad_sch
-          python3 verify_rev9_integrated.py reports/netlist.xml 2>&1 | tee reports/exported-netlist.txt
+          python3 verify_rev9_integrated.py --regression-only reports/netlist.xml 2>&1 | tee reports/exported-netlist.txt
       - name: ERC
         if: always()
         run: |
           mkdir -p reports
           kicad-cli sch erc --exit-code-violations -o reports/erc.rpt rev9_integrated.kicad_sch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: schematic
+          path: reports/
       - name: DRC
         if: always()
         run: |
@@ -61,3 +66,10 @@ jobs:
         with:
           name: kicad
           path: reports/
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strict qualification gate
+        run: python3 verify_rev9_integrated.py

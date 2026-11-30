@@ -1,0 +1,29 @@
+name: Rev10 digital simulation
+on:
+  push:
+    branches: ['rev10/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sram:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Functional SRAM regression
+        run: |
+          mkdir -p reports
+          for aw in 15 19; do
+            iverilog -g2012 -s tb -Ptb.AW=$aw -o reports/sram-$aw.vvp simulation/sram_async.v simulation/tb_sram.v
+            vvp reports/sram-$aw.vvp | tee reports/sram-$aw.txt
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: digital-sram
+          path: reports/*.txt

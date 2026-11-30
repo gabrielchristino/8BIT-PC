@@ -15,7 +15,7 @@ module tb_core;
   for(i=0;i<210000;i=i+1) begin
    @(posedge frame_clk);#2;
    if(^pc===1'bx || ^out_data===1'bx) $fatal(1,"undefined PC/OUT cycle %d",i);
-   $fdisplay(fd,"%0d,%04h,%02h",i,pc,out_data);
+   $fdisplay(fd,"%0d,%04h,%02h,%02h,%02h,%02h,%02h",i,pc,out_data,acc,opb,mar_l,mar_h);
   end
   $fclose(fd);$display("PASS integrated CPU 210000 cycles");$finish;
  end

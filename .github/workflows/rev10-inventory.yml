@@ -23,6 +23,7 @@ jobs:
           kicad-cli sch export netlist --format kicadxml -o reports/netlist.xml rev9_integrated.kicad_sch
           python3 verify_rev9_integrated.py --regression-only reports/netlist.xml
           python3 tools/rev10_inventory.py reports/netlist.xml reports
+          python3 tools/rev10_sram_screen.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

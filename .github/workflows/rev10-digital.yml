@@ -43,6 +43,10 @@ jobs:
         run: |
           iverilog -g2012 -s tb_control -o reports/control.vvp simulation/act74.v simulation/act_datapath.v simulation/logic_buffers.v simulation/cpu_control.v simulation/tb_cpu_control.v
           vvp reports/control.vvp | tee reports/control.txt
+      - name: SRAM control regression
+        run: |
+          iverilog -g2012 -s tb_sc -o reports/sram-control.vvp simulation/act74.v simulation/act_datapath.v simulation/sram_control.v simulation/tb_sram_control.v
+          vvp reports/sram-control.vvp | tee reports/sram-control.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -26,6 +26,10 @@ jobs:
         run: |
           iverilog -g2012 -s tb_phase -o reports/phase.vvp simulation/act74.v simulation/phase_ring.v simulation/tb_phase_ring.v
           vvp reports/phase.vvp | tee reports/phase.txt
+      - name: ACT datapath regression
+        run: |
+          iverilog -g2012 -s tb_act -o reports/act.vvp simulation/act_datapath.v simulation/tb_act_datapath.v
+          vvp reports/act.vvp | tee reports/act.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

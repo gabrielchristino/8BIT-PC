@@ -1,0 +1,48 @@
+"""Conservative CI selection; unknown paths trigger all modules."""
+import argparse
+import json
+import os
+import subprocess
+
+ALL = ["inventory","digital","asymmetric","combined","diagnose","reset-timing","skew","refined","keyboard","keyboard-core"]
+TIMING = ALL[1:8]
+KEYBOARD = ALL[8:]
+
+def select(paths):
+    selected = set()
+    for p in paths:
+        if p.startswith("docs/") or p in ("AGENTS.md","README.md"):
+            continue
+        if p.startswith("simulation/keyboard/"):
+            selected.update(KEYBOARD)
+        elif p.startswith("simulation/"):
+            selected.update(TIMING + ["keyboard-core"])
+        elif p.startswith(".github/workflows/rev10-") and p.endswith(".yml") and p.removeprefix('.github/workflows/rev10-').removesuffix('.yml') in ALL:
+            selected.add(p.removeprefix('.github/workflows/rev10-').removesuffix('.yml'))
+        else:
+            return ALL[:]
+    return [m for m in ALL if m in selected]
+
+def manual(raw):
+    presets = {"all":ALL,"keyboard-suite":KEYBOARD,"timing-suite":TIMING}
+    selected = presets.get(raw, [x.strip() for x in raw.split(",")])
+    if not selected or any(x not in ALL for x in selected) or len(set(selected)) != len(selected):
+        raise ValueError("Invalid or duplicate module IDs")
+    return selected
+
+def changed(before, after):
+    if not before or not after or set(before)=={"0"}:
+        return None
+    try:
+        data = subprocess.check_output(["git","diff","--no-renames","--name-only","-z",before,after])
+        return [os.fsdecode(p) for p in data.split(b"\0") if p]
+    except subprocess.CalledProcessError:
+        return None
+
+if __name__ == "__main__":
+    raw = os.environ.get("REQUESTED","auto").strip()
+    paths = changed(os.environ.get("BEFORE"),os.environ.get("GITHUB_SHA")) if raw=="auto" else None
+    selected = (ALL if paths is None else select(paths)) if raw=="auto" else manual(raw)
+    print(json.dumps({"mode":raw,"paths":paths,"selected":selected},indent=2))
+    with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+        print("selected="+json.dumps(selected),file=f)

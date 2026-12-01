@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       modules:
-        description: 'all, keyboard-suite, timing-suite, or comma-separated module IDs'
+        description: 'auto, all, keyboard-suite, timing-suite, or comma-separated module IDs'
         required: true
         default: all
         type: string
@@ -24,22 +24,16 @@ jobs:
     outputs:
       selected: ${{ steps.plan.outputs.selected }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Planner regression
+        run: python3 tools/test_ci_select.py
       - id: plan
         env:
-          REQUESTED: ${{ inputs.modules || 'all' }}
-        run: |
-          python3 - <<'PY'
-          import json, os
-          allowed = ["inventory","digital","asymmetric","combined","diagnose","reset-timing","skew","refined","keyboard","keyboard-core"]
-          presets = {'all': allowed, 'keyboard-suite': ['keyboard','keyboard-core'], 'timing-suite': ['digital','asymmetric','combined','diagnose','reset-timing','skew','refined']}
-          raw = os.environ['REQUESTED'].strip()
-          selected = presets.get(raw, [x.strip() for x in raw.split(',')])
-          if not selected or any(x not in allowed for x in selected) or len(set(selected)) != len(selected):
-              raise SystemExit('Invalid or duplicate module IDs: ' + raw)
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
-              print('selected=' + json.dumps(selected), file=f)
-          print('Selected:', selected)
-          PY
+          REQUESTED: ${{ inputs.modules || 'auto' }}
+          BEFORE: ${{ github.event.before }}
+        run: python3 tools/ci_select.py
   inventory:
     needs: plan
     if: ${{ contains(fromJSON(needs.plan.outputs.selected), 'inventory') }}
@@ -96,13 +90,13 @@ jobs:
           from pathlib import Path
           results = json.loads(os.environ['RESULTS'])
           selected = json.loads(os.environ['SELECTED'] or '[]')
-          ok = results['plan']['result'] == 'success' and bool(selected)
+          ok = results['plan']['result'] == 'success'
           rows = {}
           for name, item in results.items():
               if name == 'plan': continue
               rows[name] = item['result']
               ok &= item['result'] == ('success' if name in selected else 'skipped')
-          report = dict(sha=os.environ['GITHUB_SHA'], run_id=os.environ['GITHUB_RUN_ID'], attempt=os.environ['GITHUB_RUN_ATTEMPT'], selected=selected, results=rows, success=bool(ok))
+          report = dict(sha=os.environ['GITHUB_SHA'], run_id=os.environ['GITHUB_RUN_ID'], attempt=os.environ['GITHUB_RUN_ATTEMPT'], selected=selected, results=rows, success=bool(ok), full_regression=len(selected)==10)
           Path('reports/validation.json').write_text(json.dumps(report, indent=2)+'\n')
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
               print('## ISA-1 validation\nSHA: `'+report['sha']+'`\n\n| Module | Result |\n|---|---|', file=f)

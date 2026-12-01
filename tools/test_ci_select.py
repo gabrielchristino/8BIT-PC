@@ -1,0 +1,20 @@
+import unittest
+from ci_select import ALL, TIMING, KEYBOARD, select, manual, changed
+
+class Selection(unittest.TestCase):
+    def test_docs(self): self.assertEqual(select(["docs/CURRENT_STATE.md","AGENTS.md"]),[])
+    def test_keyboard(self): self.assertEqual(select(["simulation/keyboard/test_layout.py"]),KEYBOARD)
+    def test_shared(self): self.assertEqual(select(["simulation/cpu_core.v"]),TIMING+["keyboard-core"])
+    def test_workflows(self):
+        for m in ALL: self.assertEqual(select([f".github/workflows/rev10-{m}.yml"]),[m])
+    def test_union(self): self.assertEqual(select(["simulation/keyboard/a.py",".github/workflows/rev10-inventory.yml"]),["inventory"]+KEYBOARD)
+    def test_unknown(self):
+        for p in ["rom_op.bin","rev9_integrated.kicad_sch","tools/ci_select.py",".github/workflows/isa1-validation.yml","unknown"]:
+            self.assertEqual(select([p]),ALL)
+    def test_manual(self):
+        self.assertEqual(manual("keyboard-suite"),KEYBOARD)
+        self.assertEqual(manual("inventory,keyboard"),["inventory","keyboard"])
+        for raw in ["","keyboard,keyboard","unknown"]:
+            with self.assertRaises(ValueError): manual(raw)
+    def test_missing_base(self): self.assertIsNone(changed("0"*40,"abc"))
+if __name__=="__main__": unittest.main(verbosity=2)

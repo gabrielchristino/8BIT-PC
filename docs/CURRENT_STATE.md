@@ -10,3 +10,5 @@ Não avançar para fabricação. Atualizar este arquivo e log com evidências ap
 
 ## Pipeline modular
 Baseline 2bab011: 7/7 workflows disparados concluídos com sucesso. Migração para orquestrador único, 10 módulos reutilizáveis; validação da nova infraestrutura pendente. Próxima tarefa: conferir execução completa e seleção parcial antes de retomar elétrica do teclado.
+
+Run 46758044235, SHA 6c9f095: 16/16 jobs, 10/10 módulos, consolidação success true, 15 artefatos. Seleção automática conservadora implementada; próxima execução valida seletor e regressão completa; teste parcial real ainda pendente. Fabricação bloqueada.

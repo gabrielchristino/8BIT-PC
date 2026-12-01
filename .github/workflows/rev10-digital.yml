@@ -155,8 +155,35 @@ jobs:
               echo "profile=$profile tick=$((half*2)) status=$status" | tee -a reports/combined-summary.txt
             done
           done
+      - name: Diagnose combined timing failures
+        run: |
+          python3 simulation/stress_rom.py
+          for profile in high ff-sram ff-gate gate-sram mux-reg; do
+            case "$profile" in
+              high) args="--ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15";;
+              ff-sram) args="--ff 13 --sram 15";;
+              ff-gate) args="--ff 13 --gate 10";;
+              gate-sram) args="--gate 10 --sram 15";;
+              mux-reg) args="--mux 14 --reg 13";;
+            esac
+            python3 simulation/delayed_models.py --flash 70 $args
+            for half in $(if [ "$profile" = high ]; then echo 16 20 21 22 23 24 25; else echo 16; fi); do
+              sed -e "s/always #16 clk/always #$half clk/" -e 's/@(posedge frame_clk);#2;/@(posedge frame_clk);#18;/' -e 's/#40;run=1;/#200;run=1;/' -e 's/i<210000/i<2000/' simulation/tb_cpu_core.v > reports/delayed/tb_cpu_core.v
+              iverilog -g2012 -s tb_core -o reports/diagnostic.vvp reports/delayed/*.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control,cpu_core}.v
+              set +e
+              timeout 30s vvp reports/diagnostic.vvp +vcd 2>&1 | tee "reports/diag-$profile-$half.txt"
+              status=${PIPESTATUS[0]}
+              set -e
+              if [ -f reports/diagnostic.vcd ]; then
+                if [ "$status" -ne 0 ]; then mv reports/diagnostic.vcd "reports/diag-$profile-$half.vcd"; else rm reports/diagnostic.vcd; fi
+              fi
+              echo "diagnostic profile=$profile tick=$((half*2)) status=$status" | tee -a reports/diagnostic-summary.txt
+            done
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: digital-sram
-          path: reports/*.txt
+          path: |
+            reports/*.txt
+            reports/diag-*.vcd

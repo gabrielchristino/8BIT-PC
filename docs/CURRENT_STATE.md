@@ -22,3 +22,5 @@ Single pull-up corner screening added to keyboard test. TI HC4051/4067 full-rang
 Run 46764879394 passed 2/10 modules, 69 seconds. RC sweep 59/135 pass: 0,15,16,16,12 of 27. Added lumped charge sharing screen; 15k and 22k remain candidates, no physical qualification. Next dynamic scan/synchronizer and actual membrane measurements.
 
 Run 46766595964 (7292eab) passed in 72 s, 2 modules, 8 skipped, success=true/full_regression=false. Worst lumped charge-sharing recovery 49.83/77.13/118.42 us for 10/15/22k respectively. Next: dynamic scan and synchronizer, explicit capacitance/contact/leakage budgets and CPU/video scheduling. No resistor approved.
+
+Optimized instruction-level scan candidate uses MAR_L=128+k for both selection and storage (upper two bits ignored). 194 vs 258 instructions; 64 vs 128 MAR_L writes. Existing RTL integration unchanged; new candidate not yet tested in RTL. Added blocking wait budget using previous modeled recovery and hypothetical two-cycle synchronization allowance. No VGA qualification.

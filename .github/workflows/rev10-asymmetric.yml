@@ -1,0 +1,46 @@
+name: Rev10 asymmetric bus timing
+on:
+  push:
+    branches: ['rev10/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Independent driver overlap sweep
+        run: |
+          mkdir -p reports
+          python3 simulation/rom_hex.py
+          python3 simulation/stress_rom.py
+          for profile in nominal slow-enable slow-disable sram-disable negative; do
+            case "$profile" in
+              nominal) args="--buffer-on 10 --buffer-off 10 --sram-on 15 --sram-off 15";;
+              slow-enable) args="--buffer-on 25 --buffer-off 10 --sram-on 30 --sram-off 15";;
+              slow-disable) args="--buffer-on 10 --buffer-off 53 --sram-on 15 --sram-off 15";;
+              sram-disable) args="--buffer-on 10 --buffer-off 10 --sram-on 15 --sram-off 54";;
+              negative) args="--buffer-on 10 --buffer-off 100 --sram-on 15 --sram-off 100";;
+            esac
+            python3 simulation/delayed_models.py --flash 70 --ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15 $args
+            sed 's/act244 u41(store,{2{store_oe_n}},dq);/wire [7:0] cpu_drive; act244 u41(store,{2{store_oe_n}},cpu_drive); assign dq=cpu_drive;/' simulation/cpu_core.v > reports/asymmetric_core.v
+            iverilog -g2012 -s tb_asymmetric -o reports/asym.vvp reports/delayed/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v reports/asymmetric_core.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control,tb_asymmetric}.v
+            set +e
+            timeout 30s vvp reports/asym.vvp | tee reports/asym-$profile.txt
+            status=${PIPESTATUS[0]}
+            set -e
+            echo "$profile status=$status" | tee -a reports/asym-summary.txt
+            if [ "$profile" = nominal ]; then test "$status" -eq 0; fi
+            if [ "$profile" = negative ]; then test "$status" -eq 1; grep -q 'FATAL:.*driver overlap' reports/asym-$profile.txt; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: asymmetric-bus
+          path: reports/asym-*.txt

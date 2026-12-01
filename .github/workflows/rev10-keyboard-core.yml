@@ -1,0 +1,102 @@
+name: Rev10 keyboard CPU integration
+on:
+  push:
+    branches: ['rev10/**']
+    paths: ['.github/workflows/rev10-keyboard-core.yml', 'simulation/keyboard/**', 'simulation/*.v']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y iverilog
+      - name: Generate actual opcode ROM and testbench
+        run: |
+          mkdir -p reports
+          python3 simulation/rom_hex.py
+          PYTHONPATH=simulation/keyboard python3 - <<'PY'
+          from pathlib import Path
+          from test_native_scan import program
+          from test_interface import scan
+          p=program()
+          for slots in (0,8,32,64):
+              code=p[:2]
+              for i in range(2,len(p),4):
+                  code += p[i:i+1]+[(0,0)]*slots+p[i+1:i+4]
+              end=len(code)
+              # Jump to itself, with MAR_H loaded to the correct page.
+              code += [(16,(end+1)>>8),(24,(end+1)&255)]
+              for name,index in (("rom_op",0),("rom_imm",1)):
+                  data=bytes(x[index] for x in code)
+                  Path(f"reports/{name}-{slots}.hex").write_text("".join(f"{b:02x}\n" for b in data+bytes([255])*(131072-len(data))))
+          cases=[set(),*({k} for k in range(64)),{0,4,16},{15,63},{0,63}]
+          Path("reports/cases.hex").write_text("".join(f"{sum(1<<k for k in scan(c)):016x}\n" for c in cases))
+          PY
+          cat > reports/tb_keyboard.v <<'EOF'
+          `timescale 1ns/1ps
+          module tb_keyboard;
+            reg clk=0,run=1;
+            always #16 clk=~clk;
+            wire [15:0] pc;
+            wire [7:0] out_data,acc,opb,ml,mh,dq;
+            wire [4:0] ph;
+            wire frame_clk,pending,store_n,oe_n,we_n;
+            reg [63:0] matrix=0;
+            wire sensed;
+            integer delay_ns=0,slots=0;
+            // Runtime settling proxy: delayed sampled column, not analog RC.
+            reg key_n=1;
+            integer generation=0;
+            always @(ml or matrix) begin
+              generation=generation+1;
+              key_n <= #(delay_ns) ~matrix[ml[5:0]];
+            end
+            cpu_core dut(clk,run,{1'b0,key_n},pc,out_data,acc,opb,ml,mh,ph,frame_clk,dq,pending,store_n,oe_n,we_n);
+            reg [63:0] cases [0:67];
+            integer c,k,writes=0;
+            always @(posedge we_n) if(run && pending && !store_n) begin
+              if(mh!==0 || ml<128 || ml>191 || ^dq===1'bx) $fatal(1,"invalid scratch write");
+              writes=writes+1;
+            end
+            initial begin
+              if($value$plusargs("slots=%d",slots)) begin end
+              if($value$plusargs("delay=%d",delay_ns)) begin end
+              $readmemh("reports/cases.hex",cases);
+              for(c=0;c<68;c=c+1) begin
+                run=0; matrix=cases[c]; writes=0;
+                for(k=0;k<256;k=k+1) dut.u40.mem[k]=8'ha5;
+                #200; run=1;
+                repeat(258+64*slots+5) @(posedge frame_clk);
+                #30;
+                if(writes!=64) $fatal(1,"write count case %d got %d",c,writes);
+                for(k=0;k<256;k=k+1)
+                  if(k>=128 && k<192) begin
+                    if(dut.u40.mem[k] !== {7'b0,~matrix[k-128]}) $fatal(1,"key mismatch case %d key %d",c,k-128);
+                  end else if(dut.u40.mem[k]!==8'ha5) $fatal(1,"scratch corruption");
+              end
+              $display("PASS 68 matrix cases, 4352 scratch writes, slots=%d delay=%d ns",slots,delay_ns);
+              $finish;
+            end
+            initial begin #100000000;$fatal(1,"timeout");end
+          endmodule
+          EOF
+      - name: Integrated scan sweep
+        run: |
+          iverilog -g2012 -s tb_keyboard -o reports/keyboard.vvp simulation/*.v reports/tb_keyboard.v
+          for pair in 0:0 8:1000 32:4000 64:8000; do
+            IFS=: read -r slots delay <<< "$pair"
+            cp "reports/rom_op-$slots.hex" reports/rom_op.hex
+            cp "reports/rom_imm-$slots.hex" reports/rom_imm.hex
+            vvp reports/keyboard.vvp +slots="$slots" +delay="$delay" | tee "reports/scan-$slots.txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: keyboard-core
+          path: reports/*.txt

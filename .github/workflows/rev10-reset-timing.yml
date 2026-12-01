@@ -1,0 +1,43 @@
+name: Rev10 reset timing
+on:
+  push:
+    branches: ['rev10/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reset:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Reset drain timing sweep
+        run: |
+          mkdir -p reports
+          python3 simulation/rom_hex.py
+          for profile in low medium high; do
+            case "$profile" in
+              low) args="";;
+              medium) args="--ff 6 --mux 8 --reg 8 --counter 8 --decoder 8 --gate 5 --sram 10";;
+              high) args="--ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15";;
+            esac
+            python3 simulation/delayed_models.py --flash 70 $args
+            for half in 16 20 25; do
+              sed "s/always #16 clk/always #$half clk/" simulation/tb_reset_delayed.v > reports/reset_tb.v
+              iverilog -g2012 -s tb_reset_delayed -o reports/reset.vvp reports/delayed/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v reports/reset_tb.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control,cpu_core_reset}.v
+              set +e
+              timeout 30s vvp reports/reset.vvp | tee reports/reset-$profile-$half.txt
+              status=${PIPESTATUS[0]}
+              set -e
+              echo "reset profile=$profile tick=$((half*2)) status=$status" | tee -a reports/reset-summary.txt
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reset-timing
+          path: reports/reset-*.txt

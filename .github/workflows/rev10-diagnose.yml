@@ -1,0 +1,75 @@
+name: Rev10 timing diagnosis
+on:
+  push:
+    branches: ['rev10/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Isolate buffer and SRAM delays
+        run: |
+          mkdir -p reports
+          python3 simulation/rom_hex.py
+          python3 simulation/stress_rom.py
+          for pair in 10:15 25:15 10:30 25:30 15:20 20:25; do
+            IFS=: read -r b s <<< "$pair"
+            for read in shared 5; do
+              python3 simulation/delayed_models.py --flash 70 --ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15 --buffer-on "$b" --buffer-off 10 --sram-on "$s" --sram-off 15
+              python3 simulation/combined_models.py 0 3 6 16
+              if [ "$read" = 5 ]; then
+                sed -i 's/act244 u51/lvth_read u51/' reports/cpu_core.v
+                echo 'module lvth_read(input wire [7:0] a,input wire [1:0] oe_n,output wire [7:0] y); assign #5 y=a; endmodule' >> reports/cpu_core.v
+              fi
+              iverilog -g2012 -s tb_core -o reports/test.vvp reports/delayed/*.v reports/cpu_core.v reports/tb_cpu_core.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control}.v
+              log="reports/core-$b-$s-$read.txt"
+              set +e
+              timeout 90s vvp reports/test.vvp +endcheck +holdcheck +vcd | tee "$log"
+              status=${PIPESTATUS[0]}
+              if [ "$status" -eq 0 ]; then
+                python3 simulation/check_cpu_trace.py reports 2>&1 | tee -a "$log"
+                status=${PIPESTATUS[0]}
+              fi
+              set -e
+              if [ "$status" -ne 0 ]; then mv reports/diagnostic.vcd "reports/fail-$b-$s-$read.vcd"; else rm -f reports/diagnostic.vcd; fi
+              echo "buffer=$b sram=$s read=$read status=$status" | tee -a reports/summary.txt
+            done
+          done
+      - name: Reset edge diagnosis
+        run: |
+          python3 simulation/rom_hex.py
+          python3 simulation/delayed_models.py --flash 70 --ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15
+          python3 simulation/combined_models.py 3 0 6 16
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("reports/tb_reset_delayed.v")
+          s=p.read_text().replace("req_n=0;",' $display("REQUEST t=%0t phase=%b WE=%b pending=%b writes=%d",$time,ph,we_n,pending,writes); req_n=0;')
+          s=s.replace("endmodule",'''always @(we_n or run or allow or pending) $display("EDGE t=%0t phase=%b WE=%b RUN=%b ALLOW=%b pending=%b",$time,ph,we_n,run,allow,pending);
+          initial begin $dumpfile("reports/reset.vcd"); $dumpvars(0,tb_reset_delayed); end
+          endmodule''')
+          p.write_text(s)
+          PY
+          iverilog -g2012 -s tb_reset_delayed -o reports/reset.vvp reports/delayed/*.v reports/cpu_core_reset.v reports/tb_reset_delayed.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control}.v
+          for offset in 1 2 3 4 5 6 8; do
+            set +e
+            timeout 30s vvp reports/reset.vvp +offset=$offset | tee reports/reset-$offset.txt
+            status=${PIPESTATUS[0]}
+            set -e
+            mv reports/reset.vcd reports/reset-$offset.vcd
+            echo "reset offset=$offset status=$status" | tee -a reports/summary.txt
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: timing-diagnosis
+          path: |
+            reports/*.txt
+            reports/*.vcd

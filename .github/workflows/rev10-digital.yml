@@ -61,6 +61,8 @@ jobs:
           python3 simulation/stress_rom.py
           vvp reports/core.vvp | tee reports/stress-core.txt
           python3 simulation/check_cpu_trace.py reports | tee reports/stress-check.txt
+      - name: Timing envelope screening
+        run: python3 simulation/timing_envelope.py | tee reports/timing-envelope.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

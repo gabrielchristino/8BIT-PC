@@ -3,3 +3,5 @@ Push técnico executa todos os 10 módulos em paralelo. Push somente docs/AGENTS
 
 ## Seleção automática v2
 Push usa diff completo before..after, sem detecção de renome (ambos os caminhos contam). Teclado isolado: dois módulos; simulação compartilhada: sete módulos temporais e keyboard-core; workflow individual: próprio módulo. Arquivo desconhecido, ROM, esquemático ou mudança do seletor: todos. Base ausente: todos. Manual continua all por padrão. Relatório distingue full_regression. Testes unitários do seletor em todo planejamento. Validação real parcial pendente.
+
+Validação real: run 46762450777, SHA 1b0854b, alteração isolada em simulation/keyboard/test_interface.py mais documentação: exatamente dois módulos executados, oito skipped, consolidação success=true/full_regression=false. Seleção manual e supressão de push exclusivamente documental ainda não comprovadas em execução real.

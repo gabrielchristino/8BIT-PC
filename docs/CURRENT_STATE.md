@@ -14,3 +14,5 @@ Baseline 2bab011: 7/7 workflows disparados concluídos com sucesso. Migração p
 Run 46758044235, SHA 6c9f095: 16/16 jobs, 10/10 módulos, consolidação success true, 15 artefatos. Seleção automática conservadora implementada; próxima execução valida seletor e regressão completa; teste parcial real ainda pendente. Fabricação bloqueada.
 
 Run 46760072795: 16/16 jobs, 8/8 planner tests, success=true, full_regression=true. Next isolated keyboard change tests parallel pull-up loading and single pull-up candidate; only keyboard and keyboard-core expected. Analog values hypothetical, qualification pending.
+
+Run 46762450777 (1b0854b): seleção parcial real aprovada, keyboard e keyboard-core success, oito módulos skipped, consolidação success=true/full_regression=false. 272 cenários CPU e 17408 escritas; dois testes resistivos passaram. Próximo: qualificar multiplexadores por datasheets e avaliar pull-up único, fugas, capacitância e sincronização. Sem autorização de fabricação.

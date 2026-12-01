@@ -9,3 +9,5 @@ Run [46752516209](https://github.com/gabrielchristino/8BIT-PC/actions/runs/46752
 Pipeline modular: run 46758044235, SHA 6c9f095, 16/16 jobs, 10/10 módulos, relatório artefato 15545523929, success true. Não equivale a qualificação elétrica. Seleção automática v2 ainda não validada em execução real.
 
 Run 46760072795 (cd51f43): all 16 jobs and eight planner unit tests passed; full_regression=true. Partial real execution pending.
+
+Run 46762450777: planner, keyboard, keyboard-core e consolidate success; oito módulos skipped. success=true, full_regression=false. Quatro perfis de 68 casos e 4352 escritas cada. Testes parallel_pullups e single_pullup_candidate passaram; resistências hipotéticas.

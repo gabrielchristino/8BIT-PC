@@ -1,0 +1,65 @@
+name: Rev10 combined timing
+on:
+  push:
+    branches: ['rev10/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  combined:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [reference, forward, reverse, slow-release, extreme]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Combined timing and reset
+        run: |
+          mkdir -p reports
+          case "${{ matrix.profile }}" in
+            reference) skew="0 0 0"; args="--buffer-on 10 --buffer-off 10 --sram-on 15 --sram-off 15";;
+            forward) skew="0 3 6"; args="--buffer-on 25 --buffer-off 10 --sram-on 30 --sram-off 15";;
+            reverse) skew="6 3 0"; args="--buffer-on 10 --buffer-off 53 --sram-on 15 --sram-off 54";;
+            slow-release) skew="3 0 6"; args="--buffer-on 10 --buffer-off 53 --sram-on 15 --sram-off 54";;
+            extreme) skew="0 0 0"; args="--buffer-on 10 --buffer-off 100 --sram-on 15 --sram-off 100";;
+          esac
+          python3 simulation/delayed_models.py --flash 70 --ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15 $args
+          for half in 16 20 25; do
+            python3 simulation/combined_models.py $skew "$half"
+            python3 simulation/rom_hex.py
+            iverilog -g2012 -s tb_reset_delayed -o reports/reset.vvp reports/delayed/*.v reports/cpu_core_reset.v reports/tb_reset_delayed.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control}.v
+            for offset in 2 8 16 24; do
+              set +e
+              timeout 30s vvp reports/reset.vvp +offset=$offset | tee reports/reset-$half-$offset.txt
+              status=${PIPESTATUS[0]}
+              set -e
+              echo "reset half=$half offset=$offset status=$status" | tee -a reports/summary.txt
+            done
+            python3 simulation/stress_rom.py
+            iverilog -g2012 -s tb_core -o reports/core.vvp reports/delayed/*.v reports/cpu_core.v reports/tb_cpu_core.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control}.v
+            set +e
+            timeout 90s vvp reports/core.vvp +endcheck +holdcheck | tee reports/core-$half.txt
+            status=${PIPESTATUS[0]}
+            if [ "$status" -eq 0 ]; then
+              python3 simulation/check_cpu_trace.py reports 2>&1 | tee -a reports/core-$half.txt
+              status=${PIPESTATUS[0]}
+            fi
+            set -e
+            echo "core half=$half status=$status" | tee -a reports/summary.txt
+            if [ "${{ matrix.profile }}" = reference ]; then test "$status" -eq 0; fi
+            if [ "${{ matrix.profile }}" = extreme ] && [ "$half" = 16 ]; then
+              test "$status" -eq 1
+              grep -q 'FATAL:.*combined driver overlap' reports/core-$half.txt
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combined-${{ matrix.profile }}
+          path: reports/*.txt

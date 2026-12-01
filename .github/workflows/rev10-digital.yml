@@ -81,6 +81,22 @@ jobs:
             iverilog -g2012 -s tb_capture_timing $args -o reports/capture-timing.vvp simulation/tb_capture_timing.v
             vvp reports/capture-timing.vvp | tee -a reports/capture-timing.txt
           done
+      - name: Integrated delayed CPU exploratory regression
+        run: |
+          python3 simulation/rom_hex.py
+          python3 simulation/delayed_models.py
+          sed 's/@(posedge frame_clk);#2;/@(posedge frame_clk);#12;/' simulation/tb_cpu_core.v > reports/delayed/tb_cpu_core.v
+          iverilog -g2012 -s tb_core -o reports/delayed-core.vvp reports/delayed/*.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control,cpu_core}.v
+          set +e
+          vvp reports/delayed-core.vvp | tee reports/delayed-core.txt
+          status=${PIPESTATUS[0]}
+          if [ "$status" -eq 0 ]; then
+            python3 simulation/check_cpu_trace.py | tee reports/delayed-check.txt
+            status=${PIPESTATUS[0]}
+          fi
+          set -e
+          echo "Exploratory delayed CPU status=$status" | tee -a reports/delayed-core.txt
+          if [ "$status" -ne 0 ]; then echo "::warning::Delayed CPU mismatch requires investigation"; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

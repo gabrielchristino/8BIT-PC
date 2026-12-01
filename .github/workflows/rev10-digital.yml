@@ -63,6 +63,12 @@ jobs:
           python3 simulation/check_cpu_trace.py reports | tee reports/stress-check.txt
       - name: Timing envelope screening
         run: python3 simulation/timing_envelope.py | tee reports/timing-envelope.txt
+      - name: Event-driven DQ timing fixture
+        run: |
+          for args in "" "-Ptb_dq_timing.HZ=80 -Ptb_dq_timing.EXPECT_BAD=1" "-Ptb_dq_timing.EXTRA=6 -Ptb_dq_timing.EXPECT_BAD=2" "-Ptb_dq_timing.DISABLE=80 -Ptb_dq_timing.EXPECT_BAD=1"; do
+            iverilog -g2012 -s tb_dq_timing $args -o reports/dq-timing.vvp simulation/tb_dq_timing.v
+            vvp reports/dq-timing.vvp | tee -a reports/dq-timing.txt
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

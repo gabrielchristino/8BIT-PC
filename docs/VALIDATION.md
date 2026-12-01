@@ -11,3 +11,5 @@ Pipeline modular: run 46758044235, SHA 6c9f095, 16/16 jobs, 10/10 módulos, rela
 Run 46760072795 (cd51f43): all 16 jobs and eight planner unit tests passed; full_regression=true. Partial real execution pending.
 
 Run 46762450777: planner, keyboard, keyboard-core e consolidate success; oito módulos skipped. success=true, full_regression=false. Quatro perfis de 68 casos e 4352 escritas cada. Testes parallel_pullups e single_pullup_candidate passaram; resistências hipotéticas.
+
+Run 46764879394 success=true/full_regression=false, 2 modules, 272 CPU cases/17408 writes. RC sweep 59/135 nominal hypothetical combinations pass; not qualification. Charge-sharing model added, results pending CI.

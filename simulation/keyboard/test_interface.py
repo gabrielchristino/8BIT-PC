@@ -104,5 +104,32 @@ class SinglePullupCorners(unittest.TestCase):
         self.assertGreater(self.corner(10000,1000,20e-6,500e-12)[0],.5)
         self.assertLess(self.corner(33000,300,100e-6,500e-12)[1],2.1)
 
+class ChargeSharing(unittest.TestCase):
+    # Lumped, instantaneous passive charge redistribution; no switch
+    # injection or distributed RC. Worst initial nodes at opposite rails.
+    def test_recovery(self):
+        import math
+        from itertools import product
+        for pull in (10000,15000,22000):
+            worst=0
+            for common,branch,n in product((50e-12,200e-12),(50e-12,200e-12,500e-12),(1,4,16)):
+                cap=common+n*branch
+                initial=4.75*common/cap
+                final=4.75-pull*1.01*20e-6
+                t=0 if initial>=2.1 else pull*1.01*cap*math.log((final-initial)/(final-2.1))
+                worst=max(worst,t)
+                print(f"charge sharing R={pull} C={cap*1e12:.0f}pF initial={initial:.3f}V recovery={t*1e6:.2f}us")
+            print(f"charge sharing worst {pull}: {worst*1e6:.2f}us")
+            self.assertGreater(worst,20e-6)
+    def test_envelope(self):
+        import math
+        # Start at zero for a conservative lumped rise estimate.
+        for pull in (15000,22000):
+            lo,hi,tr,tf=SinglePullupCorners.corner(pull,300,20e-6,500e-12)
+            self.assertLessEqual(lo,.4)
+            self.assertGreaterEqual(hi,2.5)
+            self.assertLess(max(tr,tf),20e-6)
+        self.assertGreater(SinglePullupCorners.corner(15000,300,20e-6,8.2e-9)[2],20e-6)
+
 if __name__=="__main__":
     unittest.main(verbosity=2)

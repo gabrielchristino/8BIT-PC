@@ -1,0 +1,83 @@
+name: Rev10 keyboard matrix
+on:
+  push:
+    branches: ['rev10/**']
+    paths: ['.github/workflows/rev10-keyboard.yml', 'simulation/keyboard/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  matrix:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exhaustive electrical connectivity model
+        run: |
+          mkdir -p reports
+          python3 - <<'PY' | tee reports/keyboard.txt
+          from itertools import combinations
+          from collections import Counter
+          keys=list(range(64))
+          def scan(pressed):
+              # Each switch joins one row and one column.
+              # Drive only one row low; all other rows high impedance.
+              graph=[set() for _ in range(20)]
+              for k in pressed:
+                  r,c=divmod(k,16)
+                  graph[r].add(4+c)
+                  graph[4+c].add(r)
+              seen=set()
+              for r in range(4):
+                  reach={r}
+                  todo=[r]
+                  while todo:
+                      for n in graph[todo.pop()]:
+                          if n not in reach:
+                              reach.add(n)
+                              todo.append(n)
+                  seen.update(16*r+c for c in range(16) if c+4 in reach)
+              return seen
+          def ambiguous(observed):
+              rows=[{k%16 for k in observed if k//16==r} for r in range(4)]
+              return any(len(a&b)>=2 for a,b in combinations(rows,2))
+          for n in range(5):
+              count=Counter()
+              for combo in combinations(keys,n):
+                  pressed=set(combo)
+                  observed=scan(pressed)
+                  assert pressed<=observed
+                  ghost=observed!=pressed
+                  flag=ambiguous(observed)
+                  assert not ghost or flag
+                  if n<=2:
+                      assert not ghost and not flag
+                  count['total']+=1
+                  count['ghost']+=ghost
+                  count['ambiguous']+=flag
+              print(n,dict(count))
+              if n==3: assert count['ghost']==2880
+          print('PASS exhaustive 0-4 simultaneous switches')
+          # Debounce candidate: 5 consecutive identical complete scans.
+          stable=frozenset()
+          candidate=stable
+          count=0
+          events=[]
+          for i,raw in enumerate([set(),{0},set(),{0},set(),{0},{0},{0},{0},{0},{0},set(),{0},set(),set(),set(),set(),set()]):
+              raw=frozenset(raw)
+              if raw!=candidate:
+                  candidate=raw
+                  count=1
+              else:
+                  count+=1
+              if count==5 and not ambiguous(raw) and stable!=raw:
+                  events.append((i,raw-stable,stable-raw))
+                  stable=raw
+          assert events==[(9,frozenset({0}),frozenset()),(17,frozenset(),frozenset({0}))]
+          print('PASS synthetic bounce press/release')
+          PY
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: keyboard-matrix
+          path: reports/

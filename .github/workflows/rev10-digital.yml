@@ -69,6 +69,12 @@ jobs:
             iverilog -g2012 -s tb_dq_timing $args -o reports/dq-timing.vvp simulation/tb_dq_timing.v
             vvp reports/dq-timing.vvp | tee -a reports/dq-timing.txt
           done
+      - name: Delayed phase ring
+        run: |
+          for args in "" "-Ptb_phase_timing.TICK=40" "-Ptb_phase_timing.CQ=3" "-Ptb_phase_timing.CQ=13 -Ptb_phase_timing.ROUTE=17 -Ptb_phase_timing.EXPECT_BAD=1"; do
+            iverilog -g2012 -s tb_phase_timing $args -o reports/phase-timing.vvp simulation/tb_phase_timing.v
+            vvp reports/phase-timing.vvp | tee -a reports/phase-timing.txt
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

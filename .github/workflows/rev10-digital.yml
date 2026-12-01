@@ -126,6 +126,35 @@ jobs:
               if [ "$status" -ne 0 ]; then echo "::warning::Flash sweep mismatch: $delay $rom"; fi
             done
           done
+      - name: Combined delay stress sweep
+        run: |
+          python3 simulation/stress_rom.py
+          for profile in ff mux reg sram gate medium high; do
+            case "$profile" in
+              ff) args="--ff 13";;
+              mux) args="--mux 14";;
+              reg) args="--reg 13";;
+              sram) args="--sram 15";;
+              gate) args="--gate 10";;
+              medium) args="--ff 6 --mux 8 --reg 8 --counter 8 --decoder 8 --gate 5 --sram 10";;
+              high) args="--ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15";;
+            esac
+            python3 simulation/delayed_models.py --flash 70 $args
+            for half in 16 20 25; do
+              sed -e "s/always #16 clk/always #$half clk/" -e 's/@(posedge frame_clk);#2;/@(posedge frame_clk);#18;/' -e 's/#40;run=1;/#200;run=1;/' simulation/tb_cpu_core.v > reports/delayed/tb_cpu_core.v
+              iverilog -g2012 -s tb_core -o reports/delayed-core.vvp reports/delayed/*.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control,cpu_core}.v
+              log="reports/combined-$profile-$half.txt"
+              set +e
+              timeout 90s vvp reports/delayed-core.vvp 2>&1 | tee "$log"
+              status=${PIPESTATUS[0]}
+              if [ "$status" -eq 0 ]; then
+                python3 simulation/check_cpu_trace.py reports 2>&1 | tee -a "$log"
+                status=${PIPESTATUS[0]}
+              fi
+              set -e
+              echo "profile=$profile tick=$((half*2)) status=$status" | tee -a reports/combined-summary.txt
+            done
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

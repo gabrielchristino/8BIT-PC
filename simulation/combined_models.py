@@ -1,6 +1,7 @@
 from pathlib import Path
 import sys
-p,c,m,half=map(int,sys.argv[1:])
+p,c,m,half=map(int,sys.argv[1:5])
+read_delay=int(sys.argv[5]) if len(sys.argv)>5 else None
 out=Path("reports")
 for name in ("cpu_core","cpu_core_reset"):
     s=Path("simulation/"+name+".v").read_text()
@@ -9,6 +10,9 @@ for name in ("cpu_core","cpu_core_reset"):
     old="act244 u41(store,{2{store_oe_n}},dq);"
     assert old in s
     s=s.replace(old,"wire [7:0] cpu_drive; act244 u41(store,{2{store_oe_n}},cpu_drive); assign dq=cpu_drive;")
+    if read_delay is not None:
+        s=s.replace("act244 u51","lvth_read u51")
+        s+=f"\nmodule lvth_read(input wire [7:0] a,input wire [1:0] oe_n,output wire [7:0] y); assign #{read_delay} y=a; endmodule\n"
     (out/(name+".v")).write_text("`timescale 1ns/1ps\n"+s)
 for name in ("tb_cpu_core","tb_reset_delayed"):
     s=Path("simulation/"+name+".v").read_text()

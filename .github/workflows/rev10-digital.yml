@@ -205,6 +205,37 @@ jobs:
               echo "endcheck profile=$profile tick=$((half*2)) status=$status" | tee -a reports/endcheck-summary.txt
             done
           done
+      - name: Integrated write hold and negative control
+        run: |
+          python3 simulation/stress_rom.py
+          for profile in medium high; do
+            if [ "$profile" = high ]; then
+              args="--ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15"
+            else
+              args="--ff 6 --mux 8 --reg 8 --counter 8 --decoder 8 --gate 5 --sram 10"
+            fi
+            python3 simulation/delayed_models.py --flash 70 $args
+            sed -e 's/@(posedge frame_clk);#2;/@(posedge frame_clk);#18;/' -e 's/#40;run=1;/#200;run=1;/' simulation/tb_cpu_core.v > reports/delayed/tb_cpu_core.v
+            iverilog -g2012 -s tb_core -o reports/hold.vvp reports/delayed/*.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control,cpu_core}.v
+            for hold in 1 5 10 20; do
+              log="reports/hold-$profile-$hold.txt"
+              set +e
+              timeout 90s vvp reports/hold.vvp +endcheck +holdcheck +dhold=$hold +ahold=$hold 2>&1 | tee "$log"
+              status=${PIPESTATUS[0]}
+              if [ "$status" -eq 0 ]; then
+                python3 simulation/check_cpu_trace.py reports 2>&1 | tee -a "$log"
+                status=${PIPESTATUS[0]}
+              fi
+              set -e
+              echo "hold profile=$profile ns=$hold status=$status" | tee -a reports/hold-summary.txt
+            done
+          done
+          set +e
+          vvp reports/hold.vvp +endcheck +holdcheck +dhold=1000 +ahold=1000 2>&1 | tee reports/hold-negative.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          test "$status" -eq 1
+          grep -q 'FATAL:.*hold timing' reports/hold-negative.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

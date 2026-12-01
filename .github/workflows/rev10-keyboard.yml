@@ -79,6 +79,9 @@ jobs:
       - name: QWERTY layout and sequential modifiers
         shell: bash
         run: python3 simulation/keyboard/test_layout.py 2>&1 | tee reports/layout.txt
+      - name: MAR addressed keyboard interface
+        shell: bash
+        run: python3 simulation/keyboard/test_interface.py 2>&1 | tee reports/interface.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -8,6 +8,7 @@ module tb_core;
  wire frame_clk,pending,store_oe_n,ram_oe_n,ram_we_n;
  cpu_core dut(clk,run,2'b00,pc,out_data,acc,opb,mar_l,mar_h,ph,frame_clk,dq,pending,store_oe_n,ram_oe_n,ram_we_n);
  integer i,fd,wrfd;
+ initial if($test$plusargs("vcd")) begin $dumpfile("reports/diagnostic.vcd"); $dumpvars(0,tb_core); end
  initial begin
   #1;run=0;#40;run=1;
   fd=$fopen("reports/cpu-trace.csv","w");
@@ -25,6 +26,9 @@ module tb_core;
   $fdisplay(wrfd,"%04h,%02h",{mar_h[6:0],mar_l},dq);
  always @(negedge clk) if(run) begin
   if(!store_oe_n && !ram_oe_n) $fatal(1,"DQ contention");
-  if(!ram_we_n && (store_oe_n || !ram_oe_n || ^dq===1'bx)) $fatal(1,"unsafe write");
+  if(!ram_we_n && (store_oe_n || !ram_oe_n || ^dq===1'bx)) begin
+   $display("DIAG t=%0t cycle=%0d PC=%h PH=%b pending=%b STORE_N=%b OE_N=%b WE_N=%b DQ=%h store=%h addr=%h",$time,i,pc,ph,pending,store_oe_n,ram_oe_n,ram_we_n,dq,dut.store,{mar_h[6:0],mar_l});
+   $fatal(1,"unsafe write");
+  end
  end
 endmodule

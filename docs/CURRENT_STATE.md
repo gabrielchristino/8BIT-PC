@@ -7,3 +7,6 @@ BOM oficial núcleo 49 CIs. Candidato teclado +2. Sem alteração de esquemátic
 3. Executar scan com modelos atrasados e sincronização IN; testar preservação de MAR/ACC/OPB ou definir ABI de clobber e rotina chamadora. Área scratch reservada; não alegar que toda SRAM foi testada.
 4. Medir coexistência com VGA, testar 125/250/500 Hz e considerar bitmap de 8 bytes apenas se vantajoso.
 Não avançar para fabricação. Atualizar este arquivo e log com evidências após cada rodada.
+
+## Pipeline modular
+Baseline 2bab011: 7/7 workflows disparados concluídos com sucesso. Migração para orquestrador único, 10 módulos reutilizáveis; validação da nova infraestrutura pendente. Próxima tarefa: conferir execução completa e seleção parcial antes de retomar elétrica do teclado.

@@ -1,7 +1,6 @@
 name: Rev10 engineering inventory
 on:
-  push:
-    branches: ['rev10/**']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read

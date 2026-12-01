@@ -1,14 +1,9 @@
 name: Rev10 refined timing
 on:
-  push:
-    branches: ['rev10/**']
-    paths: ['simulation/**', '.github/workflows/rev10-refined.yml']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: refined-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   refined:
     runs-on: ubuntu-24.04

@@ -1,8 +1,6 @@
 name: Rev10 keyboard matrix
 on:
-  push:
-    branches: ['rev10/**']
-    paths: ['.github/workflows/rev10-keyboard.yml', 'simulation/keyboard/**']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read

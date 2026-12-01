@@ -1,8 +1,6 @@
 name: Rev10 keyboard CPU integration
 on:
-  push:
-    branches: ['rev10/**']
-    paths: ['.github/workflows/rev10-keyboard-core.yml', 'simulation/keyboard/**', 'simulation/*.v']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read

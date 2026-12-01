@@ -37,6 +37,7 @@ jobs:
             fi
             set -e
             echo "buffer=$b status=$status" | tee -a reports/summary.txt
+            if [ "$b" -le 23 ]; then test "$status" -eq 0; else test "$status" -eq 1; grep -q "FATAL:.*write end timing" reports/core-$b.txt; fi
           done
       - name: Reset transaction accounting
         run: |
@@ -63,6 +64,7 @@ jobs:
               status=${PIPESTATUS[0]}
               set -e
               echo "reset skew=$skew offset=$offset status=$status" | tee -a reports/summary.txt
+              test "$status" -eq 0
             done
           done
       - uses: actions/upload-artifact@v4

@@ -2,7 +2,10 @@
 Illustrative fixed delays, not datasheet corner models.
 """
 from pathlib import Path
-import re
+import argparse
+p=argparse.ArgumentParser()
+p.add_argument('--flash',type=int,default=35)
+a=p.parse_args()
 out=Path("reports/delayed")
 out.mkdir(parents=True,exist_ok=True)
 for name in ("act74","act_datapath","logic_buffers","flash_read","sram_async"):
@@ -14,7 +17,7 @@ for name in ("act74","act_datapath","logic_buffers","flash_read","sram_async"):
     elif name=="logic_buffers":
         s=s.replace("assign ", "assign #3 ")
     elif name=="flash_read":
-        s=s.replace("assign dq=", "assign #35 dq=")
+        s=s.replace("assign dq=", f"assign #{a.flash} dq=")
     elif name=="sram_async":
         s=s.replace("assign dq =", "assign #(5,5,5) dq =")
     (out/(name+".v")).write_text("`timescale 1ns/1ps\n"+s)

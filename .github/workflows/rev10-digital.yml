@@ -52,6 +52,10 @@ jobs:
           iverilog -g2012 -s tb_core -o reports/core.vvp simulation/{act74,act_datapath,logic_buffers,flash_read,phase_ring,cpu_control,cpu_bus,sram_control,sram_async,cpu_core,tb_cpu_core}.v
           vvp reports/core.vvp | tee reports/core.txt
           python3 simulation/check_cpu_trace.py | tee reports/trace-check.txt
+      - name: Functional reset drain regression
+        run: |
+          iverilog -g2012 -s tb_reset -o reports/reset.vvp simulation/*.v
+          vvp reports/reset.vvp | tee reports/reset.txt
       - name: Integrated SRAM stress ROM
         run: |
           python3 simulation/stress_rom.py

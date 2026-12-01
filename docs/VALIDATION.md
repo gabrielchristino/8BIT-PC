@@ -7,3 +7,5 @@ Run [46750233336](https://github.com/gabrielchristino/8BIT-PC/actions/runs/46750
 Run [46752516209](https://github.com/gabrielchristino/8BIT-PC/actions/runs/46752516209), SHA 6978f37: logs confirmam 68 casos por perfil, 4352 escritas por perfil, quatro perfis (0/0ns, 8/1000ns, 32/4000ns, 64/8000ns), total 272 casos e 17408 escritas. Verilog integrado funcional com ROM real de teste; entrada recebe bitmap observado pré-calculado e atraso proxy, não circuito analógico. Confere 256 bytes por caso, não toda SRAM. Não testa sincronizadores reais, preservação de registradores, vídeo nem atrasos de portas nesta bateria.
 
 Pipeline modular: run 46758044235, SHA 6c9f095, 16/16 jobs, 10/10 módulos, relatório artefato 15545523929, success true. Não equivale a qualificação elétrica. Seleção automática v2 ainda não validada em execução real.
+
+Run 46760072795 (cd51f43): all 16 jobs and eight planner unit tests passed; full_regression=true. Partial real execution pending.

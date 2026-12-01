@@ -49,5 +49,24 @@ class Interface(unittest.TestCase):
                 if e is not None: events.append(e)
         self.assertEqual(events,[("Q",()),("q",()),("F1",())])
 
+class ElectricalScreen(unittest.TestCase):
+    """Illustrative resistive corner, not qualified component limits."""
+    @staticmethod
+    def low(n, pull, row_on, contact):
+        # n equal branches share the selected row switch.
+        # Column sense is assumed high impedance.
+        return 5*(contact+n*row_on)/(pull+contact+n*row_on)
+    def test_parallel_pullups(self):
+        for n in range(1,17):
+            v=self.low(n,10000,200,100)
+            print(f"parallel pullups n={n}: Vlow={v:.3f} V")
+        self.assertLess(self.low(1,10000,200,100),0.8)
+        self.assertGreater(self.low(16,10000,200,100),0.8)
+    def test_single_pullup_candidate(self):
+        # Include both analog switches and contact in the one active path.
+        self.assertLess(self.low(1,10000,400,100),0.8)
+        # Deliberately adverse resistance must be rejected.
+        self.assertGreater(self.low(1,10000,2000,100),0.8)
+
 if __name__=="__main__":
     unittest.main(verbosity=2)

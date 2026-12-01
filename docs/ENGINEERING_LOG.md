@@ -6,3 +6,5 @@ Base 6978f37. Criados documentos de continuidade sem alterar hardware ou testes.
 Falha de processo: sete commits de documentação dispararam regressões redundantes. Correção: orquestrador único com paths-ignore, módulos workflow_call e execução manual, seleção explícita e relatório por SHA. Nenhum teste removido. Validação da migração pendente. Nenhum agente externo configurado.
 
 Run 46758044235 confirmou migração modular. Limitação: todo push técnico ainda disparava tudo. Adicionado seletor por diff e testes unitários, fallback completo para caminhos desconhecidos/base ausente. Sem alteração de hardware. Pendente comprovação de execução parcial real.
+
+Run 46760072795 passed planner and full regression. Added keyboard-only resistive screening for shared row switch under 1–16 parallel pull-ups, positive and negative cases. This also exercises real partial pipeline selection. No hardware decision yet.

@@ -16,3 +16,5 @@ Run 46758044235, SHA 6c9f095: 16/16 jobs, 10/10 módulos, consolidação success
 Run 46760072795: 16/16 jobs, 8/8 planner tests, success=true, full_regression=true. Next isolated keyboard change tests parallel pull-up loading and single pull-up candidate; only keyboard and keyboard-core expected. Analog values hypothetical, qualification pending.
 
 Run 46762450777 (1b0854b): seleção parcial real aprovada, keyboard e keyboard-core success, oito módulos skipped, consolidação success=true/full_regression=false. 272 cenários CPU e 17408 escritas; dois testes resistivos passaram. Próximo: qualificar multiplexadores por datasheets e avaliar pull-up único, fugas, capacitância e sincronização. Sem autorização de fabricação.
+
+Single pull-up corner screening added to keyboard test. TI HC4051/4067 full-range RON 225 ohm each at 4.5 V, -40..85 C, 1 mA; HCT14 falling threshold minimum 0.5 V and rising max 2.1 V across 4.5/5.5 V. Candidate 15k alongside 10k; no selection until CI and physical leakage/contact/capacitance measurement. Two inverters preserve active-low. No schematic change.

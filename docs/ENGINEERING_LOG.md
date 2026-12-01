@@ -10,3 +10,5 @@ Run 46758044235 confirmou migração modular. Limitação: todo push técnico ai
 Run 46760072795 passed planner and full regression. Added keyboard-only resistive screening for shared row switch under 1–16 parallel pull-ups, positive and negative cases. This also exercises real partial pipeline selection. No hardware decision yet.
 
 Run 46762450777 confirmou seleção automática parcial de 2/10 módulos. Oito skipped, nenhum erro, consolidação correta. Modelo hipotético de pull-ups paralelos ultrapassa 0,8 V a partir de dez teclas na mesma linha; não é limite físico qualificado. Próxima etapa: dados reais dos componentes.
+
+Reviewed TI SCHS122O, SCHS209D and SCLS225G. HCT14 hysteresis falling threshold 0.5 V requires stronger low-level margin than prior 0.8 V assumption. Added 135 scenario RC screen plus positive/negative assertions. Leakage is assumed aggregate, not datasheet-guaranteed; floating channel charge sharing, switch transients, synchronizer and physical testing remain. Sources https://www.ti.com/lit/ds/symlink/cd74hc4051.pdf https://www.ti.com/lit/ds/symlink/cd74hc4067.pdf https://www.ti.com/lit/ds/symlink/sn74hct14.pdf

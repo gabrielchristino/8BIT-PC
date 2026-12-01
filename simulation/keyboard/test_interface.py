@@ -68,5 +68,41 @@ class ElectricalScreen(unittest.TestCase):
         # Deliberately adverse resistance must be rejected.
         self.assertGreater(self.low(1,10000,2000,100),0.8)
 
+class SinglePullupCorners(unittest.TestCase):
+    # TI HC4051/4067: 225 ohm each at 4.5 V, -40..85 C,
+    # full analog range, test current 1 mA. HCT14 threshold
+    # envelope 0.5 V falling minimum, 2.1 V rising maximum.
+    # Leakage, contact and capacitance are assumed board budgets.
+    @staticmethod
+    def corner(pull, contact, leakage, cap):
+        import math
+        path=450+contact
+        rmin,rmax=pull*.99,pull*1.01
+        low=(5.25/rmin+leakage)/(1/rmin+1/path)
+        high=4.75-rmax*leakage
+        rise=(-rmax*cap*math.log(1-2.1/high)
+              if high>2.1 else float("inf"))
+        fall=((rmax*path/(rmax+path))*cap*
+              math.log((5.25-low)/(.5-low))
+              if low<.5 else float("inf"))
+        return low,high,rise,fall
+    def test_corner_grid(self):
+        from itertools import product
+        for pull in (4700,10000,15000,22000,33000):
+            passed=0
+            for contact,leak,cap in product((100,300,1000),(9e-6,20e-6,100e-6),(200e-12,500e-12,2000e-12)):
+                low,high,rise,fall=self.corner(pull,contact,leak,cap)
+                ok=low<=.4 and high>=2.5 and max(rise,fall)<=20e-6
+                passed+=ok
+                print(f"single pull {pull} contact {contact} leak {leak} cap {cap}: {low:.3f} {high:.3f} {rise*1e6:.2f} {fall*1e6:.2f} {ok}")
+            print(f"SUMMARY {pull}: {passed}/27")
+    def test_positive_and_negative(self):
+        lo,hi,tr,tf=self.corner(15000,300,20e-6,500e-12)
+        self.assertLess(lo,.4)
+        self.assertGreater(hi,2.5)
+        self.assertLess(max(tr,tf),20e-6)
+        self.assertGreater(self.corner(10000,1000,20e-6,500e-12)[0],.5)
+        self.assertLess(self.corner(33000,300,100e-6,500e-12)[1],2.1)
+
 if __name__=="__main__":
     unittest.main(verbosity=2)

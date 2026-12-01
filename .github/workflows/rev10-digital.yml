@@ -97,6 +97,35 @@ jobs:
           set -e
           echo "Exploratory delayed CPU status=$status" | tee -a reports/delayed-core.txt
           if [ "$status" -ne 0 ]; then echo "::warning::Delayed CPU mismatch requires investigation"; fi
+      - name: Integrated Flash delay sweep
+        run: |
+          for delay in 35 50 70; do
+            python3 simulation/delayed_models.py --flash "$delay"
+            iverilog -g2012 -s tb_core -o reports/delayed-core.vvp reports/delayed/*.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control,cpu_core}.v
+            for rom in original stress; do
+              if [ "$rom" = original ]; then
+                python3 simulation/rom_hex.py
+                root=.
+              else
+                python3 simulation/stress_rom.py
+                root=reports
+              fi
+              set +e
+              vvp reports/delayed-core.vvp 2>&1 | tee "reports/sweep-$delay-$rom.txt"
+              status=${PIPESTATUS[0]}
+              if [ "$status" -eq 0 ]; then
+                if [ "$rom" = original ]; then
+                  python3 simulation/check_cpu_trace.py 2>&1 | tee -a "reports/sweep-$delay-$rom.txt"
+                else
+                  python3 simulation/check_cpu_trace.py "$root" 2>&1 | tee -a "reports/sweep-$delay-$rom.txt"
+                fi
+                status=${PIPESTATUS[0]}
+              fi
+              set -e
+              echo "Flash=$delay ROM=$rom status=$status" | tee -a reports/sweep-summary.txt
+              if [ "$status" -ne 0 ]; then echo "::warning::Flash sweep mismatch: $delay $rom"; fi
+            done
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

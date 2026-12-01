@@ -46,6 +46,39 @@ jobs:
             echo "skew phase:capture:memory=$profile status=$status" | tee -a reports/skew-summary.txt
             if [ "$profile" = 0:0:0 ]; then test "$status" -eq 0; fi
           done
+      - name: Skew observation window investigation
+        run: |
+          mkdir -p reports
+          python3 simulation/rom_hex.py
+          python3 simulation/stress_rom.py
+          python3 simulation/delayed_models.py --flash 70 --ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15
+          sed -e 's/@(posedge frame_clk);#2;/@(posedge frame_clk);#18;/' -e 's/#40;run=1;/#200;run=1;/' simulation/tb_cpu_core.v > reports/skew_tb.v
+          for sample in 18 20 22 26 30; do
+            profile=0:3:6
+            sed -e "s/@(posedge frame_clk);#2;/@(posedge frame_clk);#$sample;/" -e 's/#40;run=1;/#200;run=1;/' simulation/tb_cpu_core.v > reports/skew_tb.v
+            IFS=: read -r phase capture memory <<< "$profile"
+            python3 - "$phase" "$capture" "$memory" <<'PY'
+          import sys
+          from pathlib import Path
+          p,c,m=map(int,sys.argv[1:])
+          s=Path("simulation/cpu_core.v").read_text()
+          s=s.replace(" wire [7:0] opcode",f" wire phase_clk,capture_clk,memory_clk; assign #{p} phase_clk=clk; assign #{c} capture_clk=clk; assign #{m} memory_clk=clk;\n wire [7:0] opcode")
+          s=s.replace("phases(clk,","phases(phase_clk,").replace("u9(clk,","u9(memory_clk,").replace("control(clk,run,ph[3]","control(capture_clk,run,ph[3]").replace("memory_control(clk,","memory_control(memory_clk,")
+          Path("reports/skew_core.v").write_text("`timescale 1ns/1ps\n"+s)
+          PY
+            iverilog -g2012 -s tb_core -o reports/skew.vvp reports/delayed/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v reports/skew_core.v reports/skew_tb.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control}.v
+            log="reports/skew-sample-$sample.txt"
+            set +e
+            timeout 90s vvp reports/skew.vvp +endcheck +holdcheck 2>&1 | tee "$log"
+            status=${PIPESTATUS[0]}
+            if [ "$status" -eq 0 ]; then
+              python3 simulation/check_cpu_trace.py reports 2>&1 | tee -a "$log"
+              status=${PIPESTATUS[0]}
+            fi
+            set -e
+            echo "skew sample=$sample status=$status" | tee -a reports/skew-summary.txt
+            
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

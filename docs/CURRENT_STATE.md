@@ -20,3 +20,5 @@ Run 46762450777 (1b0854b): seleção parcial real aprovada, keyboard e keyboard-
 Single pull-up corner screening added to keyboard test. TI HC4051/4067 full-range RON 225 ohm each at 4.5 V, -40..85 C, 1 mA; HCT14 falling threshold minimum 0.5 V and rising max 2.1 V across 4.5/5.5 V. Candidate 15k alongside 10k; no selection until CI and physical leakage/contact/capacitance measurement. Two inverters preserve active-low. No schematic change.
 
 Run 46764879394 passed 2/10 modules, 69 seconds. RC sweep 59/135 pass: 0,15,16,16,12 of 27. Added lumped charge sharing screen; 15k and 22k remain candidates, no physical qualification. Next dynamic scan/synchronizer and actual membrane measurements.
+
+Run 46766595964 (7292eab) passed in 72 s, 2 modules, 8 skipped, success=true/full_regression=false. Worst lumped charge-sharing recovery 49.83/77.13/118.42 us for 10/15/22k respectively. Next: dynamic scan and synchronizer, explicit capacitance/contact/leakage budgets and CPU/video scheduling. No resistor approved.

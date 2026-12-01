@@ -13,3 +13,5 @@ Run 46760072795 (cd51f43): all 16 jobs and eight planner unit tests passed; full
 Run 46762450777: planner, keyboard, keyboard-core e consolidate success; oito módulos skipped. success=true, full_regression=false. Quatro perfis de 68 casos e 4352 escritas cada. Testes parallel_pullups e single_pullup_candidate passaram; resistências hipotéticas.
 
 Run 46764879394 success=true/full_regression=false, 2 modules, 272 CPU cases/17408 writes. RC sweep 59/135 nominal hypothetical combinations pass; not qualification. Charge-sharing model added, results pending CI.
+
+Run 46766595964: keyboard and keyboard-core success, eight skipped, consolidation success=true/full_regression=false. ChargeSharing test_envelope and test_recovery passed; worst modeled recovery 49.83/77.13/118.42 us. Four CPU profiles passed 68 cases each. No physical qualification.

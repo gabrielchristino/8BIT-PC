@@ -1,0 +1,9 @@
+# Estado atual — 2026-12-01
+Branch rev10/development. Baseline de evidência 6978f37bebf0656c02ec2f91e8f8ea36a6e78406. Última consulta: integração teclado CPU aprovada (46752516209), reset, skew, assimetria, combinado e diagnóstico aprovados; inventário e digital ainda sem conclusão naquela consulta. Reconsultar antes de agir.
+BOM oficial núcleo 49 CIs. Candidato teclado +2. Sem alteração de esquemático nesta rodada. Fabricação bloqueada.
+## Próxima tarefa
+1. Conferir todos os resultados do HEAD e os logs, incluindo falhas exploratórias.
+2. Qualificar HC4051/HC4067 com datasheets oficiais de fabricantes e MPN DIP/SOIC. Modelar pior caso de múltiplas teclas e pull-ups paralelos, corrente, R_on, contato, fuga, RC, limiares ACT e necessidade de Schmitt/sincronizador. Testar transições durante scan e recuperação; não pressupor estabilidade de toda matriz.
+3. Executar scan com modelos atrasados e sincronização IN; testar preservação de MAR/ACC/OPB ou definir ABI de clobber e rotina chamadora. Área scratch reservada; não alegar que toda SRAM foi testada.
+4. Medir coexistência com VGA, testar 125/250/500 Hz e considerar bitmap de 8 bytes apenas se vantajoso.
+Não avançar para fabricação. Atualizar este arquivo e log com evidências após cada rodada.

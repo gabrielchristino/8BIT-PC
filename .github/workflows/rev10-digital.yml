@@ -180,6 +180,31 @@ jobs:
               echo "diagnostic profile=$profile tick=$((half*2)) status=$status" | tee -a reports/diagnostic-summary.txt
             done
           done
+      - name: SRAM write end timing investigation
+        run: |
+          python3 simulation/stress_rom.py
+          for profile in ff-gate high; do
+            if [ "$profile" = high ]; then
+              args="--ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15"
+            else
+              args="--ff 13 --gate 10"
+            fi
+            python3 simulation/delayed_models.py --flash 70 $args
+            for half in 16 20 22 23 25; do
+              sed -e "s/always #16 clk/always #$half clk/" -e 's/@(posedge frame_clk);#2;/@(posedge frame_clk);#18;/' -e 's/#40;run=1;/#200;run=1;/' simulation/tb_cpu_core.v > reports/delayed/tb_cpu_core.v
+              iverilog -g2012 -s tb_core -o reports/endcheck.vvp reports/delayed/*.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control,cpu_core}.v
+              log="reports/endcheck-$profile-$half.txt"
+              set +e
+              timeout 90s vvp reports/endcheck.vvp +endcheck 2>&1 | tee "$log"
+              status=${PIPESTATUS[0]}
+              if [ "$status" -eq 0 ]; then
+                python3 simulation/check_cpu_trace.py reports 2>&1 | tee -a "$log"
+                status=${PIPESTATUS[0]}
+              fi
+              set -e
+              echo "endcheck profile=$profile tick=$((half*2)) status=$status" | tee -a reports/endcheck-summary.txt
+            done
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,5 +1,6 @@
 # Registro de decisões
 Status: aprovado pelo usuário / candidato / histórico.
+- Candidato de firmware: janela de quatro observações espaçadas em 10.800 ciclos, com confirmação após 32.400 ciclos observados. Reavaliar a cadência se o agendamento das oito linhas ou os ensaios de bounce indicarem outra solução.
 - Aprovado: VGA em lugar de composto/RCA; RGB332 como alvo. TFT SPI e composto foram alternativas, não arquitetura atual.
 - Aprovado: quatro membranas 4x4, sem diodos individuais; QWERTY e módulo especial; modificadores sequenciais. PS/2 descartado por custo/disponibilidade, mas ainda presente na referência Rev9.
 - Aprovado: protótipo DIP, PCB final única SMD SOIC; sem sanduíche de placas.

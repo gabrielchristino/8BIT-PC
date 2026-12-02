@@ -4,6 +4,7 @@ Leia primeiro docs/PROJECT_CONTEXT.md, docs/DECISIONS.md, docs/VALIDATION.md, do
 - Preserve funcionalidades e requisitos; não simplifique a CPU sacrificando recursos. Gigatron é inspiração, não especificação.
 - Antes de editar, confira HEAD, alterações concorrentes e resultados por SHA. Se CI ainda roda, não dispare trabalho redundante. Investigue falhas antes de avançar.
 - Faça uma etapa delimitada por rodada, com testes positivos e negativos, documentação e commit rastreável. Não enfraqueça testes para obter verde.
+- Na missão autônoma autorizada em 2026-12-02, cada rodada é um ciclo interno de engenharia. Após verificar a validação pelo SHA, continue sem aguardar nova mensagem, observados os critérios de parada da missão e as demais restrições deste arquivo.
 - Diferencie simulação funcional, temporização estimada, qualificação elétrica, ERC, DRC e validação física. Nunca autorize fabricação apenas por CI verde.
 - Registre fontes, hipóteses, resultados, falhas e próximo passo em CURRENT_STATE e ENGINEERING_LOG. Não invente datasheets, preços, testes ou resultados.
 - Não compre componentes, altere credenciais, habilite serviços pagos ou configure execução autônoma sem autorização. Pare diante de decisão essencial, conflito de requisitos ou falta de acesso.

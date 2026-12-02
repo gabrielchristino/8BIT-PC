@@ -112,6 +112,12 @@ jobs:
           PYTHONPATH=. python3 simulation/keyboard/gen_ksel_vga.py | tee reports/ksel-vga-plan.txt
           iverilog -g2012 -s tb_ksel_vga -o reports/ksel-vga.vvp simulation/*.v simulation/keyboard/keyboard_control_candidate.v simulation/keyboard/cpu_core_ksel_candidate.v simulation/keyboard/cpu_bus_ksel_candidate.v simulation/keyboard/cpu_core_vga_reference.v simulation/keyboard/tb_ksel_vga.v
           vvp reports/ksel-vga.vvp | tee reports/ksel-vga.txt
+      - name: Scheduled four-sample reduction with VGA
+        run: |
+          PYTHONPATH=. python3 simulation/keyboard/test_debounce_vga.py 2>&1 | tee reports/debounce-vga-placement.txt
+          PYTHONPATH=. python3 simulation/keyboard/gen_debounce_vga.py | tee reports/debounce-vga-plan.txt
+          iverilog -g2012 -s tb_debounce_vga -o reports/debounce-vga.vvp simulation/*.v simulation/keyboard/keyboard_control_candidate.v simulation/keyboard/cpu_core_ksel_candidate.v simulation/keyboard/cpu_bus_ksel_candidate.v simulation/keyboard/cpu_core_vga_reference.v simulation/keyboard/tb_debounce_vga.v
+          vvp reports/debounce-vga.vvp | tee reports/debounce-vga.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

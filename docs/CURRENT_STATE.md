@@ -181,3 +181,9 @@ O raster candidato usa 199 ciclos por linha, 525 linhas e sincronismo dedicado. 
 A regressão consolidada 46980333782, tentativa 1 do SHA c78ee386646ee487d4ce07b1a675ec87e0a0a8fb, aprovou os 11 módulos e 17 jobs. O log do vídeo confirmou tanto os dois quadros completos quanto a falha esperada quando RUN_N reinicia o raster.
 
 O candidato de DAC usa dois TMUX1134PWR e referência local de LP5907MFX-3.3/NOPB para reduzir a dependência da alimentação lógica de 5 V. A triagem DC e o ensaio elétrico no ngspice com 75 Ω e carga concentrada passaram. O cabo nominal de 5 m no modelo distribuído excedeu a margem de acomodação. O próximo ciclo dimensiona e testa os caminhos de scan e clock para o esquema do raster. Resposta distribuída, alimentação, conector, proteção, PCB e medições físicas permanecem abertos. Fabricação bloqueada.
+
+## 2026-12-02 — temporização do raster discreto
+
+A execução 46982750605, tentativa 1 do SHA 48c89e7c5b1622d9868ecd8e45ef8107671155a2, confirmou somente o módulo video. O job 143828199946 reproduziu as faixas DC, a carga concentrada aprovada e o negativo de cabo distribuído com desvio de 15,1 mV. Dez módulos foram omitidos.
+
+O raster agora captura em PH3 e registra cargas e enables dos contadores. O reset local tem liberação em dois flancos de PH1. A simulação funcional e a versão atrasada passaram dois quadros e a regressão de reset. A variante em PH2 atrasada falhou como previsto. Margens condicionais de setup mínimas de 6,2 e 6,6 ns nos caminhos de HSYNC e apagamento. O próximo ciclo transfere a lógica discretizada e o DAC candidato para o KiCad, dimensionando a interface externa. A resposta distribuída, extração de carga e skew, DRC e validação física continuam abertas. Fabricação bloqueada.

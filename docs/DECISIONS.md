@@ -6,7 +6,7 @@ Status: aprovado pelo usuário / candidato / histórico.
 - Candidato para a placa principal: receptor com dois estágios, o primeiro em PH1 e o segundo em FRAME_CLK. A separação entre bordas aumenta a margem estimada de hold. Manter a variante no mesmo flanco como regressão funcional e auditar a liberação de reset para os dois clocks.
 - Candidato de controle: usar os dois bits superiores disponíveis na Flash de opcode para decodificar KSEL com um caminho ACT138/ACT74. O opcode lógico mantém seis bits. O empacotador torna 0x20 em 0x60 e audita o byte imediato para aceitar somente zero ou máscara one-hot.
 - Aprovado: VGA em lugar de composto/RCA; RGB332 como alvo. TFT SPI e composto foram alternativas, não arquitetura atual.
-- Candidato: raster VGA separado de RUN_N com 199 ciclos por linha, 525 linhas, registros de saída em PH2 e OUT dedicado a RGB332. Manter o raster de 200 ciclos da ROM como referência de regressão de CPU/teclado.
+- Candidato: raster VGA separado de RUN_N com 199 ciclos por linha, 525 linhas, registros de saída em PH3 e OUT dedicado a RGB332. Manter o raster de 200 ciclos da ROM como referência de regressão de CPU/teclado.
 - Aprovado: substituir as quatro membranas por 64 teclas mecânicas, manter QWERTY físico escalonado, matriz elétrica 8×8 e modificadores sequenciais. A posição das teclas segue o mapa Rev10 de cinco fileiras. O PS/2 permanece na referência Rev9.
 - Aprovado: protótipo DIP, PCB final única SMD SOIC; sem sanduíche de placas.
 - Aprovado: sem cartucho na revisão atual; Flash interna reprogramável para programa e save. TommyPROM32 é candidato externo, não validado.
@@ -22,3 +22,5 @@ Candidate mechanical 8x8 keyboard: isolated functional model only. One-hot KSEL 
 2026-12-02: User approved replacing membrane 4x16 with 64 mechanical keys, electrical 8x8 matrix and conventional staggered physical QWERTY layout (not an 8x8 physical grid). Exact key mapping and diode/electrical qualification pending. Preserve legacy regression only. Run 46925692130 (9b2753c) failed at bitmap cycle 1199 row 0; prior scan/control/dynamic tests passed. Source inspection identifies MAR_H retained from VGA routine page, so candidate scratch writes target wrong SRAM page. Candidate patch clears MAR_H in an idle slot before scan; original return sequence preserved. Test adds write address checks, counts and all 32768-byte guard. CI pending; no fabrication approval.
 
 - Candidato de DAC RGB332: oito chaves TMUX1134, seleção de cor por ACT08, referência local de 3,3 V e rede ponderada com terminação na fonte. O DAC direto com ACT244 depende da alimentação lógica e falhou na triagem de amplitude de 4,5–5,5 V. A acomodação no cabo distribuído continua aberta.
+
+- Candidato de temporização VGA: PH3 captura sincronismos, apagamento, cargas e enables. PH1 sincroniza a liberação de POR local. Usar ACT244 para dividir os clocks e o reset em ramos locais. PH2 violou a janela no modelo atrasado.

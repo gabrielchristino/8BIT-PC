@@ -142,3 +142,9 @@ Run 46955659610 (520980b) SHA-confirmed: keyboard and keyboard-core plus consoli
 CI consolidado 46980333782, tentativa 1, SHA c78ee386646ee487d4ce07b1a675ec87e0a0a8fb, aprovou os 11 módulos. O controle negativo de RUN_N, o raster de 199 ciclos e os 256 valores OUT são evidências de simulação funcional.
 
 A triagem de amplitude e impedância do DAC é um cálculo paramétrico. O ensaio no ngspice é simulação elétrica com 75 Ω e capacitância concentrada. Com o cabo RLC nominal de 75 Ω e 25 ns, o degrau 3→4 ultrapassou ±7 mV e o receptor de 2 nF manteve erro de apagamento. Essa simulação não estabelece compatibilidade do conversor ou do monitor nem a integridade de sinal da PCB. O procedimento e os parâmetros constam de REV10_VIDEO.md. O esquema do DAC e o ensaio físico estão pendentes.
+
+## 2026-12-02 — DAC em CI e raster com atrasos
+
+A execução 46982750605, tentativa 1, validou o SHA 48c89e7c5b1622d9868ecd8e45ef8107671155a2 no módulo video e na consolidação. O log do job publicou a triagem DC e o resultado ngspice com as margens abertas do cabo.
+
+Para o raster, os modelos local funcional e temporal passaram dois quadros, incluindo resets da CPU e de alimentação. A mutação PH2 com atraso de 20 ns do contador falhou em x=128, y=0. O cálculo local de margens usa os limites e cargas dos fabricantes sob premissas registradas em REV10_VIDEO.md. A extração elétrica de trilhas, validação da interface VGA, ERC/DRC da etapa de vídeo e ensaio físico ainda precisam de evidência.

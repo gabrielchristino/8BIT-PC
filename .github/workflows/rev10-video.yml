@@ -25,6 +25,16 @@ jobs:
             exit 1
           fi
           grep -F 'raster position mismatch' reports/video-reset-negative.txt
+      - name: Buffered raster timing and phase negative control
+        run: |
+          python3 simulation/video/test_vga_scan_budget.py 2>&1 | tee reports/video-scan-budget.txt
+          iverilog -g2012 -s tb_vga_raster_199 -Ptb_vga_raster_199.DELAYED=1 -o reports/raster-delayed.vvp simulation/{act74,act_datapath,phase_ring}.v simulation/video/{vga_raster_199,tb_vga_raster_199}.v
+          vvp reports/raster-delayed.vvp | tee reports/video-raster-delayed.txt
+          if vvp reports/raster-delayed.vvp +sample_on_ph2 > reports/video-phase-negative.txt 2>&1; then
+            echo 'Expected early sampling on PH2 to violate raster timing' >&2
+            exit 1
+          fi
+          grep -F 'sync/blank mismatch' reports/video-phase-negative.txt
       - name: RGB332 voltage, impedance and switching
         run: |
           python3 simulation/video/test_rgb332_dac.py 2>&1 | tee reports/video-dac-dc.txt

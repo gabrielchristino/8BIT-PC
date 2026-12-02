@@ -11,3 +11,6 @@ A S D F | G H J K | L ; ' / | HOME UP END BKSP
 Z X C V | B N M , | SPACE . ? \\ | LEFT DOWN RIGHT ENTER
 ```
 Modificadores sequenciais, CAPS persistente, FN+1..0 F1..F10. Bloquear sobreposição até liberação estável; cinco scans de debounce no modelo. Sem necessidade de acordes simultâneos. Sem mouse. Candidato: HC4051 seleciona linha aterrada, HC4067 coluna, MAR_L[5:4]/[3:0], IN bit0; demais linhas flutuantes, pull-ups nas colunas. Ainda não aprovado eletricamente.
+
+
+2026-12-02: User approved replacing membrane 4x16 with 64 mechanical keys, electrical 8x8 matrix and conventional staggered physical QWERTY layout (not an 8x8 physical grid). Exact key mapping and diode/electrical qualification pending. Preserve legacy regression only. Run 46925692130 (9b2753c) failed at bitmap cycle 1199 row 0; prior scan/control/dynamic tests passed. Source inspection identifies MAR_H retained from VGA routine page, so candidate scratch writes target wrong SRAM page. Candidate patch clears MAR_H in an idle slot before scan; original return sequence preserved. Test adds write address checks, counts and all 32768-byte guard. CI pending; no fabrication approval.

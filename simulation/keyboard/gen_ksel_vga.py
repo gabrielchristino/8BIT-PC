@@ -15,7 +15,8 @@ for page in pages:
         op[a],imm[a]=opcode,value
     def slot(start):
         return next(c for c in range(start,596) if op[base+c-6]==0 and c not in used)
-    cursor=6
+    clear_mh=slot(6);put(clear_mh,16,0)
+    cursor=clear_mh+1
     for row in range(8):
         off=slot(cursor);put(off,32)
         sel=slot(off+1);put(sel,32,1<<row)

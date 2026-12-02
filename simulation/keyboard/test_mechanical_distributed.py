@@ -130,6 +130,42 @@ class Tests(unittest.TestCase):
         seen,ambiguous=classify(m.scan({0}))
         self.assertTrue(seen!={0} or ambiguous)
 
+    def test_parameter_corners(self):
+        # Hypothetical bounds, not manufacturer-qualified corners.
+        # A scenario is rejected if any sampled node lacks the target margin.
+        from itertools import product
+        patterns=[{0,1,8},set(range(64)),set(range(0,64,8)),
+                  {k for k in range(64) if (k//8+k%8)%2==0}]
+        for pull in (4700,10000):
+            counts=[0,0,0,0]
+            worst_low=0.
+            worst_high=5.5
+            for supply,cap,vf,ron,reverse,pressed in product(
+                    (4.5,5.5),(200e-12,1000e-12),(.28,.40),
+                    (6.,15.),(1e-8,2e-6),patterns):
+                m=Matrix(pull=pull,supply=supply,colcap=cap,rowcap=cap/2,
+                         vf=vf,series=30.,ron=ron,reverse=reverse)
+                rows=m.scan(pressed)
+                seen,ambiguous=classify(rows)
+                counts[0]+=1
+                counts[1]+=seen==pressed and not ambiguous
+                counts[2]+=bool(pressed-seen)
+                counts[3]+=bool(seen-pressed)
+                for row,values in enumerate(rows):
+                    for col,value in enumerate(values):
+                        if 8*row+col in pressed: worst_low=max(worst_low,value)
+                        else: worst_high=min(worst_high,value)
+            print(f"distributed R={pull} cases={counts[0]} pass={counts[1]} missed_margin={counts[2]} false_low={counts[3]} max_pressed_V={worst_low:.6f} min_released_V={worst_high:.6f}")
+            self.assertEqual(counts[0],128)
+            self.assertGreater(counts[1],0)
+            self.assertLess(counts[1],counts[0])
+
+    def test_repeat_and_release(self):
+        m=Matrix(series=30.)
+        for pressed in (set(range(64)),set(),{0,1,8},set(range(0,64,8)),set()):
+            self.assertEqual(classify(m.scan(pressed)),(pressed,set()))
+        print("PASS consecutive distributed scans with retained node charge")
+
     def test_step_refinement(self):
         pressed={0,1,8,63}
         coarse=Matrix(series=30.).scan(pressed,dt=80e-9)

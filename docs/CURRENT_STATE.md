@@ -163,3 +163,9 @@ O projeto KiCad em hardware/rev10_keyboard_interface desenha a folha ativa de 46
 A regressão completa 46972750229, tentativa 1 do SHA 1c2239e085511cd3b988898fe1785c1651b70496, aprovou os dez módulos e 16 jobs. O inventário confirmou os esquemas passivo e ativo.
 
 A ROM --tagged-ksel usa o bit OP6 livre para marcar KSEL, mantém o opcode lógico de seis bits e rejeita imediatos multibit. ACT138 e ACT74 em RTL conferiram 1.024 combinações de byte, fase e bloqueio. O núcleo com PH1/FRAME e essa ROM passou 247.200 ciclos VGA. A margem de setup estimada foi 4,5 ns nas condições declaradas, com negativos de atraso. O próximo passo é ligar Flash, controle, fase e folha ativa num esquema hierárquico de CPU Rev10 e auditar a conectividade. Qualificação elétrica, placa roteada e fabricação continuam pendentes.
+
+## 2026-12-02 — CPU Rev10 e teclado no mesmo esquemático
+
+A execução 46975376690, tentativa 1 do SHA d6ebf021ccc3d6151d112df8c2025c48b0a947d9, confirmou o decodificador de 1.024 casos e a ROM com 72 palavras marcadas. Dois módulos passaram e oito foram omitidos.
+
+O projeto hardware/rev10_mainboard reúne a CPU e o teclado na hierarquia de placa principal. Passou localmente no KiCad com zero violações, BOM de 164 referências e auditoria da Rev9, dos oito IN e de KSEL. O painel permanece separado em J101. O próximo ciclo trata sincronismo VGA independente e uso dos oito bits OUT para RGB332. Placa, DRC, armazenamento gravável, extensão da ISA, elétrica e validação física continuam pendentes. Fabricação bloqueada.

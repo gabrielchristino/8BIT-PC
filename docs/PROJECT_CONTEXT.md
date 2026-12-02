@@ -2,6 +2,8 @@
 Consolidação inicial em 2026-12-01. ISA-1 homenageia Isabel e Instruction Set Architecture. Objetivo: computador caseiro de 8 bits com lógica discreta 74HC/ACT/HCT, CPU própria, memória, teclado e vídeo; confiabilidade e funcionalidade antes de redução de CIs. Alvo de animação ~24 FPS, sincronismo contínuo, VGA RGB332. Protótipo DIP em protoboard; produto final PCB única SOIC, soldagem caseira. Monitor disponível Arzopa USB-C/mini-HDMI; conversão VGA ainda a qualificar.
 ## Arquitetura existente (Rev9, não confundir com objetivo)
 XO 31,25 MHz, anel de cinco fases de 32 ns, ciclo 160 ns (6,25 MHz). PC 16 bits. Flash separadas de opcode e imediato, duas Flash de LUT ADD/NAND; SRAM 32 KiB endereçada por MAR_H[6:0]:MAR_L. Opcode de 6 bits: fonte bits 1:0 IMM/ALU/RAM/IN; destino bits 4:2 OPB/ACC/OUT/MAR_L/MAR_H/STORE/JMP/JCC; bit5 seleciona ADD/NAND conforme implementação. STORE de fonte RAM proibido (0x16). JCC usa ACC7. Conferir simulation/cpu_core.v, cpu_bus.v, cpu_control.v, sram_control.v e netlist. IN possui 2 bits; OUT possui 6 bits de cor e 2 de sync, portanto ainda NÃO atende RGB332. Pilha e flags completas não demonstradas na arquitetura atual; reconciliar requisitos anteriores antes de fechar ISA. Flash WE# alto e A16 baixo: save interno ainda não implementado.
+
+O esquema CPU Rev10 candidato conecta as oito entradas do teclado mecânico e o controle KSEL. A Rev9 continua como referência de regressão. Veja [REV10_ENGINEERING.md](REV10_ENGINEERING.md) para módulos, ensaios e limites do novo esquema.
 ## Teclado
 Atual: 64 teclas mecânicas, matriz elétrica 8×8 e cinco fileiras físicas em QWERTY escalonado. O mapa Rev10 e seu contrato elétrico estão em [REV10_KEYBOARD.md](REV10_KEYBOARD.md).
 

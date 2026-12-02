@@ -130,26 +130,26 @@ class Sheet:
     def add(self, ref, model, nets, value=None):
         self.parts.append((ref, model, value or model, nets))
 
-    def render(self):
+    def render(self, output=ROOT, project=PROJECT, revision=9):
         models = sorted({model for _, model, _, _ in self.parts} | {"Capacitor"})
         prefixes = {"Header6": "J", "Header3": "J", "Capacitor": "C", "Capacitor1206": "C",
                     "Resistor": "R", "SG-8101CA": "X"}
         symbols = [block(model, prefixes.get(model, "U"),
                          PARTS[model].pins, PARTS[model].height) for model in models]
-        lines = schematic_header(self.name, self.title, symbols, "A2")
+        lines = schematic_header(self.name, self.title, symbols, "A2", revision)
         for index, (ref, model, value, nets) in enumerate(self.parts):
             x = 53.34 + index % 6 * 86.36
             y = 63.5 + index // 6 * 78.74
             part = PARTS[model]
-            lines += component(ref, model, value, part.footprint, x, y, part.pins, nets, part.height, PROJECT)
+            lines += component(ref, model, value, part.footprint, x, y, part.pins, nets, part.height, project)
             if ref.startswith(("U", "X")):
                 cap = PARTS["Capacitor"]
                 rail = V3 if model in ("SG-8101CA", MPN_RECEIVER) else V
                 lines += component(f"C{ref[1:]}", "Capacitor", "100nF", cap.footprint,
-                                   x, y + 33.02, cap.pins, {1: rail, 2: G}, cap.height, PROJECT)
-        child_path = f'/{uid(PROJECT)}/{uid(self.name + ":sheet")}'
-        lines = [line.replace(f'(path "/{uid(PROJECT)}"', f'(path "{child_path}"') for line in lines]
-        save_schematic(self.name, lines)
+                                   x, y + 33.02, cap.pins, {1: rail, 2: G}, cap.height, project)
+        child_path = f'/{uid(project)}/{uid(self.name + ":sheet")}'
+        lines = [line.replace(f'(path "/{uid(project)}"', f'(path "{child_path}"') for line in lines]
+        save_schematic(self.name, lines, output)
         return symbols
 
 
@@ -178,8 +178,8 @@ def mux(sheet, ref, addresses, data, out):
     sheet.add(ref, MPN_MUX, {5: out, 7: G, 8: G, 16: V, **port(MUX_S, addresses), **port(MUX_D, data)})
 
 
-def build_program_sheet():
-    s = Sheet("rev9_program", "PC e Flash de programa")
+def build_program_sheet(revision=9, opcode_bits=6):
+    s = Sheet(f"rev{revision}_program", "PC e Flash de programa")
     pc = bus("PC", 16)
     for index in range(4):
         source = bus("IMM") if index < 2 else bus("MAR_H")
@@ -189,7 +189,7 @@ def build_program_sheet():
                **port((3, 4, 5, 6), source[4 * (index % 2):4 * (index % 2 + 1)]),
                **port((14, 13, 12, 11), pc[4 * index:4 * (index + 1)])})
     for ref, output in (("U14", "OP"), ("U15", "IMM")):
-        out_pins = FLASH_D[:6] if output == "OP" else FLASH_D
+        out_pins = FLASH_D[:opcode_bits] if output == "OP" else FLASH_D
         s.add(ref, MPN_FLASH, {16: G, 22: G, 24: G, 31: V, 32: V, **port(FLASH_A, [*pc, G]),
                               **port(out_pins, bus(output, len(out_pins)))})
     gates(s, "U16", "00", (("ACC7", "ACC7", "NEG_N"), ("OP2", "NEG_N", "JUMP_OK"), ("JUMP_OK", "JUMP_GROUP", "PC_LOAD_N")))
@@ -197,30 +197,31 @@ def build_program_sheet():
     return s
 
 
-def build_bus_sheet():
-    s = Sheet("rev9_bus", "Multiplexação e registradores da ISA")
+def build_bus_sheet(revision=9, keyboard=False):
+    s = Sheet(f"rev{revision}_bus", "Multiplexação e registradores da ISA")
     for ref, name in (("U20", "ADD"), ("U21", "NAND")):
         s.add(ref, MPN_FLASH, {16: G, 22: G, 24: G, 31: V, 32: V,
                               **port(FLASH_A, [*bus("ACC"), *bus("OPB"), G]), **port(FLASH_D, bus(name))})
     for index in range(8):
         imm, add, ram, nand = (f"{source}{index}" for source in ("IMM", "ADD", "MEM_DATA", "NAND"))
-        pin = f"IN{index}" if index < 2 else G
+        pin = f"IN{index}" if keyboard or index < 2 else G
         mux(s, f"U{22 + index}", ("OP0", "OP1", "OP5"), (imm, add, ram, pin, imm, nand, ram, pin), f"BUS{index}")
     for index, name in enumerate(("OPB", "ACC", "OUT", "MAR_L", "MAR_H")):
         reg(s, f"U{30 + index}", f"CLK_{name}", bus("BUS"), bus(name))
-    for index in range(2):
-        ff(s, f"U{35 + index}", (f"PS2_{index}", "PC_CLK", V, RUN, f"SYNC{index}", None),
-           (f"SYNC{index}", "PC_CLK", V, RUN, f"IN{index}", None))
-    s.add("J5", "Header6", {1: "PS2_0", 2: "PS2_1", 3: V, 4: G}, "PS/2 externo: DATA, CLK, +5 V, GND")
-    s.add("R1", "Resistor", {1: V, 2: "PS2_0"}, "4.7k")
-    s.add("R2", "Resistor", {1: V, 2: "PS2_1"}, "4.7k")
+    if not keyboard:
+        for index in range(2):
+            ff(s, f"U{35 + index}", (f"PS2_{index}", "PC_CLK", V, RUN, f"SYNC{index}", None),
+               (f"SYNC{index}", "PC_CLK", V, RUN, f"IN{index}", None))
+        s.add("J5", "Header6", {1: "PS2_0", 2: "PS2_1", 3: V, 4: G}, "PS/2 externo: DATA, CLK, +5 V, GND")
+        s.add("R1", "Resistor", {1: V, 2: "PS2_0"}, "4.7k")
+        s.add("R2", "Resistor", {1: V, 2: "PS2_1"}, "4.7k")
     s.add("J6", "Header6", dict(enumerate(bus("OUT")[:6], 1)), "VGA: bits RGB para DAC externo")
     s.add("J7", "Header6", {1: "OUT6", 2: "OUT7", 3: G}, "VGA: HSYNC, VSYNC e GND")
     return s
 
 
-def build_sram_sheet():
-    s = Sheet("rev9_sram", "SRAM com escrita postergada e encaminhamento em DQ")
+def build_sram_sheet(revision=9):
+    s = Sheet(f"rev{revision}_sram", "SRAM com escrita postergada e encaminhamento em DQ")
     s.add("U40", MPN_RAM, {14: G, 20: G, 22: "RAM_OE_N", 27: "RAM_WE_N", 28: V,
                          **port(RAM_A, [*bus("MAR_L"), *bus("MAR_H", 7)]), **port(RAM_D, bus("DQ"))})
     s.add("U41", MPN_DRIVER, {1: "STORE_OE_N", 10: G, 19: "STORE_OE_N", 20: V,
@@ -245,8 +246,8 @@ def build_sram_sheet():
     return s
 
 
-def build_clock_sheet():
-    s = Sheet("rev9_clock", "Oscilador local, distribuição e reset de alimentação")
+def build_clock_sheet(revision=9):
+    s = Sheet(f"rev{revision}_clock", "Oscilador local, distribuição e reset de alimentação")
     s.add("X56", "SG-8101CA", {1: V3, 2: G, 3: "XO_OUT", 4: V3}, MPN_XO)
     s.add("U57", "AP2112K-3.3TRG1", {1: V, 2: G, 3: V, 5: V3})
     s.add("U58", "CDC328AD", {1: G, 3: CLK_CAPTURE, 4: G, 6: CLK_SRAM, 7: G, 9: G, 10: G,
@@ -268,28 +269,32 @@ def build_clock_sheet():
     return s
 
 
-def schematic_header(name, title, symbols, paper):
+def schematic_header(name, title, symbols, paper, revision=9):
     return [f'(kicad_sch (version 20230121) (generator eeschema) (uuid "{uid(name)}") (paper "{paper}")',
-            f'(title_block (title "ISA-1 Rev. 9 - {title}"))', '(lib_symbols', *symbols, ')']
+            f'(title_block (title "ISA-1 Rev. {revision} - {title}"))', '(lib_symbols', *symbols, ')']
 
 
-def save_schematic(name, lines):
+def save_schematic(name, lines, output=ROOT):
     # Rótulos globais são os conectores desta hierarquia; cada folha tem
     # uma instância única e os nomes de rede externos são auditáveis.
     lines = [line.replace('(label ', '(global_label ', 1).replace('" (at ', '" (shape passive) (at ', 1)
              if line.startswith('(label ') else line for line in lines]
-    (ROOT / f"{name}.kicad_sch").write_text("\n".join([*lines, ')', '']), encoding="utf-8")
+    (output / f"{name}.kicad_sch").write_text("\n".join([*lines, ')', '']), encoding="utf-8")
 
 
-def main():
+def main(output=ROOT, project=PROJECT, keyboard=False, extra_sheets=()):
+    output.mkdir(parents=True, exist_ok=True)
+    revision = 10 if keyboard else 9
     standalone_library = (ROOT / "Divider.kicad_sym").read_text(encoding="utf-8").splitlines()
     base_names = {"SN74ACT74D", "Header5", "Header6", "Capacitor", "PWR_FLAG", "CD74ACT138M96"}
     base_symbols = [symbol.replace('(symbol "', '(symbol "Divider:', 1)
                     for symbol in standalone_library if symbol.startswith('(symbol "') and symbol.split('"', 2)[1] in base_names]
-    sheets = (build_program_sheet(), build_bus_sheet(), build_sram_sheet(), build_clock_sheet())
-    extra_symbols = [symbol for sheet in sheets for symbol in sheet.render()]
-    root = schematic_header(PROJECT, "Fases, captura, reset e integração", base_symbols, "A3")
-    clock_lines = divider_components(PROJECT, expose_ph4_n=True, expose_ph0_n=True) + capture_components(PROJECT)
+    sheets = (build_program_sheet(revision, opcode_bits=8 if keyboard else 6),
+              build_bus_sheet(revision, keyboard), build_sram_sheet(revision), build_clock_sheet(revision))
+    extra_symbols = [symbol for sheet in sheets for symbol in sheet.render(output, project, revision)]
+    root = schematic_header(project, "Fases, captura, reset e integração", base_symbols,
+                            "A2" if keyboard else "A3", revision)
+    clock_lines = divider_components(project, expose_ph4_n=True, expose_ph0_n=True) + capture_components(project)
     reset_connector = str(uid("J1:4:net"))
     phase_reset_labels = {str(uid(f"U{index}:{pin}:net")) for index, pins in ((1, (4, 13)), (2, (1, 13)), (3, (1, 13))) for pin in pins}
     for line in clock_lines:
@@ -299,6 +304,8 @@ def main():
             line = line.replace('"PC_CLK"', '"FRAME_CLK"')
         if str(uid("U4:4:net")) in line:
             line = line.replace('"GND"', '"REQ_BLOCK"')
+        if keyboard and str(uid("U4:5:net")) in line:
+            line = line.replace('"GND"', '"OP6"')
         if str(uid("J1:3:net")) in line:
             line = line.replace(f'"{CLK}"', '"CLK_EXT"')
         if any(str(uid(f"U{ref}:{pin}:net")) in line for ref in (5, 6, 7) for pin in (3, 11)):
@@ -308,25 +315,34 @@ def main():
     # fecha captura/PC para o próximo limite de ciclo, sem abortar o store.
     reset_pins = {1: "POR_N", 2: "RESET_REQ_N", 3: "FRAME_CLK", 4: V, 5: "REQ_SAMPLE_N", 6: "REQ_BLOCK", 7: G,
                   9: RUN, 10: V, 11: "FRAME_CLK", 12: "REQ_SAMPLE_N", 13: "POR_N", 14: V}
-    root += component("U8", "SN74ACT74D", "SN74ACT74D", SO14, 297.18, 63.5, FF_PINS, reset_pins, 12.7, PROJECT)
+    root += component("U8", "SN74ACT74D", "SN74ACT74D", SO14, 297.18, 63.5, FF_PINS, reset_pins, 12.7, project)
     root += component("C8", "Capacitor", "100nF", PARTS["Capacitor"].footprint, 297.18, 99.06,
-                      CAP_PINS, {1: V, 2: G}, 2.54, PROJECT)
+                      CAP_PINS, {1: V, 2: G}, 2.54, project)
     pc_pins = {1: RUN, 2: "PC_STEP", 3: CLK_SRAM, 4: V, 5: "PC_CLK", 7: G, 10: V, 11: G, 12: G, 13: G, 14: V}
-    root += component("U9", "SN74ACT74D", "SN74ACT74D", SO14, 373.38, 63.5, FF_PINS, pc_pins, 12.7, PROJECT)
+    if keyboard:
+        pc_pins.update({8: "KSEL_CLK", 10: RUN, 11: CLK_CAPTURE, 12: "KSEL_D_N", 13: V})
+        ksel_pins = {1: "OP6", 2: "OP7", 3: G, 4: "REQ_BLOCK", 5: G,
+                     6: "PH3", 8: G, 14: "KSEL_D_N", 16: V}
+        root += component("U107", "CD74ACT138M96", "CD74ACT138M96", SO16, 449.58, 63.5,
+                          DECODER_PINS, ksel_pins, 15.24, project)
+        root += component("C108", "Capacitor", "100nF", PARTS["Capacitor"].footprint, 449.58, 99.06,
+                          CAP_PINS, {1: V, 2: G}, 2.54, project)
+    root += component("U9", "SN74ACT74D", "SN74ACT74D", SO14, 373.38, 63.5, FF_PINS, pc_pins, 12.7, project)
     root += component("C9", "Capacitor", "100nF", PARTS["Capacitor"].footprint, 373.38, 99.06,
-                      CAP_PINS, {1: V, 2: G}, 2.54, PROJECT)
-    for index, sheet in enumerate(sheets, 1):
+                      CAP_PINS, {1: V, 2: G}, 2.54, project)
+    pages = [*((sheet.name, sheet.title) for sheet in sheets), *extra_sheets]
+    for index, (name, title) in enumerate(pages, 1):
         x = 17.78 + (index - 1) * 99.06
         root.append(f'(sheet (at {x:g} 16.51) (size 83.82 12.7) (stroke (width 0.254) (type default)) '
-                    f'(fill (color 0 0 0 0)) (uuid "{uid(sheet.name + ":sheet")}") '
-                    f'(property "Sheetname" "{sheet.title}" (at {x:g} 15.24 0) (effects (font (size 1.27 1.27)) (justify left bottom))) '
-                    f'(property "Sheetfile" "{sheet.name}.kicad_sch" (at {x:g} 30.48 0) (effects (font (size 1.27 1.27)) (justify left top))) '
-                    f'(instances (project "{PROJECT}" (path "/{uid(PROJECT)}" (page "{index + 1}")))))')
-    save_schematic(PROJECT, root)
+                    f'(fill (color 0 0 0 0)) (uuid "{uid(name + ":sheet")}") '
+                    f'(property "Sheetname" "{title}" (at {x:g} 15.24 0) (effects (font (size 1.27 1.27)) (justify left bottom))) '
+                    f'(property "Sheetfile" "{name}.kicad_sch" (at {x:g} 30.48 0) (effects (font (size 1.27 1.27)) (justify left top))) '
+                    f'(instances (project "{project}" (path "/{uid(project)}" (page "{index + 1}")))))')
+    save_schematic(project, root, output)
     unique = {line.split('"', 2)[1]: line for line in (*base_symbols, *extra_symbols)}
-    (ROOT / "Divider.kicad_sym").write_text("\n".join([standalone_library[0],
+    (output / "Divider.kicad_sym").write_text("\n".join([standalone_library[0],
         *(line.replace('"Divider:', '"', 1) for line in unique.values()), ')', '']), encoding="utf-8")
-    project_file = ROOT / f"{PROJECT}.kicad_pro"
+    project_file = output / f"{project}.kicad_pro"
     if not project_file.exists():
         project_file.write_text(json.dumps({"meta": {"filename": project_file.name, "version": 1}}, indent=2) + "\n", encoding="utf-8")
 

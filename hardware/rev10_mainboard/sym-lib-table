@@ -1,0 +1,5 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "Divider")(type "KiCad")(uri "${KIPRJMOD}/Divider.kicad_sym")(options "")(descr "ISA-1 CPU"))
+  (lib (name "Keyboard_Interface")(type "KiCad")(uri "${KIPRJMOD}/Keyboard_Interface.kicad_sym")(options "")(descr "ISA-1 Rev10 keyboard interface"))
+)

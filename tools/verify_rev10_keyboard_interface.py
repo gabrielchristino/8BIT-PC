@@ -6,7 +6,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 
-def verify(root):
+def verify(root, integrated=False):
     expected = {
         "RUN_N": {("U101", 1), ("U106", 1)},
         "KSEL_CLK": {("U101", 11)},
@@ -51,6 +51,8 @@ def verify(root):
         expected["GND"].add((ref, 2))
 
     components = root.findall("./components/comp")
+    if integrated:
+        components = [part for part in components if part.get("ref") in values]
     if len(components) != len(values) or {c.get("ref"): c.findtext("value") for c in components} != values:
         raise ValueError("active component inventory or value mismatch")
     if any(not part.findtext("footprint") for part in components):
@@ -62,7 +64,10 @@ def verify(root):
     actual = {}
     for net in root.findall("./nets/net"):
         name = net.attrib["name"].rsplit("/", 1)[-1]
-        nodes = {(node.attrib["ref"], int(node.attrib["pin"])) for node in net.findall("node")}
+        nodes = {(node.attrib["ref"], int(node.attrib["pin"])) for node in net.findall("node")
+                 if not integrated or node.attrib["ref"] in values}
+        if integrated and not nodes:
+            continue
         if name.startswith("unconnected-"):
             if len(nodes) != 1:
                 raise ValueError("ambiguous no-connect net")
@@ -78,6 +83,7 @@ def verify(root):
             raise ValueError(f"{name} wiring mismatch")
     if actual.keys() != expected.keys():
         raise ValueError("unexpected active nets")
+    return set(values)
 
 
 def negative_tests(root):

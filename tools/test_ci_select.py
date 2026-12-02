@@ -10,7 +10,9 @@ class Selection(unittest.TestCase):
     def test_keyboard_schematics_select_inventory(self):
         for path in ("hardware/rev10_keyboard_panel/fp-lib-table",
                      "hardware/rev10_keyboard_interface/rev10_keyboard_frontend.kicad_sch",
-                     "tools/build_rev10_keyboard_interface.py", "tools/isa1_kicad_project.py"):
+                     "hardware/rev10_mainboard/rev10_mainboard.kicad_sch",
+                     "tools/build_rev10_keyboard_interface.py", "tools/build_rev10_mainboard.py",
+                     "tools/isa1_kicad_project.py"):
             self.assertEqual(select([path]), ["inventory"])
     def test_shared(self): self.assertEqual(select(["simulation/cpu_core.v"]),TIMING+["keyboard-core"])
     def test_workflows(self):

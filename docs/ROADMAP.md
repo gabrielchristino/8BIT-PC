@@ -1,7 +1,7 @@
 # Roteiro de engenharia
 1. Consolidar baseline e regressões CI; manter histórico Rev9.
 2. Fechar teclado: datasheets, elétrica, sincronização, firmware nativo, testes dinâmicos, esquema e BOM.
-   - A ROM VGA candidata exercitou captura, histórico, filtro e publicação de tecla única em RTL. Os esquemas do painel passivo e da interface ativa passaram em auditoria. Integrar a decodificação KSEL e os clocks na CPU, qualificar cabo e proteção ESD, e portar a tradução para software nativo.
+   - A ROM VGA candidata exercitou captura, histórico, filtro e publicação de tecla única em RTL. O esquema CPU Rev10 integrou os oito canais e KSEL. Qualificar cabo, ESD e carga dos clocks, e portar tradução para software nativo.
 3. Reconciliar ISA e recursos desejados (pilha, flags, endereçamento), memória interna gravável e save seguro; manter identidade própria.
 4. Fechar vídeo VGA RGB332 com sync independente, orçamento de ciclos e alvo de animação; verificar monitor/conversor.
 5. Qualificar clock, alimentação, reset, barramentos, SRAM/Flash, fanout, desacoplamento, pinagem e disponibilidade real.

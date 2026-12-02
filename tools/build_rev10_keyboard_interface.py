@@ -50,7 +50,7 @@ def bus_pins(pins, name):
     return {pin: f"{name}{bit}" for bit, pin in enumerate(pins)}
 
 
-def render(symbols):
+def render(symbols, project=PROJECT, global_ports=False):
     lines = [
         f'(kicad_sch (version 20230121) (generator eeschema) (uuid "{uid(FRONTEND)}") (paper "A2")',
         '(title_block (title "ISA-1 Rev10 - interface ativa do teclado") (rev "Candidato"))',
@@ -61,7 +61,7 @@ def render(symbols):
 
     def device(ref, model, nets, x, y, value=None):
         _, pins, height, footprint = PARTS[model]
-        for line in component(ref, model, value or model, footprint, x, y, pins, nets, height, PROJECT):
+        for line in component(ref, model, value or model, footprint, x, y, pins, nets, height, project):
             lines.append(line.replace('lib_id "Divider:', f'lib_id "{LIBRARY}:', 1))
 
     for ref, clk, reset, source, target, x in (
@@ -107,17 +107,21 @@ def render(symbols):
     for index in range(7):
         model, value = ("C1206", "4.7uF") if index == 6 else ("C0805", "100nF")
         device(f"C{101 + index}", model, {1: VCC, 2: GND}, 43.18 + index * 76.2, 342.9, value)
-    for ref, rail, x in (("#FLG101", VCC, 43.18), ("#FLG102", GND, 119.38)):
-        lines.extend(line.replace('lib_id "Divider:', f'lib_id "{LIBRARY}:', 1)
-                     for line in power_flag(ref, rail, x, 365.76, PROJECT))
+    if not global_ports:
+        for ref, rail, x in (("#FLG101", VCC, 43.18), ("#FLG102", GND, 119.38)):
+            lines.extend(line.replace('lib_id "Divider:', f'lib_id "{LIBRARY}:', 1)
+                         for line in power_flag(ref, rail, x, 365.76, project))
     ports = PORTS.copy()
-    child_path = f'/{uid(PROJECT)}/{uid(FRONTEND + ":sheet")}'
+    child_path = f'/{uid(project)}/{uid(FRONTEND + ":sheet")}'
     for index, line in enumerate(lines):
-        line = line.replace(f'(path "/{uid(PROJECT)}"', f'(path "{child_path}"')
+        line = line.replace(f'(path "/{uid(project)}"', f'(path "{child_path}"')
         if line.startswith("(label "):
             name = line.split('"', 2)[1]
             direction = ports.pop(name, None)
-            if direction:
+            if global_ports and name in (*PORTS, VCC, GND):
+                line = line.replace("(label ", "(global_label ", 1).replace(
+                    '" (at ', '" (shape passive) (at ', 1)
+            elif direction:
                 line = line.replace("(label ", "(hierarchical_label ", 1).replace(
                     '" (at ', f'" (shape {direction}) (at ', 1)
         lines[index] = line
@@ -155,10 +159,14 @@ def render_bench(symbol):
     return "\n".join([*lines, ")", ""])
 
 
-def generate(output):
+def frontend_symbols():
     symbols = [block(model, reference, pins, height)
                for model, (reference, pins, height, _) in PARTS.items()] + [power_flag_symbol()]
-    symbols = [symbol.replace('"Divider:', f'"{LIBRARY}:', 1) for symbol in symbols]
+    return [symbol.replace('"Divider:', f'"{LIBRARY}:', 1) for symbol in symbols]
+
+
+def generate(output):
+    symbols = frontend_symbols()
     bench = block("CPU_Boundary", "#CPU", BENCH_PINS, 27.94).replace('"Divider:', f'"{LIBRARY}:', 1)
     bench = bench.replace("(in_bom yes) (on_board yes)", "(in_bom no) (on_board no)")
     write_project(output, PROJECT, LIBRARY, [*symbols, bench], render_bench(bench),

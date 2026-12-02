@@ -45,6 +45,17 @@ jobs:
           kicad-cli sch export netlist --format kicadxml -o reports/keyboard-interface-netlist.xml "$schematic"
           python3 tools/verify_rev10_keyboard_interface.py reports/keyboard-interface-netlist.xml | tee reports/keyboard-interface-audit.txt
           kicad-cli sch export bom -o reports/keyboard-interface-bom.csv "$schematic"
+      - name: Audit the Rev10 integrated CPU schematic
+        shell: bash
+        run: |
+          fresh=$(mktemp -d)
+          PYTHONPATH=. python3 tools/build_rev10_mainboard.py --output "$fresh"
+          diff -ru hardware/rev10_mainboard "$fresh"
+          schematic="$fresh/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/rev10-mainboard-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/rev10-mainboard-netlist.xml "$schematic"
+          PYTHONPATH=. python3 tools/verify_rev10_mainboard.py reports/netlist.xml reports/rev10-mainboard-netlist.xml | tee reports/rev10-mainboard-audit.txt
+          kicad-cli sch export bom -o reports/rev10-mainboard-bom.csv "$schematic"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

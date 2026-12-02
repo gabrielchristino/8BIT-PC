@@ -210,5 +210,114 @@ class NativeDebounce(unittest.TestCase):
         print("PASS budget rejection and mutated-opcode negative test")
 
 
+
+# Alternative fixed-cadence window: 7 observations at 5400 CPU cycles
+# (864us) span 32400 cycles = 5.184ms. One row per invocation.
+# History is initially invalid; caller must collect seven observations
+# after reset or a missing interval before permitting a state update.
+HISTORY=list(range(0xb0,0xb7))
+HSTABLE=0xb7
+ALL1,ALL0,NOTRAW,TMP,NOTSTABLE,KEEP,NEW,HEVENT=range(0xb8,0xc0)
+
+def history_row_program(order):
+    """Native straight-line reduction; ring position selected by caller."""
+    assert sorted(order)==HISTORY
+    code=[(16,0)]
+    def nand(a,b,d):
+        code.extend([(12,a),(6,0),(12,b),(2,0),(12,d),(0x35,0)])
+    def inv(a,d):
+        nand(a,a,d)
+    def both(a,b,d):
+        nand(a,b,TMP)
+        inv(TMP,d)
+    def either(a,b,d):
+        inv(a,NOTRAW)
+        inv(b,NOTSTABLE)
+        nand(NOTRAW,NOTSTABLE,d)
+    def copy(a,d):
+        code.extend([(12,a),(6,0),(0,0),(12,d),(21,0)])
+    copy(order[0],ALL1)
+    inv(order[0],ALL0)
+    for a in order[1:]:
+        both(ALL1,a,ALL1)
+        inv(a,NOTRAW)
+        both(ALL0,NOTRAW,ALL0)
+    # Confirm presses on unanimous ones; releases on unanimous zeros.
+    # Stable' = (stable & ~all0) | all1.
+    inv(ALL0,NOTRAW)
+    both(HSTABLE,NOTRAW,KEEP)
+    either(KEEP,ALL1,NEW)
+    # XOR old/new using NAND; event bitmap is independent per key.
+    nand(HSTABLE,NEW,TMP)
+    nand(HSTABLE,TMP,NOTRAW)
+    nand(NEW,TMP,NOTSTABLE)
+    nand(NOTRAW,NOTSTABLE,HEVENT)
+    copy(NEW,HSTABLE)
+    return code
+
+class HistoryDebounce(unittest.TestCase):
+    def test_history_native(self):
+        from test_mechanical_candidate import TimedDebounce
+        import random
+        rng=random.Random(0x15a1)
+        period=5400
+        ref=TimedDebounce(dwell=31250,max_gap=period)
+        ram=bytearray([0xa5])*32768
+        ram[HSTABLE]=0
+        for a in HISTORY:
+            ram[a]=0
+        code=history_row_program(HISTORY)
+        raw=0
+        count=0
+        t=0
+        for frame in range(900):
+            if frame%80==0:
+                raw=255 if frame%160==0 else 0
+            elif frame%3==0:
+                raw^=1<<rng.randrange(8)
+            if frame%97==0:
+                t+=2*period
+                count=0
+            ram[HISTORY[count%7]]=raw
+            count+=1
+            expected=ref.frame(raw,t)
+            if count>=7:
+                execute_debounce_kernel(code,ram)
+                self.assertEqual(ram[HEVENT],sum(1<<k for k,_ in expected))
+            else:
+                self.assertEqual(expected,[])
+            self.assertEqual(ram[HSTABLE],ref.stable&255)
+            t+=period
+        self.assertTrue(all(v==0xa5 for a,v in enumerate(ram)
+                            if not HISTORY[0]<=a<=HEVENT))
+        print("PASS history row native equivalence 900 frames including gaps, SRAM guard")
+
+    def test_history_budget_and_boundary(self):
+        code=history_row_program(HISTORY)
+        cycles=len(code)
+        self.assertLess(cycles,544)
+        self.assertLess(8*cycles,5400)
+        print(f"history row instructions={cycles} full={8*cycles} "
+              f"kernel_fraction={8*cycles/5400:.6f} "
+              "period_cycles=5400 dwell_cycles=32400")
+        for value in (0,255,0xa5):
+            ram=bytearray(32768)
+            ram[HSTABLE]=value^255
+            for a in HISTORY:
+                ram[a]=value
+            execute_debounce_kernel(code,ram)
+            self.assertEqual(ram[HSTABLE],value)
+            self.assertEqual(ram[HEVENT],255)
+            # Any single disagreeing observation must block every change.
+            for a in HISTORY:
+                ram[HSTABLE]=value^255
+                ram[a]=value^255
+                execute_debounce_kernel(code,ram)
+                self.assertEqual(ram[HSTABLE],value^255)
+                self.assertEqual(ram[HEVENT],0)
+                ram[a]=value
+        print("PASS unanimous history and single-disagreement rejection")
+
+
 if __name__=="__main__":
     unittest.main(verbosity=2)

@@ -17,36 +17,62 @@ class Matrix:
         old=self.v[:]
         d=[c/dt for c in self.cap]
         v=old[:]
-        # Nonlinear coordinate solve of the implicit KCL equations.
-        # Each local equation is strictly monotonic; bisection handles knees.
-        adj=[[] for _ in range(16)]
-        for a,b,short in links:
-            adj[a].append((b,1,short))
-            adj[b].append((a,-1,short))
+        # Damped Newton on the coupled KCL equations, with exact
+        # piecewise-linear Jacobian. Positive capacitive diagonal makes
+        # each Jacobian symmetric positive definite.
         g=[1/self.pull]*8+[1/self.ron if mask&(1<<i) else self.off for i in range(8)]
         src=[self.supply/self.pull]*8+[0.]*8
-        def residual(i,x):
-            result=d[i]*(x-old[i])+g[i]*x-src[i]
-            for j,sign,short in adj[i]:
-                dv=sign*(x-v[j])
-                current=dv/self.series if short else self.reverse*dv+max(0.,dv-self.vf)/self.series
-                result+=sign*current
-            return result
-        for iteration in range(500):
-            change=0.
+        def equations(x):
+            f=[d[i]*(x[i]-old[i])+g[i]*x[i]-src[i] for i in range(16)]
+            jac=[[0.]*16 for _ in range(16)]
             for i in range(16):
-                lo,hi=0.,self.supply
-                for _ in range(32):
-                    mid=(lo+hi)/2
-                    if residual(i,mid)>0: hi=mid
-                    else: lo=mid
-                x=(lo+hi)/2
-                change=max(change,abs(x-v[i]))
-                v[i]=x
-            if change<1e-8 and max(abs(residual(i,v[i])) for i in range(16))<1e-8:
+                jac[i][i]=d[i]+g[i]
+            for a,b,short in links:
+                dv=x[a]-x[b]
+                conductance=1/self.series if short else self.reverse+(1/self.series if dv>self.vf else 0.)
+                current=dv/self.series if short else self.reverse*dv+max(0.,dv-self.vf)/self.series
+                f[a]+=current
+                f[b]-=current
+                jac[a][a]+=conductance
+                jac[b][b]+=conductance
+                jac[a][b]-=conductance
+                jac[b][a]-=conductance
+            return f,jac
+        def solve(a,b):
+            # Cholesky without external dependencies.
+            l=[[0.]*16 for _ in range(16)]
+            for i in range(16):
+                for j in range(i+1):
+                    z=a[i][j]-sum(l[i][k]*l[j][k] for k in range(j))
+                    l[i][j]=math.sqrt(z) if i==j else z/l[j][j]
+            y=[0.]*16
+            for i in range(16):
+                y[i]=(b[i]-sum(l[i][j]*y[j] for j in range(i)))/l[i][i]
+            x=[0.]*16
+            for i in range(15,-1,-1):
+                x[i]=(y[i]-sum(l[j][i]*x[j] for j in range(i+1,16)))/l[i][i]
+            return x
+        for iteration in range(100):
+            f,jac=equations(v)
+            norm=max(map(abs,f))
+            if norm<1e-8:
+                if any(x < -1e-7 or x > self.supply+1e-7 for x in v):
+                    raise RuntimeError("nonphysical node voltage")
                 self.v=v
                 return
-        raise RuntimeError("implicit KCL solver did not converge")
+            delta=solve(jac,[-x for x in f])
+            merit=sum(x*x for x in f)
+            scale=1.
+            for _ in range(40):
+                trial=[x+scale*y for x,y in zip(v,delta)]
+                residual,_=equations(trial)
+                if sum(x*x for x in residual)<merit:
+                    v=trial
+                    break
+                scale*=.5
+            else:
+                raise RuntimeError(f"KCL line search failed: mask={mask:#x}, keys={len(pressed)}, residual={norm:g}")
+        raise RuntimeError(f"implicit KCL solver did not converge: mask={mask:#x}, keys={len(pressed)}, residual={norm:g}")
 
     def advance(self, duration, pressed, mask, dt=80e-9, missing_diode=frozenset()):
         n=round(duration/dt)
@@ -67,6 +93,14 @@ def classify(rows):
            {8*r+c for r,row in enumerate(rows) for c,v in enumerate(row) if .4<v<2.3}
 
 class Tests(unittest.TestCase):
+    def test_dense_all_off(self):
+        m=Matrix(series=30.)
+        m.advance(480e-9,set(range(64)),0)
+        self.assertTrue(all(0<=v<=5. for v in m.v))
+        self.assertLess(max(m.v[:8])-min(m.v[:8]),1e-6)
+        self.assertLess(max(m.v[8:])-min(m.v[8:]),1e-6)
+        print("PASS dense all-off KCL symmetry")
+
     def test_rc_reference(self):
         m=Matrix()
         m.v[0]=0.

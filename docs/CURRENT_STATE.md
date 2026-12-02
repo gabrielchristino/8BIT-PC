@@ -127,3 +127,9 @@ O mapa mecânico Rev10 preserva as 64 legendas e define a correspondência com t
 A execução 46963348425, tentativa 1 do SHA ad318f12f2572e0325a60885bbf4ee62efa84a72, confirmou os testes do mapa e os dois módulos de teclado. Oito módulos foram omitidos.
 
 O consumidor de referência usa os bytes do agendamento nativo na fase 9 e traduz as pressões isoladas com CAPS e modificadores sequenciais. Bloqueia sobreposição até confirmação de soltura e protege contra fase incorreta, duplicidade e observação perdida. Os quatro testes locais passaram sobre o emulador das instruções da CPU. As imagens ROM de ensaio ficaram idênticas após centralizar os endereços. O próximo passo é implementar e medir o filtro nativo de tecla única e preparar a entrega ao software. A validade elétrica e o esquemático continuam pendentes. Fabricação bloqueada.
+
+## 2026-12-02 — filtro de tecla única em instruções nativas
+
+A execução 46964468396, tentativa 1 do SHA 047ff27c3feacd79ed531429fd8c0d15e533e189, confirmou os quatro testes do consumidor de referência e aprovou os dois módulos de teclado. Oito módulos foram omitidos.
+
+O novo filtro isolado executou ADD/NAND e acesso a tabelas SRAM no núcleo RTL. Passou 72 casos locais, incluindo cada tecla, sobreposição na mesma linha e entre linhas, bloqueio até soltura e guarda dos 32 KiB. O programa usa 612 instruções por janela e 403 bytes de tabelas. O próximo passo integra o filtro no agendamento de captura VGA e gera as tabelas no boot. A tradução de modificadores permanece na referência Python. Fabricação bloqueada.

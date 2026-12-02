@@ -83,6 +83,9 @@ jobs:
       - name: Mechanical keyboard event contract
         shell: bash
         run: PYTHONPATH=. python3 simulation/keyboard/test_mechanical_events.py 2>&1 | tee reports/mechanical-events.txt
+      - name: Native keyboard event-filter policy
+        shell: bash
+        run: PYTHONPATH=. python3 simulation/keyboard/test_native_event_filter.py 2>&1 | tee reports/native-event-policy.txt
       - name: MAR addressed keyboard interface
         shell: bash
         run: python3 simulation/keyboard/test_interface.py 2>&1 | tee reports/interface.txt

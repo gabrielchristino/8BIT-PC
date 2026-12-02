@@ -160,6 +160,46 @@ class Tests(unittest.TestCase):
             self.assertGreater(counts[1],0)
             self.assertLess(counts[1],counts[0])
 
+    def test_candidate_tradeoff(self):
+        # Targeted comparative sweep. Vf and RON are independent proxies,
+        # not an assertion that an actual diode/MOSFET meets these values.
+        from itertools import product
+        patterns=[set(range(64)),{k for k in range(64) if (k//8+k%8)%2==0},
+                  set(range(8))]
+        for pull in (4700,6800,8200,10000):
+            for vf,ron in ((.28,6.),(.28,2.),(.24,2.),(.32,2.)):
+                low=0.
+                high=5.5
+                low_fail=high_fail=passed=0
+                for supply,cap,pressed in product((4.5,5.5),(200e-12,1000e-12),patterns):
+                    m=Matrix(pull=pull,supply=supply,colcap=cap,rowcap=cap/2,
+                             vf=vf,series=30.,ron=ron,reverse=2e-6)
+                    rows=m.scan(pressed)
+                    lo=max(v for r,row in enumerate(rows) for col,v in enumerate(row)
+                           if 8*r+col in pressed)
+                    hi=min((v for r,row in enumerate(rows) for col,v in enumerate(row)
+                            if 8*r+col not in pressed),default=supply)
+                    low=max(low,lo)
+                    high=min(high,hi)
+                    low_fail+=lo>.4
+                    high_fail+=hi<2.3
+                    passed+=lo<=.4 and hi>=2.3
+                print(f"tradeoff R={pull} Vf={vf:.2f} Ron={ron:g} pass={passed}/12 "
+                      f"low_fail={low_fail} high_fail={high_fail} "
+                      f"low_margin_V={.4-low:.6f} high_margin_V={high-2.3:.6f}")
+                self.assertTrue(0<=passed<=12)
+                self.assertEqual(passed==12,low<=.4 and high>=2.3)
+        # Analytic steady-state check with all eight columns conducting.
+        # Symmetric columns, negligible leakage, row voltage = 8*I*RON.
+        for pull,ron in ((4700,6.),(6800,2.),(10000,15.)):
+            m=Matrix(pull=pull,vf=.28,series=30.,ron=ron,reverse=0.,off=0.)
+            m.advance(8e-6,set(range(8)),1)
+            current=(5.-.28)/(pull+30.+8*ron)
+            expected=.28+current*(30.+8*ron)
+            self.assertAlmostEqual(m.v[0],expected,places=5)
+            self.assertAlmostEqual(m.v[8],8*current*ron,places=5)
+        print("PASS symmetric eight-key analytic DC reference")
+
     def test_repeat_and_release(self):
         m=Matrix(series=30.)
         for pressed in (set(range(64)),set(),{0,1,8},set(range(0,64,8)),set()):

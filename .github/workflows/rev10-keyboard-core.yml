@@ -107,6 +107,11 @@ jobs:
         run: |
           iverilog -g2012 -s tb_ksel_dynamic -o reports/ksel-dynamic.vvp simulation/*.v simulation/keyboard/keyboard_control_candidate.v simulation/keyboard/cpu_core_ksel_candidate.v simulation/keyboard/cpu_bus_ksel_candidate.v simulation/keyboard/tb_ksel_dynamic.v
           vvp reports/ksel-dynamic.vvp | tee reports/ksel-dynamic.txt
+      - name: VGA coexistence candidate
+        run: |
+          PYTHONPATH=. python3 simulation/keyboard/gen_ksel_vga.py | tee reports/ksel-vga-plan.txt
+          iverilog -g2012 -s tb_ksel_vga -o reports/ksel-vga.vvp simulation/*.v simulation/keyboard/keyboard_control_candidate.v simulation/keyboard/cpu_core_ksel_candidate.v simulation/keyboard/cpu_bus_ksel_candidate.v simulation/keyboard/cpu_core_vga_reference.v simulation/keyboard/tb_ksel_vga.v
+          vvp reports/ksel-vga.vvp | tee reports/ksel-vga.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

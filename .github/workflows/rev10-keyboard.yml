@@ -86,6 +86,9 @@ jobs:
       - name: Native keyboard event-filter policy
         shell: bash
         run: PYTHONPATH=. python3 simulation/keyboard/test_native_event_filter.py 2>&1 | tee reports/native-event-policy.txt
+      - name: Keyboard front-end timing budget
+        shell: bash
+        run: python3 simulation/keyboard/test_frontend_timing.py 2>&1 | tee reports/frontend-timing.txt
       - name: MAR addressed keyboard interface
         shell: bash
         run: python3 simulation/keyboard/test_interface.py 2>&1 | tee reports/interface.txt

@@ -145,3 +145,9 @@ Na variante VGA --events, a CPU inicializa as tabelas no boot e publica um bitma
 A execução 46967098047, tentativa 1 do SHA 63a3ca69c1b279b58f8b8659be82a732e0f8402c, confirmou duas sequências VGA, 24 janelas e três eventos entregues na ROM --events. Os dois módulos de teclado passaram e oito foram omitidos.
 
 O projeto KiCad do painel passivo Rev10 está em hardware/rev10_keyboard_panel. A reprodução do esquema, ERC e auditoria local passaram com 64 chaves, 64 diodos, 20 pinos do conector e nove footprints. A integração com inventário dispara a regressão consolidada para o marco. Próximas etapas são a interface elétrica na placa principal e a colocação do painel. Roteamento, DRC, disponibilidade e ensaios físicos continuam pendentes. Fabricação bloqueada.
+
+## 2026-12-02 — fases do receptor ativo
+
+A regressão completa 46968453945, tentativa 1 do SHA 55e973fe5d01f592bf0e3d340ce7021e66089d03, aprovou 10 módulos e 16 jobs. O inventário confirmou o ERC e a auditoria do painel.
+
+A variante PH1/FRAME do receptor passou a mesma ROM integrada com 247.200 ciclos VGA, 192 amostras e 24 publicações. O orçamento estima setup de 105,7 ns e hold de 27 ns sob as hipóteses declaradas. O mesmo flanco teve hold estimado negativo com 3 ns de skew no controle negativo. O rastreio de gate aponta 330 Ω/100 kΩ como candidatos. Próximo passo é o esquema da interface ativa, com definição e teste de reset, decodificação KSEL e carga dos clocks. Fabricação bloqueada.

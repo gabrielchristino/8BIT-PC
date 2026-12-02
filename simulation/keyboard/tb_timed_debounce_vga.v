@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module tb_timed_debounce_vga;
+module tb_timed_debounce_vga #(parameter PHASED_INPUT=0);
  reg clk=0,run=1;
  always #16 clk=~clk;
  wire [15:0] pc,refpc;
@@ -18,7 +18,8 @@ module tb_timed_debounce_vga;
  assign #10000 columns_10us=raw;
  reg late_columns=0, filtered=0;
  wire [7:0] columns=late_columns ? columns_10us : columns_8us;
- cpu_core_ksel_candidate dut(clk,run,columns,pc,out_data,acc,opb,ml,mh,ph,frame_clk,dq,pending,store_n,oe_n,we_n,ksel);
+ cpu_core_ksel_candidate #(.PHASED_INPUT(PHASED_INPUT))
+   dut(clk,run,columns,pc,out_data,acc,opb,ml,mh,ph,frame_clk,dq,pending,store_n,oe_n,we_n,ksel);
  cpu_core_vga_reference baseline(.clk(clk),.run(run),.in_bits(2'b0),.pc(refpc),
                                  .out_data(refout),.acc(refacc),.mar_h(refmh));
 

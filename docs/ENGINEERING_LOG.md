@@ -221,3 +221,9 @@ A transcrição em portas usa decodificação de posição, cargas e habilitaç�
 O CI 46984272604 do SHA 18fd78198dbd79b5f3ea2281802de6ae2498d2f4 passou video e consolidação. O log confirma as variantes sem atraso e com atraso e o negativo de fase. Dez módulos foram omitidos.
 
 A geração do KiCad acrescenta a folha digital do raster com 23 ICs, 24 capacitores e três pontos de teste. O ERC local conferiu a hierarquia. O auditor comparou os pinos reais dos ramos, reconstituiu as portas a partir da netlist XML e comparou as janelas de relógio em 104.475 posições. Rejeitou três mutações de vídeo e preservou as regressões de teclado, Flash, CPU e SRAM. A temporização condicional depende da extração de carga e das medições descritas em REV10_VIDEO.md. O próximo passo conecta RGB332 e sincronismo ao conector VGA.
+
+## 2026-12-02 — integração do DAC e da saída DE-15
+
+A execução 46985537737 do SHA 0159fff9bbf2d11bac3da08fc5d5c0f97ec61d17 passou os 11 módulos. O inventário 143838297390 confirmou o ERC, oito ramos e 104.475 estados do raster. Os testes preservaram as referências Rev9 e Rev10 anteriores.
+
+A comparação com VSIS mostrou falta de margem no branco mínimo azul da primeira escada. Foram selecionados 1,21 kΩ/604 Ω/309 Ω e 133 Ω em R/G, 442 Ω/301 Ω e 143 Ω em B. A nova triagem inclui 75 Ω ±2% e conserva os negativos de excursão de fonte e carga. A simulação elétrica incluiu o proxy de 4 pF para o protetor e continuou excedendo a janela de acomodação no cabo. O footprint do conector foi conferido visualmente com o desenho oficial, testado pela API KiCad e auditado contra os furos e a borda. A folha de saída passou ERC e netlist, incluindo negativos de polaridade do seletor, cruzamento de bits e energização indevida do pino 9. Segue a integração da referência de quadro ao software e a validação de imagem por ROM.

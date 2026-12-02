@@ -21,7 +21,7 @@ def write_symbol_library(output, library_name, symbols):
     (output / f"{library_name}.kicad_sym").write_text(lib_text, encoding="utf-8", newline="\n")
 
 
-def write_library_tables(output, symbol_libraries, footprint_libraries):
+def write_library_tables(output, symbol_libraries, footprint_libraries, *, local_footprints=()):
     symbol_table = ["(sym_lib_table", "  (version 7)"]
     for name, description in symbol_libraries.items():
         symbol_table.append(f'  (lib (name "{name}")(type "KiCad")'
@@ -31,4 +31,7 @@ def write_library_tables(output, symbol_libraries, footprint_libraries):
     for name in footprint_libraries:
         footprint_table.append(f'  (lib (name "{name}")(type "KiCad")'
                                f'(uri "${{KICAD9_FOOTPRINT_DIR}}/{name}.pretty")(options "")(descr ""))')
+    for name in local_footprints:
+        footprint_table.append(f'  (lib (name "{name}")(type "KiCad")'
+                               f'(uri "${{KIPRJMOD}}/{name}.pretty")(options "")(descr ""))')
     (output / "fp-lib-table").write_text("\n".join([*footprint_table, ")", ""]), encoding="utf-8", newline="\n")

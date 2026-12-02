@@ -154,3 +154,9 @@ Para o raster, os modelos local funcional e temporal passaram dois quadros, incl
 A execução parcial 46984272604, tentativa 1 do SHA 18fd78198dbd79b5f3ea2281802de6ae2498d2f4, confirmou 208.950 ciclos nas variantes funcional e atrasada. O erro de apagamento em PH2 apareceu em x=128, y=0. A execução selecionou somente video.
 
 O esquema integrado passou no ERC em KiCad 9 com zero violações. A verificação de conectividade comparou a Rev9 e auditou os oito ramos de vídeo, os 104.475 estados alcançáveis e as três mutações correspondentes. A saída analógica, a extração de trilhas e o DRC permanecem pendentes.
+
+## 2026-12-02 — validação do raster no KiCad e porta VGA
+
+A regressão completa 46985537737, tentativa 1, SHA 0159fff9bbf2d11bac3da08fc5d5c0f97ec61d17, confirmou o raster integrado e aprovou os 11 módulos. O ERC e o teste de conectividade são evidências de esquemático.
+
+O DAC revisado passou as faixas DC em 75 Ω ±2%. O ngspice com carga concentrada passou e o cenário de 5 m com 30 pF excedeu ±7 mV no degrau 3→4. O ERC local e a auditoria de saída conferiram 512 códigos/estados e a interface DE-15. A tensão de sincronismo com carga, a proteção ESD de placa, o regulador dinâmico, a resposta de cabo e a recepção de imagem em monitor seguem pendentes.

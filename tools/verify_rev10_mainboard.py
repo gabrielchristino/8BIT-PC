@@ -7,6 +7,7 @@ from xml.etree.ElementTree import parse
 from verify_rev9_integrated import read, require
 from verify_rev10_keyboard_interface import verify as verify_keyboard
 from verify_rev10_video_raster import verify_video
+from verify_rev10_video_output import verify_output
 
 
 REMOVED = {"U35", "U36", "C35", "C36", "J5", "R1", "R2"}
@@ -100,10 +101,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("rev9", type=Path)
     parser.add_argument("rev10", type=Path)
+    parser.add_argument("--video-footprint", type=Path,
+                        default=Path(__file__).resolve().parents[1] / "hardware/rev10_mainboard"
+                        / "ISA1_Video.pretty/Assmann_A-HDF_15_A-KG_T.kicad_mod")
     args = parser.parse_args()
     baseline, candidate = read(args.rev9), read(args.rev10)
     root = parse(args.rev10).getroot()
     peripheral_parts = verify_keyboard(root, integrated=True) | verify_video(root)
+    peripheral_parts |= verify_output(root, args.video_footprint)
     compare_cpu(baseline, candidate, peripheral_parts)
     validate_decode(candidate[1])
     negative_tests(baseline, candidate, peripheral_parts)

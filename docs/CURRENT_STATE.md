@@ -193,3 +193,9 @@ O raster agora captura em PH3 e registra cargas e enables dos contadores. O rese
 A execução 46984272604, tentativa 1 do SHA 18fd78198dbd79b5f3ea2281802de6ae2498d2f4, confirmou video e consolidação. O job 143833698786 publicou as margens de PH3, dois quadros temporizados e a falha esperada em PH2.
 
 A placa principal inclui o raster discreto. KiCad 9 apresentou zero violações no ERC, e a auditoria dos arquivos exportados confirmou 214 referências, oito ramos de vídeo e 104.475 posições. O próximo ciclo integra a saída DAC, proteção, sincronismos no conector e BOM de vídeo. A PCB, a qualificação de integridade de sinal, a implementação de armazenamento e a validação física seguem pendentes. Fabricação bloqueada.
+
+## 2026-12-02 — DAC e porta VGA no KiCad
+
+A regressão consolidada 46985537737, tentativa 1 do SHA 0159fff9bbf2d11bac3da08fc5d5c0f97ec61d17, aprovou os 11 módulos e 17 jobs. O inventário confirmou o esquema de raster com zero violações e as três mutações rejeitadas.
+
+A folha de saída RGB332 soma 36 itens ao esquema principal, com U306 de proteção VGA e J301 em footprint próprio. O ERC local ficou em zero. A auditoria confirmou os 512 estados, as redes de alimentação e os 17 pads. O branco estimado fica em 0,669–0,739 V para R/G e 0,668–0,741 V para B no modelo de carga. O negativo de cabo continua ativo. O próximo ciclo conecta a capacidade de geração de imagem e animação por software à referência de quadro do raster. Desenvolvimento de memória gravável, ISA e PCB permanece pendente. Fabricação bloqueada.

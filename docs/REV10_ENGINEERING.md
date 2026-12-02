@@ -28,3 +28,7 @@ A netlist de 164 referências passou no ERC local. A auditoria compara os pinos 
 ## Raster VGA na hierarquia Rev10
 
 A folha Raster VGA conecta FRAME_CLK, PH1, PH3 e POR_N ao raster discreto. Os clocks e reset chegam a ramos locais por U201. Três pontos de teste carregam as saídas registradas com a carga de placa a ser extraída. O ERC e a netlist conferiram 214 referências na placa principal, incluindo os 50 itens do raster, sem alterações nas conexões existentes de DQ, IN e KSEL. O DAC e o conector VGA serão os consumidores das saídas de vídeo no próximo ciclo.
+
+## Saída RGB332 e conector na hierarquia Rev10
+
+A placa principal inclui a folha de saída com U301/U302 para apagamento e U303/U304 para seleção analógica, referência local em U305, proteção e drivers de sincronismo em U306 e DE-15 J301. O footprint customizado e seus furos foram conferidos com ASS 4897 CO rev. 15. O esquema integrado tem 250 referências, incluindo 36 novas da saída. ERC, reprodução, BOM e auditoria local de 512 estados de cor passaram. A placa requer roteamento de retorno, impedâncias e ESD compatíveis com o conector. A triagem elétrica e as pendências estão em REV10_VIDEO.md.

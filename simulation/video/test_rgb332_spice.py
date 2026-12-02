@@ -6,11 +6,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from test_rgb332_dac import LOAD, RED_GREEN, SHUNT, voltage
+from rgb332_ladder import LOAD, RED_GREEN, RG_SHUNT, SWITCH_RESISTANCE, voltage
 
 
 STEPS = ((200, 4), (360, 7), (520, 0))
-RON = 9.8
+RON = SWITCH_RESISTANCE[1]
 REFERENCE = 3.3
 
 
@@ -31,9 +31,9 @@ def measure(load_pf, *, cable):
     lines = [
         'Rev10 RGB332 switched red channel',
         f'VREF ref 0 {REFERENCE}',
-        f'R_SHUNT driver 0 {SHUNT}',
+        f'R_SHUNT driver 0 {RG_SHUNT}',
         '.options method=gear reltol=1e-6',
-        'C_SOURCE driver 0 20p',
+        'C_SOURCE driver 0 24p',
         f'R_RECEIVER output 0 {LOAD}',
         f'C_RECEIVER output 0 {load_pf}p',
     ]
@@ -77,7 +77,7 @@ class Rgb332Spice(unittest.TestCase):
         results = measure(400, cable=False)
         weights = tuple(weight + RON for weight in RED_GREEN)
         def steady_voltage(code):
-            return voltage(code, weights, SHUNT, LOAD, REFERENCE)
+            return voltage(code, weights, RG_SHUNT, LOAD, REFERENCE)
 
         self.assertAlmostEqual(results['initial'], steady_voltage(3), delta=.001)
         for name, code in (('carry', 4), ('white', 7), ('blank', 0)):
@@ -90,7 +90,7 @@ class Rgb332Spice(unittest.TestCase):
         results = measure(30, cable=True)
         weights = tuple(weight + RON for weight in RED_GREEN)
         # Account for cable conductor resistance in the DC reference.
-        settled_carry = voltage(4, weights, SHUNT, LOAD + .5, REFERENCE) * LOAD / (LOAD + .5)
+        settled_carry = voltage(4, weights, RG_SHUNT, LOAD + .5, REFERENCE) * LOAD / (LOAD + .5)
         worst_carry_error = max(abs(results[f'carry_{edge}'] - settled_carry) for edge in ('min', 'max'))
         self.assertGreater(worst_carry_error, .007)
         print(f"5m cable, 30pF receiver exploratory negative: carry error={worst_carry_error:.6f}V")

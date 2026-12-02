@@ -24,3 +24,5 @@ Candidate mechanical 8x8 keyboard: isolated functional model only. One-hot KSEL 
 - Candidato de DAC RGB332: oito chaves TMUX1134, seleção de cor por ACT08, referência local de 3,3 V e rede ponderada com terminação na fonte. O DAC direto com ACT244 depende da alimentação lógica e falhou na triagem de amplitude de 4,5–5,5 V. A acomodação no cabo distribuído continua aberta.
 
 - Candidato de temporização VGA: PH3 captura sincronismos, apagamento, cargas e enables. PH1 sincroniza a liberação de POR local. Usar ACT244 para dividir os clocks e o reset em ramos locais. PH2 violou a janela no modelo atrasado.
+
+- Candidato de saída VGA em modo fixo com TPD7S019-15DBQR e DE-15 ASSMANN A-HDF 15 A-KG/T. DDC e pino 9 abertos. A escada ajustada usa 133 Ω nos canais R/G e 143 Ω em B e atende ao critério DC de branco da VSIS no modelo.

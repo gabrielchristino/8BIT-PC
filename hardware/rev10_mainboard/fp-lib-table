@@ -10,4 +10,5 @@
   (lib (name "Connector_PinHeader_2.54mm")(type "KiCad")(uri "${KICAD9_FOOTPRINT_DIR}/Connector_PinHeader_2.54mm.pretty")(options "")(descr ""))
   (lib (name "Oscillator")(type "KiCad")(uri "${KICAD9_FOOTPRINT_DIR}/Oscillator.pretty")(options "")(descr ""))
   (lib (name "TestPoint")(type "KiCad")(uri "${KICAD9_FOOTPRINT_DIR}/TestPoint.pretty")(options "")(descr ""))
+  (lib (name "ISA1_Video")(type "KiCad")(uri "${KIPRJMOD}/ISA1_Video.pretty")(options "")(descr ""))
 )

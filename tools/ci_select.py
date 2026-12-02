@@ -14,6 +14,7 @@ REV10_SCHEMATIC_TOOLS = {
     "tools/isa1_kicad_project.py",
     "tools/build_rev10_mainboard.py", "tools/verify_rev10_mainboard.py",
     "tools/build_rev10_video_raster.py", "tools/verify_rev10_video_raster.py",
+    "tools/build_rev10_video_output.py", "tools/verify_rev10_video_output.py",
 }
 
 def select(paths):

@@ -3,4 +3,5 @@
   (lib (name "Divider")(type "KiCad")(uri "${KIPRJMOD}/Divider.kicad_sym")(options "")(descr "ISA-1 CPU"))
   (lib (name "Keyboard_Interface")(type "KiCad")(uri "${KIPRJMOD}/Keyboard_Interface.kicad_sym")(options "")(descr "ISA-1 Rev10 keyboard interface"))
   (lib (name "Video_Raster")(type "KiCad")(uri "${KIPRJMOD}/Video_Raster.kicad_sym")(options "")(descr "ISA-1 Rev10 VGA raster"))
+  (lib (name "Video_Output")(type "KiCad")(uri "${KIPRJMOD}/Video_Output.kicad_sym")(options "")(descr "ISA-1 Rev10 VGA output"))
 )

@@ -79,7 +79,8 @@ def verify_wiring(pins):
     video_nets = {signal for (ref, _), signal in pins.items() if ref in EXPECTED}
     other_nets = {signal for (ref, _), signal in pins.items() if ref not in EXPECTED}
     external = (video_nets & other_nets) - {NC}
-    require(external == {"FRAME_CLK", "PH3", "PH1", "POR_N", G, P}, "unexpected raster-to-CPU connection")
+    require(external == {"FRAME_CLK", "PH3", "PH1", "POR_N", G, P,
+                         "VGA_HSYNC_N", "VGA_VSYNC_N", "VGA_VISIBLE"}, "unexpected raster interface")
 
     for ref in ("U202", "U208", "U209", "U210", "U211"):
         require(pins[ref, 7] == G and pins[ref, 14] == P, f"{ref} power mismatch")

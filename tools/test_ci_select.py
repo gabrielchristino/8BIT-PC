@@ -17,7 +17,9 @@ class Selection(unittest.TestCase):
     def test_independent_video(self): self.assertEqual(select(["simulation/video/vga_raster_199.v"]),["video"])
     def test_video_schematic_selects_inventory(self):
         for path in ("hardware/rev10_mainboard/rev10_video_raster.kicad_sch",
-                     "tools/build_rev10_video_raster.py", "tools/verify_rev10_video_raster.py"):
+                     "tools/build_rev10_video_raster.py", "tools/verify_rev10_video_raster.py",
+                     "hardware/rev10_mainboard/rev10_video_output.kicad_sch",
+                     "tools/build_rev10_video_output.py", "tools/verify_rev10_video_output.py"):
             self.assertEqual(select([path]), ["inventory"])
     def test_shared(self): self.assertEqual(select(["simulation/cpu_core.v"]),TIMING+["keyboard-core","video"])
     def test_workflows(self):

@@ -199,3 +199,6 @@ A placa principal inclui o raster discreto. KiCad 9 apresentou zero violações 
 A regressão consolidada 46985537737, tentativa 1 do SHA 0159fff9bbf2d11bac3da08fc5d5c0f97ec61d17, aprovou os 11 módulos e 17 jobs. O inventário confirmou o esquema de raster com zero violações e as três mutações rejeitadas.
 
 A folha de saída RGB332 soma 36 itens ao esquema principal, com U306 de proteção VGA e J301 em footprint próprio. O ERC local ficou em zero. A auditoria confirmou os 512 estados, as redes de alimentação e os 17 pads. O branco estimado fica em 0,669–0,739 V para R/G e 0,668–0,741 V para B no modelo de carga. O negativo de cabo continua ativo. O próximo ciclo conecta a capacidade de geração de imagem e animação por software à referência de quadro do raster. Desenvolvimento de memória gravável, ISA e PCB permanece pendente. Fabricação bloqueada.
+
+## 2026-12-02 — auditoria de simplicidade
+Run 46987955452, SHA fa68244e6bf96699fc60db43d2bb7bb083175199, 17 jobs aprovados, consolidação SHA-confirmada e fabricação bloqueada. Inventário 84 CIs e 250 referências. Usuário autorizou revisão e simplificação sem perda de recursos. Próximo ciclo obrigatório: comparação de arquiteturas de raster conforme REV10_SIMPLICITY_AUDIT.md, antes de acrescentar blocos. Nenhuma alteração elétrica; commit somente documental, CI de validação não dispara por paths-ignore.

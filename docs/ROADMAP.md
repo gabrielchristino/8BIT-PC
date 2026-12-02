@@ -10,3 +10,5 @@
 7. Validação física em etapas, osciloscópio/analisador lógico quando disponível; não substituir por simulação.
 8. PCB única SOIC, roteamento, extração de carga/skew, DRC e paridade esquemática; revisão final antes de encomendar.
 Automação futura opcional: primeiro preservar contexto e critérios de parada; nenhuma execução autônoma ou API paga autorizada por este documento.
+
+**Gate prioritário antes de novos blocos ou roteamento:** executar comparação de simplicidade em REV10_SIMPLICITY_AUDIT.md; começar pelo raster, depois barramento, teclado e DAC. Preservar baseline e funcionalidades.

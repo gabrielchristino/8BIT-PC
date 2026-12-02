@@ -28,5 +28,41 @@ class ElectricalScreen(unittest.TestCase):
             self.assertTrue(any(x[3] for x in results))
             self.assertTrue(any(not x[3] for x in results))
 
+def release_budget(pull, supply, leakage, seconds=8e-6, target=2.3):
+    """Maximum lumped capacitance to cross target from zero in time."""
+    high = supply - leakage * pull
+    if high <= target:
+        return 0.0
+    return seconds / (-pull * math.log1p(-target/high))
+
+def low_resistance_budget(pull, supply, vf, contact, keys):
+    """Maximum shared row resistance under illustrative 0.4V target."""
+    current = supply / pull
+    return max(0.0, (0.4-vf-current*contact)/(keys*current))
+
+class BudgetTests(unittest.TestCase):
+    def test_release_boundary(self):
+        for nominal in (2200,4700,10000,22000):
+            pull = nominal*1.05
+            cap = release_budget(pull,4.5,100e-6)
+            print(f"R={nominal} release capacitance budget pF={cap*1e12:.1f}")
+            if cap:
+                high=4.5-100e-6*pull
+                for scale,expected in ((.99,True),(1.01,False)):
+                    voltage=high*(-math.expm1(-8e-6/(pull*cap*scale)))
+                    self.assertEqual(voltage>=2.3,expected)
+        self.assertEqual(release_budget(22000,4.5,200e-6),0)
+    def test_shared_row_boundary(self):
+        for nominal in (2200,4700,10000,22000):
+            pull=nominal*.95
+            ron=low_resistance_budget(pull,5.5,.32,10,8)
+            print(f"R={nominal} row resistance budget ohm={ron:.2f}")
+            self.assertGreater(ron,0)
+            current=5.5/pull
+            for scale,expected in ((.99,True),(1.01,False)):
+                low=.32+current*(10+8*ron*scale)
+                self.assertEqual(low<=.4,expected)
+        self.assertEqual(low_resistance_budget(10000,5.5,.45,10,8),0)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

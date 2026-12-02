@@ -121,3 +121,9 @@ Próxima etapa: mapa físico e elétrico do teclado mecânico e contrato de cons
 A execução 46962199597, tentativa 1, aprovou os dois módulos de teclado para o SHA 1d19b7dfd846e8b7ca9979470a8c233e15e93da4. Os logs confirmam os dois quadros VGA, cadência das oito linhas, reinício e o negativo de IN atrasado; oito módulos foram omitidos.
 
 O mapa mecânico Rev10 preserva as 64 legendas e define a correspondência com todos os endereços da matriz. São cinco fileiras físicas escalonadas, barra 6,25 u, Enter 2,25 u e setas em T invertido. Três testes locais verificaram geometria, codificação KSEL/IN e a rejeição de duplicidade ou colisão. Os testes legados de comportamento e matriz também passaram. Atribuição final de conector, footprints e tolerâncias depende do esquemático e da mecânica. Próximo passo de firmware: adaptar o consumo dos bitmaps para preservar os modificadores sequenciais e o bloqueio por sobreposição até a soltura. Fabricação bloqueada.
+
+## 2026-12-02 — contrato do consumidor de eventos
+
+A execução 46963348425, tentativa 1 do SHA ad318f12f2572e0325a60885bbf4ee62efa84a72, confirmou os testes do mapa e os dois módulos de teclado. Oito módulos foram omitidos.
+
+O consumidor de referência usa os bytes do agendamento nativo na fase 9 e traduz as pressões isoladas com CAPS e modificadores sequenciais. Bloqueia sobreposição até confirmação de soltura e protege contra fase incorreta, duplicidade e observação perdida. Os quatro testes locais passaram sobre o emulador das instruções da CPU. As imagens ROM de ensaio ficaram idênticas após centralizar os endereços. O próximo passo é implementar e medir o filtro nativo de tecla única e preparar a entrega ao software. A validade elétrica e o esquemático continuam pendentes. Fabricação bloqueada.

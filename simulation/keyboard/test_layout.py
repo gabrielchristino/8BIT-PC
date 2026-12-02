@@ -1,6 +1,8 @@
 """ISA-1 keyboard reference behavior; not CPU firmware."""
 import unittest
 
+from key_translation import KeyTranslation, MODS
+
 # Physical row order across four adjacent 4x4 modules.
 ROWS = (
     ("1","2","3","4","5","6","7","8","9","0","-","=","ESC","TAB","CAPS","DEL"),
@@ -9,14 +11,9 @@ ROWS = (
     ("Z","X","C","V","B","N","M",",","SPACE",".","?","\\","LEFT","DOWN","RIGHT","ENTER"),
 )
 KEYS = sum(ROWS, ())
-# Explicit US-style symbol mapping; dedicated question mark stays unchanged.
-SHIFTED = dict(zip("1234567890-=[];'/,.\\?", "!@#$%^&*()_+{}:\"?<>|?"))
-MODS = {"SHIFT","CTRL","ALT","FN"}
-
-class Keyboard:
+class Keyboard(KeyTranslation):
     def __init__(self):
-        self.caps=False
-        self.mods=set()
+        super().__init__()
         self.stable=None
         self.candidate=None
         self.count=0
@@ -36,30 +33,6 @@ class Keyboard:
         if getattr(self,"blocked",False):
             return None
         return self.key(KEYS[next(iter(observed))])
-    def key(self,k):
-        if k=="CAPS":
-            self.caps=not self.caps
-            return None
-        if k in MODS:
-            self.mods.symmetric_difference_update({k})
-            return None
-        if k=="ESC":
-            self.mods.clear()
-            return ("ESC",())
-        mods=self.mods.copy()
-        self.mods.clear()
-        if "FN" in mods and k in "1234567890" and len(k)==1:
-            k="F"+str(10 if k=="0" else int(k))
-            mods.remove("FN")
-        elif len(k)==1 and k.isalpha():
-            k=k.upper() if self.caps ^ ("SHIFT" in mods) else k.lower()
-            mods.discard("SHIFT")
-        elif k in SHIFTED and "SHIFT" in mods:
-            k=SHIFTED[k]
-            mods.remove("SHIFT")
-        elif k=="SPACE":
-            k=" "
-        return (k,tuple(sorted(mods)))
     def frame(self, observed):
         # Once overlap occurs, require a debounced full release before rearming.
         if len(observed)>1:

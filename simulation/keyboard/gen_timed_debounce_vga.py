@@ -5,6 +5,7 @@ from build_roms import (
     LOAD_B, MAR_H, MAR_L, OUT, ROM_SIZE, SRC_RAM, WRITE_RAM, build_program,
 )
 from gen_debounce_vga import CHUNK_CYCLES, SAVED_ACC, idle_slots, write_images
+from mechanical_sram import EVENT_START, HISTORY_SAMPLES, HISTORY_START, PERIOD_CHUNKS, PHASE_ADDR, ROW_COUNT, STABLE_START
 from test_native_scan import HEVENT, HISTORY, HSTABLE, history_row_program
 
 
@@ -12,15 +13,9 @@ LOAD_ACC = 4
 ADD = 1
 SRC_IN = 3
 KSEL = 0x20
-ROW_COUNT = 8
-PERIOD_CHUNKS = 18
 BOOT_CYCLES = 256
 DISPATCH_END = 12
 CHUNKS_PER_FRAME = LINES_PER_FRAME // LINES_PER_CHUNK
-PHASE_ADDR = SAVED_ACC + 1
-HISTORY_START = 0x80
-STABLE_START = 0xA0
-EVENT_START = 0xA8
 
 
 class Rom:
@@ -41,12 +36,13 @@ class Rom:
 
 
 def row_code(row):
-    history = [HISTORY_START + 4 * row + offset for offset in range(4)]
+    history = [HISTORY_START + HISTORY_SAMPLES * row + offset for offset in range(HISTORY_SAMPLES)]
     stable = STABLE_START + row
     event = EVENT_START + row
-    addresses = dict(zip([*HISTORY[:4], HSTABLE, HEVENT], [*history, stable, event]))
+    samples = HISTORY[:HISTORY_SAMPLES]
+    addresses = dict(zip([*samples, HSTABLE, HEVENT], [*history, stable, event]))
     kernel = [(opcode, addresses.get(operand, operand) if opcode == MAR_L else operand)
-              for opcode, operand in history_row_program(HISTORY[:4])]
+              for opcode, operand in history_row_program(samples)]
     shift = [(LOAD_B, 0)]
     for src, dst in reversed(list(zip(history, history[1:]))):
         shift.extend(((MAR_L, src), (LOAD_ACC | SRC_RAM, 0),

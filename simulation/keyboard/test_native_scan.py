@@ -190,15 +190,23 @@ class NativeDebounce(unittest.TestCase):
         self.assertGreater(full+43,600)
         self.assertTrue(all(op not in (8,9,10,11,0x20,0x16) for op,_ in code))
         # Negative: flip one opcode from NAND to ADD, reference must differ.
+        # Zero raw/stable inputs make the final XOR NAND operands 255,255.
+        # Observe the actual persisted counter/event state, not scratch.
         ram=bytearray(32768)
-        ram[RAW]=255
         expected=ram[:]
         execute_debounce_kernel(code,expected)
+        # The original first-NAND mutation can be masked by later XOR
+        # stages even with differing intermediate values. Mutate the
+        # final NAND of the first XOR instead: it writes DIFF directly.
+        self.assertEqual(code[24],(0x35,0))
+        self.assertEqual(code[23],(12,DIFF))
         bad=code[:]
-        i=next(i for i,(op,_) in enumerate(bad) if op==0x35)
-        bad[i]=(21,0)
+        bad[24]=(21,0)
         execute_debounce_kernel(bad,ram)
-        self.assertNotEqual(ram,expected)
+        self.assertEqual([expected[a] for a in PLANES],[0]*6)
+        self.assertEqual(ram[PLANES[0]],254)
+        self.assertNotEqual(tuple(ram[a] for a in [STABLE,*PLANES,EVENT]),
+                            tuple(expected[a] for a in [STABLE,*PLANES,EVENT]))
         print("PASS budget rejection and mutated-opcode negative test")
 
 

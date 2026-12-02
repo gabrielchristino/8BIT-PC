@@ -106,6 +106,14 @@ class TransientTests(unittest.TestCase):
         self.assertFalse(transient_screen(*args,50e-9,50e-9,window=1e-9)[3])
         self.assertFalse(transient_screen(10000,4.5,200e-12,100e-12,7,
             400e-6,.30,6,10,8,50e-9,50e-9)[3])
+    def test_extended_gap(self):
+        args=(4700,5,200e-12,100e-12,7,10e-6,.30,6,10,8)
+        for off in (50e-9,400e-9):
+            for on in (50e-9,200e-9):
+                self.assertFalse(transient_screen(*args,off,on,off_gap=480e-9)[2])
+        self.assertTrue(transient_screen(*args,600e-9,50e-9,off_gap=480e-9)[2])
+        self.assertTrue(transient_screen(*args,400e-9,50e-9,off_gap=160e-9)[2])
+        print("PASS extended 480ns gap within assumed delay grid; negative overlap detected")
     def test_grid(self):
         for nominal in (4700,10000):
             counts=[0,0,0,0]

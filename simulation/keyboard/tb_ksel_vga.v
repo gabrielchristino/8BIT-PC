@@ -17,6 +17,20 @@ module tb_ksel_vga;
  assign #8000 columns=raw;
  cpu_core_ksel_candidate dut(clk,run,columns,pc,out_data,acc,opb,ml,mh,ph,frame_clk,dq,pending,store_n,oe_n,we_n,ksel);
  cpu_core_vga_reference baseline(.clk(clk),.run(run),.in_bits(2'b0),.pc(refpc),.out_data(refout));
+ time last_off=0;
+ integer selections=0;
+ reg [7:0] previous_mask=0;
+ always @(ksel or negedge run) begin
+   if(!run) begin last_off=$time; previous_mask=0; end
+   else if(ksel===8'b0) begin last_off=$time; previous_mask=0; end
+   else begin
+     if(^ksel===1'bx || (ksel & (ksel-1))!=0 || previous_mask!=0)
+       $fatal(1,"invalid KSEL transition %h -> %h",previous_mask,ksel);
+     if($time-last_off<480) $fatal(1,"KSEL off gap %0t",$time-last_off);
+     previous_mask=ksel;
+     selections=selections+1;
+   end
+ end
  integer n,k,checks=0,keyboard_writes=0,return_writes=0;
  always @(posedge we_n) if(run && pending && !store_n) begin
    if(mh!==0 || ^dq===1'bx) $fatal(1,"invalid write page/data mh=%h ml=%h data=%h",mh,ml,dq);
@@ -40,6 +54,8 @@ module tb_ksel_vga;
  for(k=1;k<32768;k=k+1)
    if((k<128 || k>135) && dut.u40.mem[k]!==8'ha5) $fatal(1,"guard");
  if(keyboard_writes!=2800 || return_writes!=350) $fatal(1,"write totals keyboard=%d return=%d",keyboard_writes,return_writes);
+ if(selections!=2800) $fatal(1,"selection count %d",selections);
+ $display("PASS 2800 one-hot KSEL selections, minimum 480ns command gap");
  $display("PASS 210000 cycle VGA/PC equivalence, %d bitmap checks, %d keyboard writes, %d return writes, full SRAM guard",checks,keyboard_writes,return_writes);
  $finish;
  end

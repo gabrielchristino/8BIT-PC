@@ -19,9 +19,11 @@ for page in pages:
     cursor=clear_mh+1
     for row in range(8):
         off=slot(cursor);put(off,32)
-        sel=slot(off+1);put(sel,32,1<<row)
+        sel=slot(off+3);put(sel,32,1<<row)
+        assert sel-off>=3
         addr=slot(sel+1);put(addr,12,128+row)
         read=slot(max(addr+1,sel+55));put(read,7)
+        assert read-sel>=55
         store=slot(read+1);put(store,21)
         cursor=store+1
     off=slot(cursor);put(off,32)

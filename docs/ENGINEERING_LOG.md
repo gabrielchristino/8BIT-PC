@@ -215,3 +215,9 @@ O DAC direto com ACT244 e 4,5–5,5 V excedeu o intervalo de amplitude. ADV7123 
 O CI 46982750605 do SHA 48c89e7c5b1622d9868ecd8e45ef8107671155a2 passou video e consolidação. A regressão parcial preserva o negativo de cabo como evidência de margem aberta.
 
 A transcrição em portas usa decodificação de posição, cargas e habilitações registradas ciclicamente, e liberação de POR em PH1. O atraso de gates e contador foi injetado em dois quadros. A cópia funcional de RUN no reset falhou por posição e PH2 sob 20 ns de atraso relativo falhou por apagamento. PH3 passou e oferece 6,2 ns no caminho com menor setup na triagem. O orçamento de carga separou os oito ramos de clock e reset com um ACT244 e definiu piores hipóteses de carga explícitas. Não foram extraídas parasitas de PCB nem medidas bordas físicas. Próxima etapa é o esquema de vídeo KiCad com netlist verificável e a interface do conector.
+
+## 2026-12-02 — raster integrado ao esquemático
+
+O CI 46984272604 do SHA 18fd78198dbd79b5f3ea2281802de6ae2498d2f4 passou video e consolidação. O log confirma as variantes sem atraso e com atraso e o negativo de fase. Dez módulos foram omitidos.
+
+A geração do KiCad acrescenta a folha digital do raster com 23 ICs, 24 capacitores e três pontos de teste. O ERC local conferiu a hierarquia. O auditor comparou os pinos reais dos ramos, reconstituiu as portas a partir da netlist XML e comparou as janelas de relógio em 104.475 posições. Rejeitou três mutações de vídeo e preservou as regressões de teclado, Flash, CPU e SRAM. A temporização condicional depende da extração de carga e das medições descritas em REV10_VIDEO.md. O próximo passo conecta RGB332 e sincronismo ao conector VGA.

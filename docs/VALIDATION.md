@@ -148,3 +148,9 @@ A triagem de amplitude e impedância do DAC é um cálculo paramétrico. O ensai
 A execução 46982750605, tentativa 1, validou o SHA 48c89e7c5b1622d9868ecd8e45ef8107671155a2 no módulo video e na consolidação. O log do job publicou a triagem DC e o resultado ngspice com as margens abertas do cabo.
 
 Para o raster, os modelos local funcional e temporal passaram dois quadros, incluindo resets da CPU e de alimentação. A mutação PH2 com atraso de 20 ns do contador falhou em x=128, y=0. O cálculo local de margens usa os limites e cargas dos fabricantes sob premissas registradas em REV10_VIDEO.md. A extração elétrica de trilhas, validação da interface VGA, ERC/DRC da etapa de vídeo e ensaio físico ainda precisam de evidência.
+
+## 2026-12-02 — CI da lógica de scan e ERC do raster integrado
+
+A execução parcial 46984272604, tentativa 1 do SHA 18fd78198dbd79b5f3ea2281802de6ae2498d2f4, confirmou 208.950 ciclos nas variantes funcional e atrasada. O erro de apagamento em PH2 apareceu em x=128, y=0. A execução selecionou somente video.
+
+O esquema integrado passou no ERC em KiCad 9 com zero violações. A verificação de conectividade comparou a Rev9 e auditou os oito ramos de vídeo, os 104.475 estados alcançáveis e as três mutações correspondentes. A saída analógica, a extração de trilhas e o DRC permanecem pendentes.

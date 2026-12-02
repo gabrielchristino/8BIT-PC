@@ -6,6 +6,7 @@ from xml.etree.ElementTree import parse
 
 from verify_rev9_integrated import read, require
 from verify_rev10_keyboard_interface import verify as verify_keyboard
+from verify_rev10_video_raster import verify_video
 
 
 REMOVED = {"U35", "U36", "C35", "C36", "J5", "R1", "R2"}
@@ -23,11 +24,11 @@ NEW_PINS = {
 }
 
 
-def compare_cpu(baseline, candidate, keyboard_references):
+def compare_cpu(baseline, candidate, peripheral_references):
     base_parts, base_pins, _ = baseline
     parts, pins, drivers = candidate
     require(set(base_parts) - set(parts) == REMOVED, "unexpected removal from the Rev9 reference")
-    require(set(parts) - set(base_parts) == keyboard_references | {"U107", "C108"},
+    require(set(parts) - set(base_parts) == peripheral_references | {"U107", "C108"},
             "unexpected added component")
     require(parts["U107"] == "CD74ACT138M96" and parts["C108"] == "100nF",
             "KSEL decoder or decoupling mismatch")
@@ -81,14 +82,14 @@ def validate_decode(pins):
                         f"decode mismatch for word {word:#04x}, phase {phase}, block {blocked}")
 
 
-def negative_tests(baseline, candidate, keyboard_references):
+def negative_tests(baseline, candidate, peripheral_references):
     parts, pins, drivers = candidate
     for key, bad, error in ((("U4", 5), "GND", "U4.5"),
                             (("U9", 11), "CLK_SRAM", "U9.11"),
                             (("U29", 12), "GND", "U29.12")):
         altered = pins | {key: bad}
         try:
-            compare_cpu(baseline, (parts, altered, drivers), keyboard_references)
+            compare_cpu(baseline, (parts, altered, drivers), peripheral_references)
         except ValueError as exc:
             require(error in str(exc), f"unexpected error in mutation {key}: {exc}")
         else:
@@ -101,10 +102,11 @@ if __name__ == "__main__":
     parser.add_argument("rev10", type=Path)
     args = parser.parse_args()
     baseline, candidate = read(args.rev9), read(args.rev10)
-    key_parts = verify_keyboard(parse(args.rev10).getroot(), integrated=True)
-    compare_cpu(baseline, candidate, key_parts)
+    root = parse(args.rev10).getroot()
+    peripheral_parts = verify_keyboard(root, integrated=True) | verify_video(root)
+    compare_cpu(baseline, candidate, peripheral_parts)
     validate_decode(candidate[1])
-    negative_tests(baseline, candidate, key_parts)
+    negative_tests(baseline, candidate, peripheral_parts)
     print(f"PASS {len(candidate[0])} physical references, preserved Rev9 CPU wiring, 8 IN channels, "
           "1024 tagged decoder cases, no added DQ loads")
     print("PASS rejected lost destination inhibit, wrong KSEL clock source and grounded IN7")

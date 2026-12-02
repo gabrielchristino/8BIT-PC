@@ -4,7 +4,7 @@
    - A ROM VGA candidata exercitou captura, histórico, filtro e publicação de tecla única em RTL. O esquema CPU Rev10 integrou os oito canais e KSEL. Qualificar cabo, ESD e carga dos clocks, e portar tradução para software nativo.
 3. Reconciliar ISA e recursos desejados (pilha, flags, endereçamento), memória interna gravável e save seguro; manter identidade própria.
 4. Fechar vídeo VGA RGB332 com sync independente, orçamento de ciclos e alvo de animação; verificar monitor/conversor.
-   - Raster de 199 ciclos passou em simulação funcional. O DAC candidato passou na triagem DC e no modelo concentrado. Fechar temporização dos clocks, resposta distribuída e interface VGA antes de ligar o esquema de vídeo à placa principal.
+   - O raster de 199 ciclos passou em simulação funcional, triagem temporal e ERC da hierarquia principal. Integrar DAC e conector. Fechar a resposta distribuída, a carga dos clocks e a compatibilidade com monitor.
 5. Qualificar clock, alimentação, reset, barramentos, SRAM/Flash, fanout, desacoplamento, pinagem e disponibilidade real.
 6. Esquemático integrado DIP para protótipo; ERC e revisão de conectividade, plano de montagem e medições.
 7. Validação física em etapas, osciloscópio/analisador lógico quando disponível; não substituir por simulação.

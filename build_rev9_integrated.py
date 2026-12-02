@@ -332,11 +332,13 @@ def main(output=ROOT, project=PROJECT, keyboard=False, extra_sheets=()):
                       CAP_PINS, {1: V, 2: G}, 2.54, project)
     pages = [*((sheet.name, sheet.title) for sheet in sheets), *extra_sheets]
     for index, (name, title) in enumerate(pages, 1):
-        x = 17.78 + (index - 1) * 99.06
-        root.append(f'(sheet (at {x:g} 16.51) (size 83.82 12.7) (stroke (width 0.254) (type default)) '
+        row, column = divmod(index - 1, 5)
+        x = 17.78 + column * 99.06
+        y = 16.51 if row == 0 else 279.4 + (row - 1) * 25.4
+        root.append(f'(sheet (at {x:g} {y:g}) (size 83.82 12.7) (stroke (width 0.254) (type default)) '
                     f'(fill (color 0 0 0 0)) (uuid "{uid(name + ":sheet")}") '
-                    f'(property "Sheetname" "{title}" (at {x:g} 15.24 0) (effects (font (size 1.27 1.27)) (justify left bottom))) '
-                    f'(property "Sheetfile" "{name}.kicad_sch" (at {x:g} 30.48 0) (effects (font (size 1.27 1.27)) (justify left top))) '
+                    f'(property "Sheetname" "{title}" (at {x:g} {y - 1.27:g} 0) (effects (font (size 1.27 1.27)) (justify left bottom))) '
+                    f'(property "Sheetfile" "{name}.kicad_sch" (at {x:g} {y + 13.97:g} 0) (effects (font (size 1.27 1.27)) (justify left top))) '
                     f'(instances (project "{project}" (path "/{uid(project)}" (page "{index + 1}")))))')
     save_schematic(project, root, output)
     unique = {line.split('"', 2)[1]: line for line in (*base_symbols, *extra_symbols)}

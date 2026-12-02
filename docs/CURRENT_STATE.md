@@ -187,3 +187,9 @@ O candidato de DAC usa dois TMUX1134PWR e referência local de LP5907MFX-3.3/NOP
 A execução 46982750605, tentativa 1 do SHA 48c89e7c5b1622d9868ecd8e45ef8107671155a2, confirmou somente o módulo video. O job 143828199946 reproduziu as faixas DC, a carga concentrada aprovada e o negativo de cabo distribuído com desvio de 15,1 mV. Dez módulos foram omitidos.
 
 O raster agora captura em PH3 e registra cargas e enables dos contadores. O reset local tem liberação em dois flancos de PH1. A simulação funcional e a versão atrasada passaram dois quadros e a regressão de reset. A variante em PH2 atrasada falhou como previsto. Margens condicionais de setup mínimas de 6,2 e 6,6 ns nos caminhos de HSYNC e apagamento. O próximo ciclo transfere a lógica discretizada e o DAC candidato para o KiCad, dimensionando a interface externa. A resposta distribuída, extração de carga e skew, DRC e validação física continuam abertas. Fabricação bloqueada.
+
+## 2026-12-02 — raster na hierarquia KiCad
+
+A execução 46984272604, tentativa 1 do SHA 18fd78198dbd79b5f3ea2281802de6ae2498d2f4, confirmou video e consolidação. O job 143833698786 publicou as margens de PH3, dois quadros temporizados e a falha esperada em PH2.
+
+A placa principal inclui o raster discreto. KiCad 9 apresentou zero violações no ERC, e a auditoria dos arquivos exportados confirmou 214 referências, oito ramos de vídeo e 104.475 posições. O próximo ciclo integra a saída DAC, proteção, sincronismos no conector e BOM de vídeo. A PCB, a qualificação de integridade de sinal, a implementação de armazenamento e a validação física seguem pendentes. Fabricação bloqueada.

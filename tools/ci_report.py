@@ -12,7 +12,7 @@ def build(needs, selected, root):
             size=p.stat().st_size
             with p.open("rb") as f:
                 raw=f.read(262144)
-            evidence[str(p.relative_to(root))]={"bytes":size,"truncated":size>len(raw),"text":raw.decode("utf-8",errors="replace")}
+            evidence[p.relative_to(root).as_posix()]={"bytes":size,"truncated":size>len(raw),"text":raw.decode("utf-8",errors="replace")}
     missing=[]
     for module,artifact in {"keyboard":"keyboard-matrix","keyboard-core":"keyboard-core"}.items():
         if module in selected and not any(k.startswith(artifact+"/") for k in evidence):

@@ -14,13 +14,27 @@ CTRL ALT       SPACE       FN   LEFT DOWN RIGHT
 
 Adotou-se 1 u = 19,05 mm. A origem geométrica fica na quina superior esquerda. Para posicionar o centro do interruptor, multiplique `x_quarter_u + width_quarter_u/2` por 19,05/4 mm no eixo X e `physical_row + 0,5` por 19,05 mm no eixo Y. Os campos em quartos de unidade evitam arredondamento no mapa. A envoltória nominal é de 309,56 × 95,25 mm sem margem de placa, suportes ou caixa. A convenção de coordenadas a partir da borda da tecla segue a [referência de geometria do QMK](https://docs.qmk.fm/reference_configurator_support).
 
-As larguras descrevem o espaço nominal das teclas. Modelo de interruptor, tolerâncias de keycaps, estabilizadores (BKSP, SHIFT, ENTER e SPACE), furos, recortes, encaixes e cabo aguardam desenho mecânico e conferência com as peças escolhidas.
+As larguras descrevem o espaço nominal das teclas. Tolerâncias de keycaps, estabilizadores (BKSP, SHIFT, ENTER e SPACE), furos, recortes, encaixes e cabo aguardam desenho mecânico e conferência com as peças escolhidas. Os footprints PCB Cherry MX do KiCad 9 têm a origem no pad 1. O furo central está a `(-2,54; +5,08) mm` dessa origem nos footprints inspecionados. A colocação futura deve usar o centro do interruptor definido no CSV.
 
 ## Matriz e firmware
 
 O identificador elétrico é `8 × matrix_row + matrix_col`, de 0 a 63. As coordenadas elétricas seguem a ordem física, de cima para baixo e da esquerda para a direita, facilitando a relação entre etiqueta, bit do bitmap e numeração de referência. A linha elétrica `r` seleciona `KSEL[r]`. Após a seleção e a janela de leitura, a coluna `c` aparece como bit `c` de IN com valor 1 quando pressionada. Por exemplo, TAB usa linha 1, coluna 7. Q usa linha 2, coluna 0.
 
-O circuito candidato usa diodo individual por tecla, com caminho de corrente de COL para ROW quando o contato fecha e o driver selecionado leva ROW a nível baixo. A ordem dos pinos do conector e a qualificação de diodo, driver e condicionamento das colunas são etapas do esquemático. O teclado fica separado da PCB principal.
+O circuito candidato usa diodo individual por tecla, com caminho de corrente de COL para ROW quando o contato fecha e o driver selecionado leva ROW a nível baixo. O teclado fica separado da PCB principal.
+
+## Painel passivo em KiCad
+
+Abra [rev10_keyboard_panel.kicad_pro](../hardware/rev10_keyboard_panel/rev10_keyboard_panel.kicad_pro). O esquema usa 64 chaves, 64 diodos e um conector. A referência `SWn/Dn` corresponde ao identificador elétrico mais um. A auditoria compara cada caminho COL → pino 1 de SW → pino 2 de SW → ânodo em pino 1 de D → cátodo em pino 3 de D → ROW. O pino 2 de cada BAT54 fica isolado.
+
+| Referência | Peça candidata | Quantidade |
+| --- | --- | --- |
+| SW1–SW64 | CHERRY MX2A-L1NW, fixação PCB de cinco pinos | 64 |
+| D1–D64 | Nexperia BAT54, SOT23 | 64 |
+| J1 | Würth 61202021621, conector polarizado vertical 2×10 | 1 |
+
+A documentação do interruptor informa bounce típico inferior a 1 ms. O tempo máximo na montagem segue sem qualificação. O BAT54 usa o footprint SOT23 para solda manual. Sua pinagem foi conferida na tabela 2 do datasheet. O conector tem passo de 2,54 mm e o furo nominal de 1,0 mm do footprint se enquadra na recomendação de 1,1 mm ±0,15 mm do fabricante. A disponibilidade comercial ainda precisa ser conferida. [CHERRY MX2A Red](https://www.cherry.de/fileadmin/media/Industrial/Switch/MX_RED/Data_sheet_MX2A_Red.pdf) · [Nexperia BAT54](https://assets.nexperia.com/documents/data-sheet/BAT54.pdf) · [Würth 61202021621](https://www.we-online.com/components/products/datasheet/61202021621.pdf)
+
+J1 leva ROW0–ROW7 nos pinos 1–8, COL0–COL7 nos pinos 11–18 e terra nos pinos 9, 10, 19 e 20. O painel não recebe +5 V. A placa principal deverá prover pull-ups, condicionamento, seleção de linha e proteção da interface. A PCB do painel, roteamento, cabo, posicionamento dos estabilizadores e ensaios elétricos continuam pendentes.
 
 O [consumidor de referência](../simulation/keyboard/mechanical_events.py) lê em fase 9, logo após a redução da linha 7. Usa o histórico em `0x80..0x9F`, estado estável em `0xA0..0xA7` e alterações em `0xA8..0xAF`. As oito aquisições ocorrem a cada 600 ciclos, com 4.200 ciclos entre as amostras das linhas 0 e 7. A política aplica-se ao último snapshot de cada linha, com essa defasagem de até 672 µs na frequência-alvo.
 

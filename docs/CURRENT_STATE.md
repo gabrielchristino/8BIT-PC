@@ -139,3 +139,9 @@ O novo filtro isolado executou ADD/NAND e acesso a tabelas SRAM no núcleo RTL. 
 A execução 46965733027, tentativa 1 do SHA 2488ec2e48c0b5f129f481b88a63a52c7fb505c2, confirmou os testes do filtro isolado e aprovou os dois módulos de teclado. Oito módulos foram omitidos.
 
 Na variante VGA --events, a CPU inicializa as tabelas no boot e publica um bitmap qualificado após a linha 7. O ensaio local passou 210.000 ciclos em dois quadros, 20 janelas com dois eventos aceitos, e mais 37.200 ciclos e quatro janelas com um evento após reinício com SRAM retida. O filtro mantém o bloqueio até soltura. A ROM de barras mantém a cadência de amostragem e os instantes de OUT. A captura e o filtro ocupam 22,54% dos ciclos do ensaio. Tradução em software nativo, painel passivo, porta da placa principal e qualificação elétrica continuam pendentes. Fabricação bloqueada.
+
+## 2026-12-02 — primeiro esquema do painel passivo
+
+A execução 46967098047, tentativa 1 do SHA 63a3ca69c1b279b58f8b8659be82a732e0f8402c, confirmou duas sequências VGA, 24 janelas e três eventos entregues na ROM --events. Os dois módulos de teclado passaram e oito foram omitidos.
+
+O projeto KiCad do painel passivo Rev10 está em hardware/rev10_keyboard_panel. A reprodução do esquema, ERC e auditoria local passaram com 64 chaves, 64 diodos, 20 pinos do conector e nove footprints. A integração com inventário dispara a regressão consolidada para o marco. Próximas etapas são a interface elétrica na placa principal e a colocação do painel. Roteamento, DRC, disponibilidade e ensaios físicos continuam pendentes. Fabricação bloqueada.

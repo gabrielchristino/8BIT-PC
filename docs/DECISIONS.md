@@ -28,3 +28,5 @@ Candidate mechanical 8x8 keyboard: isolated functional model only. One-hot KSEL 
 - Candidato de saída VGA em modo fixo com TPD7S019-15DBQR e DE-15 ASSMANN A-HDF 15 A-KG/T. DDC e pino 9 abertos. A escada ajustada usa 133 Ω nos canais R/G e 143 Ω em B e atende ao critério DC de branco da VSIS no modelo.
 
 - Aprovado pelo usuário em 2026-12-02: simplicidade arquitetural obrigatória entre soluções igualmente confiáveis e completas. Baseline 84 CIs é candidato, não BOM final; comparação de alternativas antes de expansão. Ver REV10_SIMPLICITY_AUDIT.md e AGENTS.md.
+
+- Preferência do usuário: reduzir variedade de CIs e reutilizar modelos existentes quando eletricamente viável; comparar códigos de compra completos, não apenas famílias.

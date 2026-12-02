@@ -96,7 +96,7 @@ jobs:
       - name: Candidate KSEL functional control and ROM audit
         run: |
           PYTHONPATH=. python3 simulation/keyboard/audit_ksel.py | tee reports/ksel-audit.txt
-          iverilog -g2012 -s tb_keyboard_candidate -o reports/ksel.vvp simulation/act74.v simulation/act_datapath.v simulation/cpu_control.v simulation/keyboard/keyboard_control_candidate.v simulation/keyboard/tb_keyboard_candidate.v
+          iverilog -g2012 -s tb_keyboard_candidate -o reports/ksel.vvp simulation/act74.v simulation/act_datapath.v simulation/logic_buffers.v simulation/cpu_control.v simulation/keyboard/keyboard_control_candidate.v simulation/keyboard/tb_keyboard_candidate.v
           vvp reports/ksel.vvp | tee reports/ksel-rtl.txt
       - uses: actions/upload-artifact@v4
         if: always()

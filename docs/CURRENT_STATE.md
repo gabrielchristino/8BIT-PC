@@ -24,3 +24,5 @@ Run 46764879394 passed 2/10 modules, 69 seconds. RC sweep 59/135 pass: 0,15,16,1
 Run 46766595964 (7292eab) passed in 72 s, 2 modules, 8 skipped, success=true/full_regression=false. Worst lumped charge-sharing recovery 49.83/77.13/118.42 us for 10/15/22k respectively. Next: dynamic scan and synchronizer, explicit capacitance/contact/leakage budgets and CPU/video scheduling. No resistor approved.
 
 Optimized instruction-level scan candidate uses MAR_L=128+k for both selection and storage (upper two bits ignored). 194 vs 258 instructions; 64 vs 128 MAR_L writes. Existing RTL integration unchanged; new candidate not yet tested in RTL. Added blocking wait budget using previous modeled recovery and hypothetical two-cycle synchronization allowance. No VGA qualification.
+
+Run 46767931014 (d8040a4) success; individual evidence not yet inspected. Consolidator v1 embeds current-run textual artifacts (256 KiB/file cap, explicit truncation), retains module gates, requires keyboard evidence, writes JSON and Markdown. Other module evidence contracts and structured metrics/durations pending. No fabrication approval. Full regression expected for infrastructure change.

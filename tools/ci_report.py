@@ -1,0 +1,39 @@
+"""Consolidate current-run evidence without interpreting arbitrary log text as PASS."""
+import json, os
+from pathlib import Path
+
+def build(needs, selected, root):
+    rows={k:v["result"] for k,v in needs.items() if k!="plan"}
+    valid=isinstance(selected,list) and len(selected)==len(set(selected)) and set(selected)<=set(rows)
+    ok=valid and needs["plan"]["result"]=="success" and all(v==("success" if k in selected else "skipped") for k,v in rows.items())
+    evidence={}
+    for p in sorted(root.rglob("*")):
+        if p.is_file() and p.suffix.lower() in (".txt",".json",".md",".csv",".log"):
+            size=p.stat().st_size
+            with p.open("rb") as f:
+                raw=f.read(262144)
+            evidence[str(p.relative_to(root))]={"bytes":size,"truncated":size>len(raw),"text":raw.decode("utf-8",errors="replace")}
+    missing=[]
+    for module,artifact in {"keyboard":"keyboard-matrix","keyboard-core":"keyboard-core"}.items():
+        if module in selected and not any(k.startswith(artifact+"/") for k in evidence):
+            missing.append(module)
+    return dict(selected=selected,results=rows,success=bool(ok and not missing),full_regression=valid and set(selected)==set(rows),missing_required_evidence=missing,evidence=evidence,fabrication_approved=False)
+
+def main():
+    needs=json.loads(os.environ["RESULTS"])
+    selected=json.loads(os.environ.get("SELECTED") or "[]")
+    report=build(needs,selected,Path("evidence"))
+    report.update(sha=os.environ["GITHUB_SHA"],run_id=os.environ["GITHUB_RUN_ID"],attempt=os.environ["GITHUB_RUN_ATTEMPT"])
+    out=Path("reports");out.mkdir(exist_ok=True)
+    (out/"validation.json").write_text(json.dumps(report,indent=2)+"\n")
+    lines=["## ISA-1 validation","SHA: `"+report["sha"]+"`","", "| Module | Result |","|---|---|"]
+    lines += [f"| {k} | {v} |" for k,v in report["results"].items()]
+    lines += ["",f"Success: {report['success']}",f"Evidence files: {len(report['evidence'])}",f"Missing required evidence: {report['missing_required_evidence']}","Fabrication: BLOCKED","", "Evidence text is embedded in validation.json; not independently qualified."]
+    md="\n".join(lines)+"\n"
+    (out/"validation.md").write_text(md)
+    with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:f.write(md)
+    print(md)
+    return 0 if report["success"] else 1
+
+if __name__=="__main__":
+    raise SystemExit(main())

@@ -28,7 +28,9 @@ jobs:
         with:
           fetch-depth: 0
       - name: Planner regression
-        run: python3 tools/test_ci_select.py
+        run: |
+          python3 tools/test_ci_select.py
+          python3 tools/test_ci_report.py
       - id: plan
         env:
           REQUESTED: ${{ inputs.modules || 'auto' }}
@@ -79,33 +81,18 @@ jobs:
     needs: [plan, inventory, digital, asymmetric, combined, diagnose, reset-timing, skew, refined, keyboard, keyboard-core]
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: evidence
       - name: Consolidate exact commit results
+        if: always()
         env:
           RESULTS: ${{ toJSON(needs) }}
           SELECTED: ${{ needs.plan.outputs.selected }}
-        run: |
-          mkdir -p reports
-          python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-          results = json.loads(os.environ['RESULTS'])
-          selected = json.loads(os.environ['SELECTED'] or '[]')
-          ok = results['plan']['result'] == 'success'
-          rows = {}
-          for name, item in results.items():
-              if name == 'plan': continue
-              rows[name] = item['result']
-              ok &= item['result'] == ('success' if name in selected else 'skipped')
-          report = dict(sha=os.environ['GITHUB_SHA'], run_id=os.environ['GITHUB_RUN_ID'], attempt=os.environ['GITHUB_RUN_ATTEMPT'], selected=selected, results=rows, success=bool(ok), full_regression=len(selected)==10)
-          Path('reports/validation.json').write_text(json.dumps(report, indent=2)+'\n')
-          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
-              print('## ISA-1 validation\nSHA: `'+report['sha']+'`\n\n| Module | Result |\n|---|---|', file=f)
-              for name, status in rows.items(): print(f'| {name} | {status} |', file=f)
-          print(json.dumps(report, indent=2))
-          if not ok: raise SystemExit(1)
-          PY
+        run: python3 tools/ci_report.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: isa1-validation-summary
-          path: reports/validation.json
+          path: reports/

@@ -27,7 +27,10 @@ def switch_control(bit, on_reference):
     return ' '.join(f'{when} {value}' for when, value in points)
 
 
-def measure(load_pf, *, cable):
+def measure(load_pf, *, cable, length_m=5.0):
+    if cable and length_m <= 0:
+        raise ValueError('Cable length must be positive')
+    scale = length_m / 5.0
     lines = [
         'Rev10 RGB332 switched red channel',
         f'VREF ref 0 {REFERENCE}',
@@ -45,9 +48,9 @@ def measure(load_pf, *, cable):
     for section in range(sections if cable else 0):
         start = 'driver' if section == 0 else f'cable{section}'
         end = 'output' if section == sections - 1 else f'cable{section + 1}'
-        lines.extend((f'R_LINE{section} {start} series{section} {.5 / sections}',
-                      f'L_LINE{section} series{section} {end} {1875e-9 / sections}',
-                      f'C_LINE{section} {end} 0 {333.333e-12 / sections}'))
+        lines.extend((f'R_LINE{section} {start} series{section} {.5 * scale / sections}',
+                      f'L_LINE{section} series{section} {end} {1875e-9 * scale / sections}',
+                      f'C_LINE{section} {end} 0 {333.333e-12 * scale / sections}'))
     for bit, weight in enumerate(RED_GREEN):
         lines.extend((f'R_WEIGHT{bit} bit{bit} driver {weight}',
                       f'C_SWITCH{bit} bit{bit} 0 20p'))
@@ -85,6 +88,19 @@ class Rgb332Spice(unittest.TestCase):
                 with self.subTest(transition=name, edge=edge):
                     self.assertAlmostEqual(results[f'{name}_{edge}'], steady_voltage(code), delta=.007)
         print(f"75-ohm lumped receiver with 400pF at 128..159ns: {results}")
+
+    def test_reference_1p5m_cable(self):
+        results = measure(30, cable=True, length_m=1.5)
+        weights = tuple(weight + RON for weight in RED_GREEN)
+        resistance = .5 * 1.5 / 5
+        errors = {}
+        for name, code in (('carry', 4), ('white', 7), ('blank', 0)):
+            settled = voltage(code, weights, RG_SHUNT, LOAD + resistance, REFERENCE) * LOAD / (LOAD + resistance)
+            errors[name] = max(abs(results[f'{name}_{edge}'] - settled) for edge in ('min', 'max'))
+        print(f'1.5m cable, 30pF receiver, errors at 128..159ns: {errors}', flush=True)
+        for name, error in errors.items():
+            with self.subTest(transition=name):
+                self.assertLessEqual(error, .007)
 
     def test_reference_cable_exposes_unclosed_margin(self):
         results = measure(30, cable=True)

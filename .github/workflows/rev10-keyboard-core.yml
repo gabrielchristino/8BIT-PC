@@ -129,6 +129,8 @@ jobs:
           fi
           cat reports/timed-debounce-negative.txt
           grep -F 'history mismatch chunk=0 slot=0' reports/timed-debounce-negative.txt
+          PYTHONPATH=. python3 simulation/keyboard/gen_timed_debounce_vga.py --events | tee reports/timed-events-plan.txt
+          vvp reports/timed-debounce.vvp +filtered | tee reports/timed-events.txt
       - name: Native keyboard event-filter RTL
         run: |
           PYTHONPATH=. python3 simulation/keyboard/gen_native_event_filter.py | tee reports/native-event-filter-plan.txt

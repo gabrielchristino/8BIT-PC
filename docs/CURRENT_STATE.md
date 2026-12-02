@@ -133,3 +133,9 @@ O consumidor de referência usa os bytes do agendamento nativo na fase 9 e tradu
 A execução 46964468396, tentativa 1 do SHA 047ff27c3feacd79ed531429fd8c0d15e533e189, confirmou os quatro testes do consumidor de referência e aprovou os dois módulos de teclado. Oito módulos foram omitidos.
 
 O novo filtro isolado executou ADD/NAND e acesso a tabelas SRAM no núcleo RTL. Passou 72 casos locais, incluindo cada tecla, sobreposição na mesma linha e entre linhas, bloqueio até soltura e guarda dos 32 KiB. O programa usa 612 instruções por janela e 403 bytes de tabelas. O próximo passo integra o filtro no agendamento de captura VGA e gera as tabelas no boot. A tradução de modificadores permanece na referência Python. Fabricação bloqueada.
+
+## 2026-12-02 — filtro integrado à captura VGA
+
+A execução 46965733027, tentativa 1 do SHA 2488ec2e48c0b5f129f481b88a63a52c7fb505c2, confirmou os testes do filtro isolado e aprovou os dois módulos de teclado. Oito módulos foram omitidos.
+
+Na variante VGA --events, a CPU inicializa as tabelas no boot e publica um bitmap qualificado após a linha 7. O ensaio local passou 210.000 ciclos em dois quadros, 20 janelas com dois eventos aceitos, e mais 37.200 ciclos e quatro janelas com um evento após reinício com SRAM retida. O filtro mantém o bloqueio até soltura. A ROM de barras mantém a cadência de amostragem e os instantes de OUT. A captura e o filtro ocupam 22,54% dos ciclos do ensaio. Tradução em software nativo, painel passivo, porta da placa principal e qualificação elétrica continuam pendentes. Fabricação bloqueada.

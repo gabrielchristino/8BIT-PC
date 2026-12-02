@@ -98,6 +98,11 @@ jobs:
           PYTHONPATH=. python3 simulation/keyboard/audit_ksel.py | tee reports/ksel-audit.txt
           iverilog -g2012 -s tb_keyboard_candidate -o reports/ksel.vvp simulation/act74.v simulation/act_datapath.v simulation/logic_buffers.v simulation/cpu_control.v simulation/keyboard/keyboard_control_candidate.v simulation/keyboard/tb_keyboard_candidate.v
           vvp reports/ksel.vvp | tee reports/ksel-rtl.txt
+      - name: Integrated candidate KSEL scan
+        run: |
+          python3 simulation/keyboard/gen_ksel_scan.py
+          iverilog -g2012 -s tb_ksel_core -o reports/ksel-core.vvp simulation/*.v simulation/keyboard/keyboard_control_candidate.v simulation/keyboard/cpu_core_ksel_candidate.v simulation/keyboard/cpu_bus_ksel_candidate.v simulation/keyboard/tb_ksel_core.v
+          vvp reports/ksel-core.vvp | tee reports/ksel-core.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

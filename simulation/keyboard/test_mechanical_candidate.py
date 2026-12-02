@@ -75,6 +75,46 @@ class TimedDebounce:
                 events.append((k,bool(self.stable&bit)))
         return events
 
+class BitplaneDebounce:
+    """Fixed 600-cycle cadence candidate; byte-oriented reference, not ISA code."""
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.stable=[0]*8
+        self.planes=[[0]*6 for _ in range(8)]
+        self.last=None
+
+    def frame(self, raw, cycle):
+        if not 0<=raw<1<<64 or cycle<0:
+            raise ValueError("invalid frame")
+        if self.last is not None:
+            if cycle<=self.last:
+                raise ValueError("nonmonotonic frame")
+            if cycle-self.last!=600:
+                self.planes=[[0]*6 for _ in range(8)]
+        self.last=cycle
+        events=[]
+        for row in range(8):
+            diff=((raw>>(8*row))&255)^self.stable[row]
+            carry=diff
+            planes=self.planes[row]
+            for i in range(6):
+                old=planes[i]&diff
+                planes[i]=old^carry
+                carry=old&carry
+            # 54 observations = 53 intervals = 31800 cycles.
+            hit=diff
+            for i in range(6):
+                hit &= planes[i] if 54&(1<<i) else planes[i]^255
+            self.stable[row]^=hit
+            for i in range(6):
+                planes[i]&=hit^255
+            for col in range(8):
+                if hit&(1<<col):
+                    events.append((row*8+col,bool(self.stable[row]&(1<<col))))
+        return events
+
 class Tests(unittest.TestCase):
     def test_decode(self):
         self.assertEqual([op for op in range(64) if decode(op,False)!=decode(op,True)],[KSEL])
@@ -155,6 +195,43 @@ class Tests(unittest.TestCase):
         self.assertEqual(d.stable,0)
         self.assertEqual(d.frame(1,0),[])
         print("PASS independent bouncing key, missing frame, duplicate timestamp, reset")
+
+    def test_bitplane_equivalence(self):
+        import random
+        rng=random.Random(0x15A1)
+        a=TimedDebounce()
+        b=BitplaneDebounce()
+        raw=0
+        t=0
+        for frame in range(1800):
+            if frame%180==0:
+                raw=(1<<64)-1 if frame%360==0 else 0
+            elif frame%11==0:
+                raw^=1<<rng.randrange(64)
+            if frame%137==0:
+                t+=1800 # both models discard pending observations
+            self.assertEqual(a.frame(raw,t),b.frame(raw,t),(frame,t))
+            self.assertEqual(a.stable,sum(v<<(8*i) for i,v in enumerate(b.stable)))
+            self.assertTrue(all(0<=v<=255 for row in b.planes for v in row))
+            t+=600
+        print("PASS bitplane/reference equivalence across 1800 frames and missed observations")
+
+    def test_bitplane_boundary(self):
+        b=BitplaneDebounce()
+        all_keys=(1<<64)-1
+        for i in range(53):
+            self.assertEqual(b.frame(all_keys,i*600),[])
+        self.assertEqual(b.frame(all_keys,53*600),[(k,True) for k in range(64)])
+        self.assertEqual(b.frame(all_keys,54*600),[])
+        # A short or irregular cadence must not confirm early.
+        b.reset()
+        for i in range(100):
+            self.assertEqual(b.frame(all_keys,i*300),[])
+        with self.assertRaises(ValueError):
+            b.frame(all_keys,99*300)
+        b.reset()
+        self.assertEqual(b.frame(0,0),[])
+        print("PASS 54-observation boundary, 64 simultaneous events, irregular cadence rejection")
 
     def test_ghost_and_invalid_mask(self):
         k=Keyboard()

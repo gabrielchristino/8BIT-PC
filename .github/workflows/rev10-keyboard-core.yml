@@ -118,6 +118,17 @@ jobs:
           PYTHONPATH=. python3 simulation/keyboard/gen_debounce_vga.py | tee reports/debounce-vga-plan.txt
           iverilog -g2012 -s tb_debounce_vga -o reports/debounce-vga.vvp simulation/*.v simulation/keyboard/keyboard_control_candidate.v simulation/keyboard/cpu_core_ksel_candidate.v simulation/keyboard/cpu_bus_ksel_candidate.v simulation/keyboard/cpu_core_vga_reference.v simulation/keyboard/tb_debounce_vga.v
           vvp reports/debounce-vga.vvp | tee reports/debounce-vga.txt
+      - name: Full keyboard cadence across VGA frames
+        run: |
+          PYTHONPATH=. python3 simulation/keyboard/gen_timed_debounce_vga.py | tee reports/timed-debounce-plan.txt
+          iverilog -g2012 -s tb_timed_debounce_vga -o reports/timed-debounce.vvp simulation/*.v simulation/keyboard/keyboard_control_candidate.v simulation/keyboard/cpu_core_ksel_candidate.v simulation/keyboard/cpu_bus_ksel_candidate.v simulation/keyboard/cpu_core_vga_reference.v simulation/keyboard/tb_timed_debounce_vga.v
+          vvp reports/timed-debounce.vvp | tee reports/timed-debounce.txt
+          if vvp reports/timed-debounce.vvp +late_columns > reports/timed-debounce-negative.txt 2>&1; then
+            echo 'Expected the 10 us input proxy to miss the read slot' >&2
+            exit 1
+          fi
+          cat reports/timed-debounce-negative.txt
+          grep -F 'history mismatch chunk=0 slot=0' reports/timed-debounce-negative.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

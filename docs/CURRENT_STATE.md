@@ -107,3 +107,11 @@ Run 46955659610 (520980b) SHA-confirmed: keyboard and keyboard-core plus consoli
 A execução 46956565524 (tentativa 1) aprovou os módulos keyboard e keyboard-core no SHA 6adfd10391c130859cd64ffca7499c73c2c13f15 da branch rev10/development. Oito módulos foram omitidos. Os logs confirmaram 167 instruções por linha na janela de quatro amostras e equivalência VGA/PC por 210.000 ciclos.
 
 A ROM experimental agenda uma redução por bloco de 600 ciclos, usando 174 slots em cada uma das três rotinas compartilhadas. O último slot é o ciclo 190 na rotina visível e 182 nos outros dois padrões. O agendamento mantém as operações OUT e restaura ACC, OPB e MAR antes do retorno. SRAM local verifica estabilidade, eventos e guardas. As quatro observações são fornecidas pelo testbench. Próximo passo: integrar coleta KSEL, histórico e despacho periódico, incluindo a fronteira entre os quadros de 175 blocos. Liberação de fabricação bloqueada.
+
+## 2026-12-02 — cadência nativa das oito linhas
+
+A execução consolidada 46960561632, tentativa 1, comprovou a redução agendada de uma linha no SHA 0cb30bb4b5296f680239233d91228e8a52352240. Os módulos de teclado passaram e oito módulos foram omitidos.
+
+A ROM experimental seguinte captura de fato as oito linhas. A fase 1..18 em SRAM atravessa o quadro VGA de 175 blocos. A rotina amostra uma linha por bloco nos oito primeiros blocos de cada período, a cada 10.800 ciclos por linha, e conserva quatro observações. O teste local em Icarus passou dois quadros VGA de 210.000 ciclos e 160 amostras, depois reiniciou com SRAM retida e passou 37.200 ciclos e 32 amostras. O caso negativo de colunas com atraso inercial de 10 µs falhou por perda da primeira amostra. A cadência, o orçamento e os limites estão no ENGINEERING_LOG.
+
+Próxima etapa: mapa físico e elétrico do teclado mecânico e contrato de consumo de eventos com modificadores sequenciais e bloqueio de sobreposição. O agendamento atual usa a ROM de barras e não reserva espaço para uma aplicação. Qualificação elétrica, KiCad Rev10 e fabricação permanecem pendentes.

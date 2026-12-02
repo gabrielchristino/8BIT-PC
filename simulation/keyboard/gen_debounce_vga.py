@@ -13,23 +13,30 @@ SAVED_ACC = 0xC0
 CHUNK_CYCLES = LINE_CYCLES * LINES_PER_CHUNK
 
 
-def place_row(op, imm, page, code):
-    # Cycle 6 establishes OPB=0. From there the only gaps allowed in the
-    # kernel are OUT IMM instructions, which preserve ACC, OPB and MAR.
-    base = page << 8
+def idle_slots(instruction_at, start, count):
     idle = []
-    for cycle in range(7, CHUNK_CYCLES - 4):
-        address = base + cycle - 6
-        instruction = (op[address], imm[address])
+    for cycle in range(start, CHUNK_CYCLES - 4):
+        instruction = instruction_at(cycle)
         if instruction == (LOAD_B, 0):
-            idle.append(address)
+            idle.append(cycle)
         elif instruction[0] != OUT:
-            raise ValueError(f"register or memory barrier at {address:#06x}")
-        if len(idle) == len(code):
-            for address, (opcode, operand) in zip(idle, code):
-                op[address], imm[address] = opcode, operand
-            return idle[-1] - base + 6
-    raise ValueError(f"row reduction exceeds VGA idle slots on page {page:#04x}")
+            raise ValueError(f"register or memory barrier at cycle {cycle}")
+        if len(idle) == count:
+            return idle
+    raise ValueError(f"row reduction exceeds VGA idle slots from cycle {start}")
+
+
+def place_row(op, imm, page, code):
+    # Cycle 6 establishes OPB=0 before the first scheduled instruction.
+    base = (page << 8) - 6
+
+    def instruction_at(cycle):
+        return op[base + cycle], imm[base + cycle]
+
+    slots = idle_slots(instruction_at, 7, len(code))
+    for cycle, (opcode, operand) in zip(slots, code):
+        op[base + cycle], imm[base + cycle] = opcode, operand
+    return slots[-1]
 
 
 def build_candidate():
@@ -50,9 +57,7 @@ def build_candidate():
     return op, imm
 
 
-def main():
-    reference = build_program()
-    candidate = build_candidate()
+def write_images(reference, candidate):
     for prefix, (op, imm) in (("ref", reference), ("rom", candidate)):
         for name, data in (("op", op), ("imm", imm)):
             Path(f"reports/{prefix}_{name}.hex").write_text(
@@ -60,4 +65,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    write_images(build_program(), build_candidate())

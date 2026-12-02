@@ -1,7 +1,7 @@
 # Roteiro de engenharia
 1. Consolidar baseline e regressões CI; manter histórico Rev9.
 2. Fechar teclado: datasheets, elétrica, sincronização, firmware nativo, testes dinâmicos, esquema e BOM.
-   - Depois da redução de uma linha em RTL, integrar captura e rotação do histórico das oito linhas, mantendo a cadência através da fronteira de quadro VGA e verificando o aquecimento do histórico após reset.
+   - Captura e histórico das oito linhas exercitados em RTL funcional. Próximos passos de firmware: fechar a matriz de posições físicas do QWERTY e o consumo de eventos com modificadores sequenciais e bloqueio de sobreposição.
 3. Reconciliar ISA e recursos desejados (pilha, flags, endereçamento), memória interna gravável e save seguro; manter identidade própria.
 4. Fechar vídeo VGA RGB332 com sync independente, orçamento de ciclos e alvo de animação; verificar monitor/conversor.
 5. Qualificar clock, alimentação, reset, barramentos, SRAM/Flash, fanout, desacoplamento, pinagem e disponibilidade real.

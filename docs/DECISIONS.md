@@ -1,6 +1,7 @@
 # Registro de decisões
 Status: aprovado pelo usuário / candidato / histórico.
 - Candidato de firmware: janela de quatro observações espaçadas em 10.800 ciclos, com confirmação após 32.400 ciclos observados. Reavaliar a cadência se o agendamento das oito linhas ou os ensaios de bounce indicarem outra solução.
+- A ROM candidata mantém uma fase de 18 blocos em SRAM, independente do quadro VGA, e amostra uma linha por bloco nas oito primeiras fases. O despacho balanceado por tabela mantém 600 ciclos por bloco. A alocação da ROM e da SRAM vale para o ensaio de VGA com barras.
 - Aprovado: VGA em lugar de composto/RCA; RGB332 como alvo. TFT SPI e composto foram alternativas, não arquitetura atual.
 - Aprovado: quatro membranas 4x4, sem diodos individuais; QWERTY e módulo especial; modificadores sequenciais. PS/2 descartado por custo/disponibilidade, mas ainda presente na referência Rev9.
 - Aprovado: protótipo DIP, PCB final única SMD SOIC; sem sanduíche de placas.

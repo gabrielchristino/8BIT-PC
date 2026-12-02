@@ -14,7 +14,7 @@ def build(needs, selected, root):
                 raw=f.read(262144)
             evidence[p.relative_to(root).as_posix()]={"bytes":size,"truncated":size>len(raw),"text":raw.decode("utf-8",errors="replace")}
     missing=[]
-    for module,artifact in {"keyboard":"keyboard-matrix","keyboard-core":"keyboard-core"}.items():
+    for module,artifact in {"keyboard":"keyboard-matrix","keyboard-core":"keyboard-core","video":"rev10-video"}.items():
         if module in selected and not any(k.startswith(artifact+"/") for k in evidence):
             missing.append(module)
     return dict(selected=selected,results=rows,success=bool(ok and not missing),full_regression=valid and set(selected)==set(rows),missing_required_evidence=missing,evidence=evidence,fabrication_approved=False)

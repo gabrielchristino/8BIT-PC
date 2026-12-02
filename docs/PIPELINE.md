@@ -1,7 +1,23 @@
 # Pipeline modular ISA-1
-Push técnico executa todos os 10 módulos em paralelo. Push somente docs/AGENTS/README não dispara a pipeline. Execução manual: all, keyboard-suite, timing-suite ou IDs separados por vírgula: inventory, digital, asymmetric, combined, diagnose, reset-timing, skew, refined, keyboard, keyboard-core. Cada módulo mantém workflow_dispatch independente para diagnóstico, mas somente o orquestrador consolida. Para adicionar módulo: criar workflow_call, incluir ID na lista allowed, job condicional uses e needs de consolidate; atualizar documentação. Relatório validation.json contém SHA, run ID, tentativa, seleção e resultados. Skipped só é válido para não selecionados. Falhas exploratórias internas continuam exigindo leitura de logs. Não há acionamento de IA, deduplicação externa ou autorização de fabricação. Concurrency serializa por branch; GitHub pode substituir execuções pendentes. A execução manual via UI pode depender de workflow existir na branch padrão; não fazer merge apenas para habilitá-la.
 
-## Seleção automática v2
-Push usa diff completo before..after, sem detecção de renome (ambos os caminhos contam). Teclado isolado: dois módulos; simulação compartilhada: sete módulos temporais e keyboard-core; workflow individual: próprio módulo. Arquivo desconhecido, ROM, esquemático ou mudança do seletor: todos. Base ausente: todos. Manual continua all por padrão. Relatório distingue full_regression. Testes unitários do seletor em todo planejamento. Validação real parcial pendente.
+O orquestrador `isa1-validation.yml` tem onze módulos. A execução manual aceita `all`, `keyboard-suite`, `timing-suite` ou IDs separados por vírgula. Os IDs são `inventory`, `digital`, `asymmetric`, `combined`, `diagnose`, `reset-timing`, `skew`, `refined`, `keyboard`, `keyboard-core` e `video`. Os workflows de módulo podem ser executados individualmente para diagnóstico.
 
-Validação real: run 46762450777, SHA 1b0854b, alteração isolada em simulation/keyboard/test_interface.py mais documentação: exatamente dois módulos executados, oito skipped, consolidação success=true/full_regression=false. Seleção manual e supressão de push exclusivamente documental ainda não comprovadas em execução real.
+## Seleção automática
+
+O seletor usa o diff completo `before..after`, incluindo os dois caminhos de um arquivo movido. Push que muda exclusivamente documentação em `docs/`, `AGENTS.md` ou `README.md` fica fora do gatilho.
+
+- Mudanças isoladas de teclado selecionam `keyboard` e `keyboard-core`. O mapa mecânico também seleciona `inventory`.
+- Mudanças nos projetos KiCad Rev10 rastreados pelo seletor e seus geradores selecionam `inventory`.
+- Mudanças isoladas em `simulation/video/` selecionam `video`.
+- Mudanças na simulação compartilhada selecionam os sete módulos temporais, `keyboard-core` e `video`.
+- Alterações em um workflow de módulo selecionam esse módulo. Caminho desconhecido, ROM, seletor modificado ou base ausente selecionam todos.
+
+Para adicionar um módulo, disponibilize `workflow_call`, inclua seu ID no catálogo, no job que usa o workflow e nas dependências da consolidação. Inclua testes de seleção e verifique os resultados pelo SHA.
+
+## Evidência e limites
+
+O relatório `validation.json` registra SHA, execução, tentativa, módulos selecionados e resultados. `full_regression` indica que todos os módulos foram selecionados. Cada módulo selecionado precisa passar e os demais precisam estar omitidos. Para `keyboard`, `keyboard-core` e `video` o relatório também exige arquivos no artefato do próprio módulo.
+
+A execução parcial [46762450777](https://github.com/gabrielchristino/8BIT-PC/actions/runs/46762450777) confirmou a rota automática de teclado no SHA `1b0854b`. A regressão [46977478422](https://github.com/gabrielchristino/8BIT-PC/actions/runs/46977478422) confirmou os dez módulos anteriores no SHA `e83fbd2`.
+
+A concorrência do workflow serializa execuções por branch. Os perfis exploratórios internos exigem leitura dos logs. A regressão consolidada e os testes locais mantêm bloqueada a fabricação até a qualificação e revisão dos blocos e da placa.

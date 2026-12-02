@@ -6,6 +6,7 @@ Status: aprovado pelo usuário / candidato / histórico.
 - Candidato para a placa principal: receptor com dois estágios, o primeiro em PH1 e o segundo em FRAME_CLK. A separação entre bordas aumenta a margem estimada de hold. Manter a variante no mesmo flanco como regressão funcional e auditar a liberação de reset para os dois clocks.
 - Candidato de controle: usar os dois bits superiores disponíveis na Flash de opcode para decodificar KSEL com um caminho ACT138/ACT74. O opcode lógico mantém seis bits. O empacotador torna 0x20 em 0x60 e audita o byte imediato para aceitar somente zero ou máscara one-hot.
 - Aprovado: VGA em lugar de composto/RCA; RGB332 como alvo. TFT SPI e composto foram alternativas, não arquitetura atual.
+- Candidato: raster VGA separado de RUN_N com 199 ciclos por linha, 525 linhas, registros de saída em PH2 e OUT dedicado a RGB332. Manter o raster de 200 ciclos da ROM como referência de regressão de CPU/teclado.
 - Aprovado: substituir as quatro membranas por 64 teclas mecânicas, manter QWERTY físico escalonado, matriz elétrica 8×8 e modificadores sequenciais. A posição das teclas segue o mapa Rev10 de cinco fileiras. O PS/2 permanece na referência Rev9.
 - Aprovado: protótipo DIP, PCB final única SMD SOIC; sem sanduíche de placas.
 - Aprovado: sem cartucho na revisão atual; Flash interna reprogramável para programa e save. TommyPROM32 é candidato externo, não validado.

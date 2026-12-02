@@ -76,9 +76,13 @@ jobs:
     needs: plan
     if: ${{ contains(fromJSON(needs.plan.outputs.selected), 'keyboard-core') }}
     uses: ./.github/workflows/rev10-keyboard-core.yml
+  video:
+    needs: plan
+    if: ${{ contains(fromJSON(needs.plan.outputs.selected), 'video') }}
+    uses: ./.github/workflows/rev10-video.yml
   consolidate:
     if: ${{ always() }}
-    needs: [plan, inventory, digital, asymmetric, combined, diagnose, reset-timing, skew, refined, keyboard, keyboard-core]
+    needs: [plan, inventory, digital, asymmetric, combined, diagnose, reset-timing, skew, refined, keyboard, keyboard-core, video]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

@@ -169,3 +169,9 @@ A ROM --tagged-ksel usa o bit OP6 livre para marcar KSEL, mantém o opcode lógi
 A execução 46975376690, tentativa 1 do SHA d6ebf021ccc3d6151d112df8c2025c48b0a947d9, confirmou o decodificador de 1.024 casos e a ROM com 72 palavras marcadas. Dois módulos passaram e oito foram omitidos.
 
 O projeto hardware/rev10_mainboard reúne a CPU e o teclado na hierarquia de placa principal. Passou localmente no KiCad com zero violações, BOM de 164 referências e auditoria da Rev9, dos oito IN e de KSEL. O painel permanece separado em J101. O próximo ciclo trata sincronismo VGA independente e uso dos oito bits OUT para RGB332. Placa, DRC, armazenamento gravável, extensão da ISA, elétrica e validação física continuam pendentes. Fabricação bloqueada.
+
+## 2026-12-02 — sincronismo VGA independente
+
+A regressão completa 46977478422, tentativa 1 do SHA e83fbd227566cfacff32921223752739a6cfb498, aprovou os dez módulos e 16 jobs e confirmou a netlist da CPU Rev10 integrada.
+
+O raster candidato usa 199 ciclos por linha, 525 linhas e sincronismo dedicado. OUT fica disponível para oito bits de cor. A simulação conferiu 208.950 ciclos, 1.050 linhas, dois quadros, todos os 256 códigos de cor e sincronismo no reset funcional. A cadência nominal é 31,407 kHz e 59,8229 Hz. A regressão modular passa a incluir video. Próximo ciclo trata temporização do caminho de scan e DAC com terminação de 75 Ω. Integração física, monitor/conversor, armazenamento, ISA, placa e fabricação seguem pendentes.

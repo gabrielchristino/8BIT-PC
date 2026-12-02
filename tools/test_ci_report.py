@@ -16,4 +16,13 @@ class Report(unittest.TestCase):
             needs["keyboard"]["result"]="failure"
             self.assertFalse(build(needs,["keyboard"],root)["success"])
 
+    def test_video_artifact_is_required(self):
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            needs = {"plan": {"result": "success"}, "video": {"result": "success"}}
+            self.assertEqual(build(needs, ["video"], root)["missing_required_evidence"], ["video"])
+            (root / "rev10-video").mkdir()
+            (root / "rev10-video" / "video-raster.txt").write_text("raster evidence")
+            self.assertTrue(build(needs, ["video"], root)["success"])
+
 if __name__=="__main__": unittest.main()

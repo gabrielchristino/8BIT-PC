@@ -14,7 +14,8 @@ class Selection(unittest.TestCase):
                      "tools/build_rev10_keyboard_interface.py", "tools/build_rev10_mainboard.py",
                      "tools/isa1_kicad_project.py"):
             self.assertEqual(select([path]), ["inventory"])
-    def test_shared(self): self.assertEqual(select(["simulation/cpu_core.v"]),TIMING+["keyboard-core"])
+    def test_independent_video(self): self.assertEqual(select(["simulation/video/vga_raster_199.v"]),["video"])
+    def test_shared(self): self.assertEqual(select(["simulation/cpu_core.v"]),TIMING+["keyboard-core","video"])
     def test_workflows(self):
         for m in ALL: self.assertEqual(select([f".github/workflows/rev10-{m}.yml"]),[m])
     def test_union(self): self.assertEqual(select(["simulation/keyboard/a.py",".github/workflows/rev10-inventory.yml"]),["inventory"]+KEYBOARD)

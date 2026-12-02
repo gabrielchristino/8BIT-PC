@@ -4,9 +4,9 @@ import json
 import os
 import subprocess
 
-ALL = ["inventory","digital","asymmetric","combined","diagnose","reset-timing","skew","refined","keyboard","keyboard-core"]
-TIMING = ALL[1:8]
-KEYBOARD = ALL[8:]
+TIMING = ["digital","asymmetric","combined","diagnose","reset-timing","skew","refined"]
+KEYBOARD = ["keyboard","keyboard-core"]
+ALL = ["inventory", *TIMING, *KEYBOARD, "video"]
 KEYBOARD_LAYOUT = {"simulation/keyboard/mechanical_layout.csv", "simulation/keyboard/mechanical_layout.py"}
 REV10_SCHEMATIC_TOOLS = {
     "tools/build_rev10_keyboard_panel.py", "tools/verify_rev10_keyboard_panel.py",
@@ -28,8 +28,10 @@ def select(paths):
             selected.add("inventory")
         elif p.startswith("simulation/keyboard/"):
             selected.update(KEYBOARD)
+        elif p.startswith("simulation/video/"):
+            selected.add("video")
         elif p.startswith("simulation/"):
-            selected.update(TIMING + ["keyboard-core"])
+            selected.update([*TIMING, "keyboard-core", "video"])
         elif p.startswith(".github/workflows/rev10-") and p.endswith(".yml") and p.removeprefix('.github/workflows/rev10-').removesuffix('.yml') in ALL:
             selected.add(p.removeprefix('.github/workflows/rev10-').removesuffix('.yml'))
         else:

@@ -1,0 +1,32 @@
+name: Rev10 video raster
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  raster:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y iverilog
+      - name: VGA rate and independent raster
+        run: |
+          mkdir -p reports
+          python3 simulation/video/test_vga_timing.py 2>&1 | tee reports/video-timing.txt
+          iverilog -g2012 -s tb_vga_raster_199 -o reports/raster.vvp simulation/{act74,act_datapath,phase_ring}.v simulation/video/{vga_raster_199,tb_vga_raster_199}.v
+          vvp reports/raster.vvp | tee reports/video-raster.txt
+          if vvp reports/raster.vvp +reset_on_run > reports/video-reset-negative.txt 2>&1; then
+            echo 'Expected RUN to break the raster in the negative fixture' >&2
+            exit 1
+          fi
+          grep -F 'raster position mismatch' reports/video-reset-negative.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rev10-video
+          path: reports/*.txt

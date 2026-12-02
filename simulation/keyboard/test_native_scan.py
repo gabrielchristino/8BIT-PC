@@ -221,7 +221,7 @@ ALL1,ALL0,NOTRAW,TMP,NOTSTABLE,KEEP,NEW,HEVENT=range(0xb8,0xc0)
 
 def history_row_program(order):
     """Native straight-line reduction; ring position selected by caller."""
-    assert sorted(order)==HISTORY
+    assert 3<=len(order)<=7 and sorted(order)==HISTORY[:len(order)]
     code=[(16,0)]
     def nand(a,b,d):
         code.extend([(12,a),(6,0),(12,b),(2,0),(12,d),(0x35,0)])
@@ -317,6 +317,71 @@ class HistoryDebounce(unittest.TestCase):
                 self.assertEqual(ram[HEVENT],0)
                 ram[a]=value
         print("PASS unanimous history and single-disagreement rejection")
+
+
+
+class HistoryCadenceTradeoff(unittest.TestCase):
+    def test_reduced_cadence(self):
+        from test_mechanical_candidate import TimedDebounce
+        import random
+        # Exact multiples of the existing 600-cycle VGA chunk.
+        # Same 32400-cycle observed dwell; fewer observations are a
+        # deliberate tradeoff, not equivalent to the 864us input bandwidth.
+        for n,period in ((7,5400),(4,10800),(3,16200)):
+            self.assertEqual((n-1)*period,32400)
+            history=HISTORY[:n]
+            code=history_row_program(history)
+            ref=TimedDebounce(dwell=31250,max_gap=period)
+            rng=random.Random(0x15a1)
+            ram=bytearray([0xa5])*32768
+            ram[HSTABLE]=0
+            raw=count=t=0
+            for frame in range(900):
+                if frame%80==0:
+                    raw=255 if frame%160==0 else 0
+                elif frame%3==0:
+                    raw^=1<<rng.randrange(8)
+                if frame%97==0:
+                    t+=2*period
+                    count=0
+                ram[history[count%n]]=raw
+                count+=1
+                expected=ref.frame(raw,t)
+                if count>=n:
+                    execute_debounce_kernel(code,ram)
+                    self.assertEqual(ram[HEVENT],sum(1<<k for k,_ in expected))
+                else:
+                    self.assertEqual(expected,[])
+                self.assertEqual(ram[HSTABLE],ref.stable&255)
+                t+=period
+            allowed=set(history)|set(range(HSTABLE,HEVENT+1))
+            self.assertTrue(all(v==0xa5 for a,v in enumerate(ram) if a not in allowed))
+            for value in (0,255,0xa5):
+                for bad in history:
+                    ram[HSTABLE]=value^255
+                    for a in history:
+                        ram[a]=value
+                    ram[bad]=value^255
+                    execute_debounce_kernel(code,ram)
+                    self.assertEqual(ram[HSTABLE],value^255)
+                    self.assertEqual(ram[HEVENT],0)
+                    ram[bad]=value
+                    execute_debounce_kernel(code,ram)
+                    self.assertEqual(ram[HSTABLE],value)
+                    self.assertEqual(ram[HEVENT],255)
+            cycles=len(code)
+            self.assertEqual(cycles,77+30*(n-1))
+            # Upper bound from first observed stable sample to confirmation
+            # is 5.184ms; arbitrary arrival adds up to one sample interval.
+            print(f"history cadence n={n} period={period} row={cycles} "
+                  f"kernel_fraction={8*cycles/period:.6f} "
+                  f"worst_sample_latency_cycles={n*period} "
+                  f"persistent_bytes={8*(n+1)}")
+        with self.assertRaises(AssertionError):
+            history_row_program(HISTORY[:2])
+        with self.assertRaises(AssertionError):
+            history_row_program([HISTORY[0]]*3)
+        print("PASS cadence tradeoff 2700 frames, gaps, disagreement, SRAM guards")
 
 
 if __name__=="__main__":

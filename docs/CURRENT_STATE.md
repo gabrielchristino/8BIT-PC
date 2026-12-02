@@ -175,3 +175,9 @@ O projeto hardware/rev10_mainboard reúne a CPU e o teclado na hierarquia de pla
 A regressão completa 46977478422, tentativa 1 do SHA e83fbd227566cfacff32921223752739a6cfb498, aprovou os dez módulos e 16 jobs e confirmou a netlist da CPU Rev10 integrada.
 
 O raster candidato usa 199 ciclos por linha, 525 linhas e sincronismo dedicado. OUT fica disponível para oito bits de cor. A simulação conferiu 208.950 ciclos, 1.050 linhas, dois quadros, todos os 256 códigos de cor e sincronismo no reset funcional. A cadência nominal é 31,407 kHz e 59,8229 Hz. A regressão modular passa a incluir video. Próximo ciclo trata temporização do caminho de scan e DAC com terminação de 75 Ω. Integração física, monitor/conversor, armazenamento, ISA, placa e fabricação seguem pendentes.
+
+## 2026-12-02 — níveis e terminação do DAC RGB332
+
+A regressão consolidada 46980333782, tentativa 1 do SHA c78ee386646ee487d4ce07b1a675ec87e0a0a8fb, aprovou os 11 módulos e 17 jobs. O log do vídeo confirmou tanto os dois quadros completos quanto a falha esperada quando RUN_N reinicia o raster.
+
+O candidato de DAC usa dois TMUX1134PWR e referência local de LP5907MFX-3.3/NOPB para reduzir a dependência da alimentação lógica de 5 V. A triagem DC e o ensaio elétrico no ngspice com 75 Ω e carga concentrada passaram. O cabo nominal de 5 m no modelo distribuído excedeu a margem de acomodação. O próximo ciclo dimensiona e testa os caminhos de scan e clock para o esquema do raster. Resposta distribuída, alimentação, conector, proteção, PCB e medições físicas permanecem abertos. Fabricação bloqueada.

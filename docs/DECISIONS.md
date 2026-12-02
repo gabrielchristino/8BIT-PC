@@ -20,3 +20,5 @@ Candidate mechanical 8x8 keyboard: isolated functional model only. One-hot KSEL 
 
 
 2026-12-02: User approved replacing membrane 4x16 with 64 mechanical keys, electrical 8x8 matrix and conventional staggered physical QWERTY layout (not an 8x8 physical grid). Exact key mapping and diode/electrical qualification pending. Preserve legacy regression only. Run 46925692130 (9b2753c) failed at bitmap cycle 1199 row 0; prior scan/control/dynamic tests passed. Source inspection identifies MAR_H retained from VGA routine page, so candidate scratch writes target wrong SRAM page. Candidate patch clears MAR_H in an idle slot before scan; original return sequence preserved. Test adds write address checks, counts and all 32768-byte guard. CI pending; no fabrication approval.
+
+- Candidato de DAC RGB332: oito chaves TMUX1134, seleção de cor por ACT08, referência local de 3,3 V e rede ponderada com terminação na fonte. O DAC direto com ACT244 depende da alimentação lógica e falhou na triagem de amplitude de 4,5–5,5 V. A acomodação no cabo distribuído continua aberta.

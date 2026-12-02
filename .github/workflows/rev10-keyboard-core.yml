@@ -103,6 +103,10 @@ jobs:
           python3 simulation/keyboard/gen_ksel_scan.py
           iverilog -g2012 -s tb_ksel_core -o reports/ksel-core.vvp simulation/*.v simulation/keyboard/keyboard_control_candidate.v simulation/keyboard/cpu_core_ksel_candidate.v simulation/keyboard/cpu_bus_ksel_candidate.v simulation/keyboard/tb_ksel_core.v
           vvp reports/ksel-core.vvp | tee reports/ksel-core.txt
+      - name: Dynamic KSEL input and RUN abort
+        run: |
+          iverilog -g2012 -s tb_ksel_dynamic -o reports/ksel-dynamic.vvp simulation/*.v simulation/keyboard/keyboard_control_candidate.v simulation/keyboard/cpu_core_ksel_candidate.v simulation/keyboard/cpu_bus_ksel_candidate.v simulation/keyboard/tb_ksel_dynamic.v
+          vvp reports/ksel-dynamic.vvp | tee reports/ksel-dynamic.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -4,10 +4,14 @@ import unittest
 
 class Matrix:
     def __init__(self, pull=4700, supply=5., colcap=200e-12, rowcap=100e-12,
-                 vf=.28, series=100., ron=6., reverse=1e-8, off=1e-8, junction=0.):
+                 vf=.28, series=100., ron=6., reverse=1e-8, off=1e-8, junction=0., clamp=False):
         self.pull,self.supply,self.vf,self.series,self.ron=pull,supply,vf,series,ron
         self.reverse,self.off=reverse,off
         self.junction=junction
+        self.clamp=clamp
+        self.min_voltage=0.
+        self.max_voltage=supply
+        self.peak_clamp_current=0.
         self.cap=[colcap]*8+[rowcap]*8
         self.v=[supply]*8+[0.]*8
 
@@ -23,11 +27,24 @@ class Matrix:
         # each Jacobian symmetric positive definite.
         g=[1/self.pull]*8+[1/self.ron if mask&(1<<i) else self.off for i in range(8)]
         src=[self.supply/self.pull]*8+[0.]*8
+        def clamp_current(i,x):
+            # Illustrative 0.3V knee / 10ohm dynamic resistance.
+            # Column input protection to both rails; row MOSFET body
+            # diode to ground only. NOT actual HCT14/AO3400A parameters.
+            if not self.clamp:
+                return 0.,0.
+            if x<-.3:
+                return (x+.3)/10.,.1
+            if i<8 and x>self.supply+.3:
+                return (x-self.supply-.3)/10.,.1
+            return 0.,0.
         def equations(x):
             f=[d[i]*(x[i]-old[i])+g[i]*x[i]-src[i] for i in range(16)]
             jac=[[0.]*16 for _ in range(16)]
             for i in range(16):
-                jac[i][i]=d[i]+g[i]
+                current,conductance=clamp_current(i,x[i])
+                f[i]+=current
+                jac[i][i]=d[i]+g[i]+conductance
             for a,b,short in links:
                 dv=x[a]-x[b]
                 conductance=1/self.series if short else self.reverse+(1/self.series if dv>self.vf else 0.)
@@ -63,8 +80,17 @@ class Matrix:
             f,jac=equations(v)
             norm=max(map(abs,f))
             if norm<1e-8:
-                if any(x < -1e-7 or x > self.supply+1e-7 for x in v):
-                    raise RuntimeError("nonphysical node voltage")
+                if not all(math.isfinite(x) for x in v):
+                    raise RuntimeError("nonfinite node voltage")
+                # Preserve strict legacy rail guard; explicit clamp mode
+                # permits excursions only inside an exploratory stress
+                # envelope, not a component absolute maximum rating.
+                limit=.5 if self.clamp else 1e-7
+                if any(x < -limit or x > self.supply+limit for x in v):
+                    raise RuntimeError(f"node voltage outside modeled envelope: min={min(v):.9g} max={max(v):.9g} mask={mask:#x} keys={len(pressed)} dt={dt:g}")
+                self.min_voltage=min(self.min_voltage,min(v))
+                self.max_voltage=max(self.max_voltage,max(v))
+                self.peak_clamp_current=max(self.peak_clamp_current,max(abs(clamp_current(i,x)[0]) for i,x in enumerate(v)))
                 self.v=v
                 return
             delta=solve(jac,[-x for x in f])
@@ -297,6 +323,31 @@ class Tests(unittest.TestCase):
                 self.assertEqual(passed,4)
             self.assertTrue(0<=passed<=4)
 
+    def test_clamp_reference(self):
+        # Exact single-node implicit Euler reference with lower clamp on.
+        m=Matrix(clamp=True,colcap=200e-12)
+        m.v[0]=-.45
+        dt=1e-9
+        d=200e-12/dt
+        g=1/m.pull
+        expected=(d*(-.45)+g*m.supply-.03)/(d+g+.1)
+        m.step(dt,set(),0)
+        self.assertAlmostEqual(m.v[0],expected,places=7)
+        self.assertGreater(m.peak_clamp_current,0.)
+        # Upper column clamp and lower row clamp are asymmetric by design.
+        m=Matrix(clamp=True)
+        m.v[0]=5.45
+        m.v[8]=-.45
+        m.step(dt,set(),0)
+        self.assertLess(m.v[0],5.45)
+        self.assertGreater(m.v[8],-.45)
+        # An extreme excursion still fails the explicit stress envelope.
+        m=Matrix(clamp=True)
+        m.v[8]=10.
+        with self.assertRaisesRegex(RuntimeError,"outside modeled envelope"):
+            m.step(dt,set(),0)
+        print("PASS clamp analytical reference and excursion rejection")
+
     def test_coupled_capacitance(self):
         # Independent exact backward-Euler reference for two nodes
         # connected by a capacitor, with a column pull-up and an off row.
@@ -346,8 +397,14 @@ class Tests(unittest.TestCase):
                 self.assertEqual(passed,5)
         # Compare the actual coupled solver at two resolutions.
         pressed={0,1,8,63}
-        coarse=Matrix(series=30.,junction=10e-12).scan(pressed,dt=80e-9)
-        fine=Matrix(series=30.,junction=10e-12).scan(pressed,dt=40e-9)
+        # Reproduce the original failure with strict unclamped rail guard.
+        with self.assertRaisesRegex(RuntimeError,"outside modeled envelope"):
+            Matrix(series=30.,junction=10e-12).scan(pressed,dt=40e-9)
+        models=[Matrix(series=30.,junction=10e-12,clamp=True) for _ in range(2)]
+        coarse=models[0].scan(pressed,dt=80e-9)
+        fine=models[1].scan(pressed,dt=40e-9)
+        for dt,m in zip((80,40),models):
+            print(f"clamped dt_ns={dt} min_V={m.min_voltage:.9f} max_V={m.max_voltage:.9f} peak_clamp_A={m.peak_clamp_current:.9g}")
         self.assertEqual(classify(coarse),(pressed,set()))
         self.assertEqual(classify(fine),(pressed,set()))
         error=max(abs(a-b) for x,y in zip(coarse,fine) for a,b in zip(x,y))

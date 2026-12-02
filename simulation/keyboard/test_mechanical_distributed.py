@@ -4,9 +4,10 @@ import unittest
 
 class Matrix:
     def __init__(self, pull=4700, supply=5., colcap=200e-12, rowcap=100e-12,
-                 vf=.28, series=100., ron=6., reverse=1e-8, off=1e-8):
+                 vf=.28, series=100., ron=6., reverse=1e-8, off=1e-8, junction=0.):
         self.pull,self.supply,self.vf,self.series,self.ron=pull,supply,vf,series,ron
         self.reverse,self.off=reverse,off
+        self.junction=junction
         self.cap=[colcap]*8+[rowcap]*8
         self.v=[supply]*8+[0.]*8
 
@@ -31,6 +32,12 @@ class Matrix:
                 dv=x[a]-x[b]
                 conductance=1/self.series if short else self.reverse+(1/self.series if dv>self.vf else 0.)
                 current=dv/self.series if short else self.reverse*dv+max(0.,dv-self.vf)/self.series
+                # Constant differential junction capacitance across a closed
+                # switch/diode path; series resistance is not split into an
+                # internal node. Open paths and shorted diodes have no Cj.
+                cj=0. if short else self.junction/dt
+                current+=cj*(dv-(old[a]-old[b]))
+                conductance+=cj
                 f[a]+=current
                 f[b]-=current
                 jac[a][a]+=conductance
@@ -289,6 +296,63 @@ class Tests(unittest.TestCase):
             if cj==0.:
                 self.assertEqual(passed,4)
             self.assertTrue(0<=passed<=4)
+
+    def test_coupled_capacitance(self):
+        # Independent exact backward-Euler reference for two nodes
+        # connected by a capacitor, with a column pull-up and an off row.
+        m=Matrix(pull=6800,colcap=200e-12,rowcap=100e-12,
+                 vf=10.,reverse=0.,off=0.,junction=175e-12)
+        m.v[0]=1.
+        m.v[8]=0.
+        dt=80e-9
+        a=200e-12/dt
+        b=100e-12/dt
+        j=175e-12/dt
+        g=1/6800
+        x=(a+j)+5*g
+        y=-j
+        det=(a+g+j)*(b+j)-j*j
+        expected_col=((b+j)*x+j*y)/det
+        expected_row=(j*x+(a+g+j)*y)/det
+        m.step(dt,{0},0)
+        self.assertAlmostEqual(m.v[0],expected_col,places=6)
+        self.assertAlmostEqual(m.v[8],expected_row,places=6)
+        # An open switch must not couple the column and row in this model.
+        m=Matrix(junction=175e-12)
+        m.step(dt,set(),0)
+        self.assertAlmostEqual(m.v[8],0.,places=7)
+        print("PASS coupled junction two-node analytical reference and open path")
+
+    def test_coupled_junction_sweep(self):
+        patterns=[{0,1,8},set(range(8)),set(range(0,64,8)),
+                  {k for k in range(64) if (k//8+k%8)%2==0},set(range(64))]
+        for cj in (0.,10e-12,175e-12):
+            passed=0
+            low=0.
+            high=4.5
+            for pressed in patterns:
+                m=Matrix(pull=6800*1.05,supply=4.5,vf=.32,series=30.,
+                         ron=1.,reverse=2e-6,colcap=1000e-12,
+                         rowcap=500e-12,junction=cj)
+                rows=m.scan(pressed)
+                low=max(low,max(v for r,row in enumerate(rows) for j,v in enumerate(row)
+                                if 8*r+j in pressed))
+                high=min(high,min((v for r,row in enumerate(rows) for j,v in enumerate(row)
+                                   if 8*r+j not in pressed),default=4.5))
+                seen,ambiguous=classify(rows)
+                passed+=seen==pressed and not ambiguous
+            print(f"coupled Cj_pF={cj*1e12:g} pass={passed}/5 max_low={low:.6f} min_high={high:.6f}")
+            if cj==0.:
+                self.assertEqual(passed,5)
+        # Compare the actual coupled solver at two resolutions.
+        pressed={0,1,8,63}
+        coarse=Matrix(series=30.,junction=10e-12).scan(pressed,dt=80e-9)
+        fine=Matrix(series=30.,junction=10e-12).scan(pressed,dt=40e-9)
+        self.assertEqual(classify(coarse),(pressed,set()))
+        self.assertEqual(classify(fine),(pressed,set()))
+        error=max(abs(a-b) for x,y in zip(coarse,fine) for a,b in zip(x,y))
+        print(f"coupled junction refinement difference {error:.6f} V")
+        self.assertLess(error,.1)
 
     def test_repeat_and_release(self):
         m=Matrix(series=30.)

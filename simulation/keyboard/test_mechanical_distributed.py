@@ -200,6 +200,48 @@ class Tests(unittest.TestCase):
             self.assertAlmostEqual(m.v[8],8*current*ron,places=5)
         print("PASS symmetric eight-key analytic DC reference")
 
+    def test_low_resistance_candidate(self):
+        # Exploratory gate/driver-independent DC/RC proxies, not AO3400A
+        # guaranteed bounds. Include resistor tolerance and diode variation.
+        from itertools import product
+        patterns=[set(range(64)),set(range(8)),
+                  {k for k in range(64) if (k//8+k%8)%2==0}]
+        for nominal in (4700,6800,8200):
+            passed=low_fail=high_fail=0
+            low=0.
+            high=5.5
+            for tol,supply,vf,ron,pressed in product(
+                    (.95,1.05),(4.5,5.5),(.28,.32,.40),(.1,1.),patterns):
+                m=Matrix(pull=nominal*tol,supply=supply,colcap=1000e-12,
+                         rowcap=500e-12,vf=vf,series=30.,ron=ron,reverse=2e-6)
+                rows=m.scan(pressed)
+                lo=max(v for r,row in enumerate(rows) for j,v in enumerate(row)
+                       if 8*r+j in pressed)
+                hi=min((v for r,row in enumerate(rows) for j,v in enumerate(row)
+                        if 8*r+j not in pressed),default=supply)
+                low=max(low,lo)
+                high=min(high,hi)
+                low_fail+=lo>.4
+                high_fail+=hi<2.3
+                passed+=lo<=.4 and hi>=2.3
+            print(f"low-RON R={nominal} pass={passed}/72 low_fail={low_fail} "
+                  f"high_fail={high_fail} low_margin={.4-low:.6f} high_margin={high-2.3:.6f}")
+            self.assertGreater(passed,0)
+            self.assertLess(passed,72) # Vf=0.40 leaves no resistive headroom.
+            self.assertGreater(low_fail,0)
+
+    def test_gate_charge_budget(self):
+        # Charge/current arithmetic only: constant average current is
+        # assumed, not guaranteed by the ACT273 static output rating.
+        q=7e-9
+        gap=480e-9
+        allowance=80e-9
+        required=q/(gap-allowance)
+        self.assertAlmostEqual(required,0.0175)
+        for current,expected in ((.008,False),(.016,False),(.024,True)):
+            self.assertEqual(q/current+allowance<=gap,expected)
+        print(f"illustrative gate budget Q=7nC gap=480ns reserve=80ns Iavg={required*1000:.2f}mA")
+
     def test_repeat_and_release(self):
         m=Matrix(series=30.)
         for pressed in (set(range(64)),set(),{0,1,8},set(range(0,64,8)),set()):

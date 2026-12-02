@@ -15,3 +15,5 @@ Run 46762450777: planner, keyboard, keyboard-core e consolidate success; oito m√
 Run 46764879394 success=true/full_regression=false, 2 modules, 272 CPU cases/17408 writes. RC sweep 59/135 nominal hypothetical combinations pass; not qualification. Charge-sharing model added, results pending CI.
 
 Run 46766595964: keyboard and keyboard-core success, eight skipped, consolidation success=true/full_regression=false. ChargeSharing test_envelope and test_recovery passed; worst modeled recovery 49.83/77.13/118.42 us. Four CPU profiles passed 68 cases each. No physical qualification.
+
+Run 46878881494: keyboard and keyboard-core success, eight skipped; new Python tests 5/5 in 2.278s, 679121 ideal bitmap cases, 256 masks. Added isolated functional Verilog KSEL control wrapper and two-stage input sampling, comparison against original destination/jump control for 64 opcodes and both ACC sign states, 256 masks and reset; committed/generated active ROM alias audit. CI pending. Not full CPU integration: SRAM authorization, native scan, physical clock decode and video still pending. No fabrication approval.

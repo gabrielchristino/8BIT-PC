@@ -157,3 +157,9 @@ A variante PH1/FRAME do receptor passou a mesma ROM integrada com 247.200 ciclos
 A execução 46971026930, tentativa 1 do SHA 35b2c3640da7dd46179583f9c93b39369d8aaba6, confirmou o receptor PH1/FRAME no RTL e aprovou os dois módulos de teclado. Oito módulos foram omitidos.
 
 O projeto KiCad em hardware/rev10_keyboard_interface desenha a folha ativa de 46 referências. Uma raiz de bancada representa as portas da CPU e permite ERC hierárquico. Foram auditados drivers, pull-ups, condicionamento, conector, reset e sincronizadores. A reprodução e o ERC local passaram e três mutações de netlist foram rejeitadas. A próxima etapa é a geração de KSEL_CLK no controle Rev10, integrada à captura de fases e verificável para todos os opcodes. Placa, proteção ESD, cabo e evidência física continuam pendentes. Fabricação bloqueada.
+
+## 2026-12-02 — codificação KSEL e temporização de controle
+
+A regressão completa 46972750229, tentativa 1 do SHA 1c2239e085511cd3b988898fe1785c1651b70496, aprovou os dez módulos e 16 jobs. O inventário confirmou os esquemas passivo e ativo.
+
+A ROM --tagged-ksel usa o bit OP6 livre para marcar KSEL, mantém o opcode lógico de seis bits e rejeita imediatos multibit. ACT138 e ACT74 em RTL conferiram 1.024 combinações de byte, fase e bloqueio. O núcleo com PH1/FRAME e essa ROM passou 247.200 ciclos VGA. A margem de setup estimada foi 4,5 ns nas condições declaradas, com negativos de atraso. O próximo passo é ligar Flash, controle, fase e folha ativa num esquema hierárquico de CPU Rev10 e auditar a conectividade. Qualificação elétrica, placa roteada e fabricação continuam pendentes.

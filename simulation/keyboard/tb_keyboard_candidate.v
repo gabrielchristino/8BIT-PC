@@ -7,8 +7,8 @@ module tb_keyboard_candidate;
  wire jump,basejump;
  wire [7:0] ksel,stage1,in_data;
  wire [7:0] phased_stage1,phased_data;
- keyboard_control_candidate dut(clk,run,ph3,frame_clk,frame_clk,op,acc7,imm,columns,dst,jump,ksel,stage1,in_data);
- keyboard_control_candidate phased(clk,run,ph3,ph1,frame_clk,op,acc7,imm,columns,,,,phased_stage1,phased_data);
+ keyboard_control_candidate dut(clk,run,ph3,frame_clk,frame_clk,{2'b00,op},acc7,imm,columns,dst,jump,ksel,stage1,in_data);
+ keyboard_control_candidate phased(clk,run,ph3,ph1,frame_clk,{2'b00,op},acc7,imm,columns,,,,phased_stage1,phased_data);
  cpu_control refcpu(clk,run,ph3,op,acc7,baseline,basejump);
  task tick;begin #5;clk=1;#5;clk=0;#5;end endtask
  task sample;begin #5;frame_clk=1;#5;frame_clk=0;#5;end endtask

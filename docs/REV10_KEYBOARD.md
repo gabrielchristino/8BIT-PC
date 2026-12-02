@@ -48,6 +48,14 @@ U106 força o reset dos receptores assim que RUN_N cai e permite sua liberação
 
 O esquema de bancada inclui seis capacitores de 100 nF e um de 4,7 µF, com footprints candidatos. As 46 referências físicas passaram no ERC e na auditoria de netlist. Continuam pendentes proteção ESD da interface, componentes passivos com códigos de compra, roteamento, ensaio temporal pós-layout e medições.
 
+## Controle KSEL candidato na CPU
+
+A opção `--tagged-ksel` da ROM de ensaio marca os 72 comandos KSEL físicos com 0x60. Os seis bits baixos permanecem 0x20. O empacotador valida todos os 64 KiB ativos, o banco inativo e os imediatos zero ou one-hot. As imagens Rev9 de referência mantêm os bits altos em zero no banco ativo.
+
+OP6 vai ao pino de inibição G2B da captura legada. Um segundo ACT138 seleciona KSEL apenas quando OP7:OP6 é 01, PH3 está ativo e REQ_BLOCK está baixo. A saída ativa baixa Y1 vai a um ACT74 com preset ligado a RUN_N. A saída complementar produz KSEL_CLK para U101. Uma leitura apagada 0xFF combina inibição dos destinos legados com ausência de pulso KSEL. A proteção cobre a captura de destino e a seleção de linha. O PC e a lógica de pedidos de SRAM continuam com o comportamento anterior.
+
+No orçamento baseado na referência Rev9, a saída de seleção chega até 119 ns, com borda de captura em 128 ns. Descontados 3,5 ns de setup e 1 ns de reserva, sobram 4,5 ns. O limite usa os tempos ACT138 a 50 pF, 5 V ±0,5 V e −40 a 85 °C, com bordas de entrada conforme a ficha. Os casos de opcode ou PH3 atrasado têm margem negativa. O estágio seguinte deve integrar esta decodificação à hierarquia e conferir carga adicional, fase, caminho dos imediatos e reset no circuito real. [TI CD74ACT138, SCHS329C, §4.6](https://www.ti.com/lit/ds/symlink/cd74act138.pdf) · [TI SN74ACT74, SCAS520J, §§4.5–4.6](https://www.ti.com/lit/ds/symlink/sn74act74.pdf)
+
 O [consumidor de referência](../simulation/keyboard/mechanical_events.py) lê em fase 9, logo após a redução da linha 7. Usa o histórico em `0x80..0x9F`, estado estável em `0xA0..0xA7` e alterações em `0xA8..0xAF`. As oito aquisições ocorrem a cada 600 ciclos, com 4.200 ciclos entre as amostras das linhas 0 e 7. A política aplica-se ao último snapshot de cada linha, com essa defasagem de até 672 µs na frequência-alvo.
 
 Uma nova pressão precisa aparecer simultaneamente no bitmap bruto, no estável e no bit de alterações. Ao observar sobreposição nos bitmaps bruto ou estável, o consumidor espera estado estável zero e quatro observações vazias por linha antes de rearmar. As regras de CAPS, SHIFT, CTRL, ALT, FN e ESC usam a mesma tradução que o legado. O consumidor rejeita fase incorreta e timestamp repetido ou anterior. Em caso de lacuna, descarta modificadores pendentes e requer soltura completa para voltar a entregar teclas. CAPS permanece até reinício ou nova pressão de CAPS. O agendamento dessa política como instruções nativas continua pendente.

@@ -1,5 +1,5 @@
 // Functional integration with external RUN; no reset-drain or electrical delays.
-module cpu_core_ksel_candidate #(parameter PHASED_INPUT=0)(input wire clk,run,input wire [7:0] columns,
+module cpu_core_ksel_candidate #(parameter PHASED_INPUT=0,TAGGED_KSEL=0)(input wire clk,run,input wire [7:0] columns,
  output wire [15:0] pc,output wire [7:0] out_data,acc,opb,mar_l,mar_h,
  output wire [4:0] ph,output wire frame_clk,
  output wire [7:0] dq,output wire pending,store_oe_n,ram_oe_n,ram_we_n,output wire [7:0] ksel);
@@ -18,7 +18,8 @@ module cpu_core_ksel_candidate #(parameter PHASED_INPUT=0)(input wire clk,run,in
  flash_read #(.IMAGE("reports/rom_imm.hex")) u15({1'b0,pc},1'b0,1'b0,1'b1,imm);
  wire [7:0] stage1,in_data;
  wire sample_clk=PHASED_INPUT ? ph[1] : frame_clk;
- keyboard_control_candidate control(clk,run,ph[3],sample_clk,frame_clk,opcode[5:0],acc[7],imm,columns,dst_clk,pc_load_n,ksel,stage1,in_data);
+ keyboard_control_candidate #(.TAGGED_KSEL(TAGGED_KSEL))
+   control(clk,run,ph[3],sample_clk,frame_clk,opcode,acc[7],imm,columns,dst_clk,pc_load_n,ksel,stage1,in_data);
  cpu_bus_ksel_candidate datapath(opcode[5:0],imm,mem_data,in_data,dst_clk,bus_data,opb,acc,out_data,mar_l,mar_h);
  act574 u42(ph[4],1'b0,bus_data,store_next);
  act574 u43(frame_clk,1'b0,store_next,store);

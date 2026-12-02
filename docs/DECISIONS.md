@@ -4,6 +4,7 @@ Status: aprovado pelo usuário / candidato / histórico.
 - A ROM candidata mantém uma fase de 18 blocos em SRAM, independente do quadro VGA, e amostra uma linha por bloco nas oito primeiras fases. O despacho balanceado por tabela mantém 600 ciclos por bloco. A alocação da ROM e da SRAM vale para o ensaio de VGA com barras.
 - A variante de ensaio `--events` publica o bitmap de tecla única após a redução da linha 7. O boot inicializa as tabelas e limpa o bloqueio. A qualificação deve ser lida uma vez por janela junto do bitmap, após a entrada na fase 9.
 - Candidato para a placa principal: receptor com dois estágios, o primeiro em PH1 e o segundo em FRAME_CLK. A separação entre bordas aumenta a margem estimada de hold. Manter a variante no mesmo flanco como regressão funcional e auditar a liberação de reset para os dois clocks.
+- Candidato de controle: usar os dois bits superiores disponíveis na Flash de opcode para decodificar KSEL com um caminho ACT138/ACT74. O opcode lógico mantém seis bits. O empacotador torna 0x20 em 0x60 e audita o byte imediato para aceitar somente zero ou máscara one-hot.
 - Aprovado: VGA em lugar de composto/RCA; RGB332 como alvo. TFT SPI e composto foram alternativas, não arquitetura atual.
 - Aprovado: substituir as quatro membranas por 64 teclas mecânicas, manter QWERTY físico escalonado, matriz elétrica 8×8 e modificadores sequenciais. A posição das teclas segue o mapa Rev10 de cinco fileiras. O PS/2 permanece na referência Rev9.
 - Aprovado: protótipo DIP, PCB final única SMD SOIC; sem sanduíche de placas.

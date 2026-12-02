@@ -8,6 +8,7 @@ from build_roms import (
     LOAD_B, MAR_H, MAR_L, OUT, ROM_SIZE, SRC_RAM, WRITE_RAM, build_program,
 )
 from gen_debounce_vga import CHUNK_CYCLES, SAVED_ACC, idle_slots, write_images
+from ksel_rom import KSEL, audit_tagged_rom, encode_tagged_rom
 from mechanical_sram import EVENT_START, HISTORY_SAMPLES, HISTORY_START, PERIOD_CHUNKS, PHASE_ADDR, ROW_COUNT, STABLE_START
 from native_event_filter import BLOCKED, GATE, MAILBOX, publish, score_row, table_contents
 from test_native_scan import HEVENT, HISTORY, HSTABLE, history_row_program
@@ -16,7 +17,6 @@ from test_native_scan import HEVENT, HISTORY, HSTABLE, history_row_program
 LOAD_ACC = 4
 ADD = 1
 SRC_IN = 3
-KSEL = 0x20
 BOOT_CYCLES = 256
 DISPATCH_END = 12
 CHUNKS_PER_FRAME = LINES_PER_FRAME // LINES_PER_CHUNK
@@ -197,6 +197,12 @@ def build_images(events=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--events", action="store_true", help="publish qualified key events")
-    reference, candidate, boot_cycles = build_images(parser.parse_args().events)
+    parser.add_argument("--tagged-ksel", action="store_true", help="encode KSEL in opcode Flash bit 6")
+    args = parser.parse_args()
+    reference, candidate, boot_cycles = build_images(args.events)
+    if args.tagged_ksel:
+        opcodes, immediates = candidate
+        candidate = encode_tagged_rom(opcodes, immediates), immediates
+        print(f"tagged KSEL words: {audit_tagged_rom(*candidate)}")
     write_images(reference, candidate)
     Path("reports/timed_boot_cycles.hex").write_text(f"{boot_cycles:04x}\n")

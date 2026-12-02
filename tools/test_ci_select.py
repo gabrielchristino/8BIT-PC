@@ -4,6 +4,14 @@ from ci_select import ALL, TIMING, KEYBOARD, select, manual, changed
 class Selection(unittest.TestCase):
     def test_docs(self): self.assertEqual(select(["docs/CURRENT_STATE.md","AGENTS.md"]),[])
     def test_keyboard(self): self.assertEqual(select(["simulation/keyboard/test_layout.py"]),KEYBOARD)
+    def test_keyboard_layout_also_rebuilds_schematic(self):
+        for path in ("simulation/keyboard/mechanical_layout.csv", "simulation/keyboard/mechanical_layout.py"):
+            self.assertEqual(select([path]), ["inventory"] + KEYBOARD)
+    def test_keyboard_schematics_select_inventory(self):
+        for path in ("hardware/rev10_keyboard_panel/fp-lib-table",
+                     "hardware/rev10_keyboard_interface/rev10_keyboard_frontend.kicad_sch",
+                     "tools/build_rev10_keyboard_interface.py", "tools/isa1_kicad_project.py"):
+            self.assertEqual(select([path]), ["inventory"])
     def test_shared(self): self.assertEqual(select(["simulation/cpu_core.v"]),TIMING+["keyboard-core"])
     def test_workflows(self):
         for m in ALL: self.assertEqual(select([f".github/workflows/rev10-{m}.yml"]),[m])

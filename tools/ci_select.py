@@ -7,13 +7,24 @@ import subprocess
 ALL = ["inventory","digital","asymmetric","combined","diagnose","reset-timing","skew","refined","keyboard","keyboard-core"]
 TIMING = ALL[1:8]
 KEYBOARD = ALL[8:]
+KEYBOARD_LAYOUT = {"simulation/keyboard/mechanical_layout.csv", "simulation/keyboard/mechanical_layout.py"}
+KEYBOARD_SCHEMATIC_TOOLS = {
+    "tools/build_rev10_keyboard_panel.py", "tools/verify_rev10_keyboard_panel.py",
+    "tools/build_rev10_keyboard_interface.py", "tools/verify_rev10_keyboard_interface.py",
+    "tools/isa1_kicad_project.py",
+}
 
 def select(paths):
     selected = set()
     for p in paths:
         if p.startswith("docs/") or p in ("AGENTS.md","README.md"):
             continue
-        if p.startswith("simulation/keyboard/"):
+        if p in KEYBOARD_LAYOUT:
+            selected.update(["inventory", *KEYBOARD])
+        elif p in KEYBOARD_SCHEMATIC_TOOLS or p.startswith(("hardware/rev10_keyboard_panel/",
+                                                           "hardware/rev10_keyboard_interface/")):
+            selected.add("inventory")
+        elif p.startswith("simulation/keyboard/"):
             selected.update(KEYBOARD)
         elif p.startswith("simulation/"):
             selected.update(TIMING + ["keyboard-core"])

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from build_rev9_divider import ROOT, block, component, uid
+from isa1_kicad_project import write_project
 from simulation.keyboard.mechanical_layout import load_layout
 
 
@@ -88,29 +89,13 @@ def render_schematic(symbols):
 
 
 def generate(output):
-    output.mkdir(parents=True, exist_ok=True)
     symbols = [block(model, ref, pins, height).replace('"Divider:', f'"{LIBRARY}:', 1)
                for model, ref, pins, height in ((SWITCH, "SW", SWITCH_PINS, 3.81),
                                                 (DIODE, "D", DIODE_PINS, 5.08),
                                                 (HEADER, "J", HEADER_PINS, 15.24))]
-    (output / f"{PROJECT}.kicad_sch").write_text(render_schematic(symbols), encoding="utf-8", newline="\n")
-    library_symbols = [symbol.replace(f'"{LIBRARY}:', '"', 1) for symbol in symbols]
-    library = "\n".join(["(kicad_symbol_lib (version 20220914) (generator kicad_symbol_editor)",
-                         *library_symbols, ")", ""])
-    (output / f"{LIBRARY}.kicad_sym").write_text(library, encoding="utf-8", newline="\n")
-    lib_table = (f'(sym_lib_table\n  (version 7)\n  (lib (name "{LIBRARY}")(type "KiCad")'
-                 f'(uri "${{KIPRJMOD}}/{LIBRARY}.kicad_sym")(options "")(descr "ISA-1 Rev10 keyboard panel"))\n)\n')
-    (output / "sym-lib-table").write_text(lib_table, encoding="utf-8", newline="\n")
-    footprint_libraries = ("Button_Switch_Keyboard", "Package_TO_SOT_SMD", "Connector_IDC")
-    footprint_table = ["(fp_lib_table", "  (version 7)"]
-    for name in footprint_libraries:
-        footprint_table.append(f'  (lib (name "{name}")(type "KiCad")'
-                               f'(uri "${{KICAD9_FOOTPRINT_DIR}}/{name}.pretty")(options "")(descr ""))')
-    (output / "fp-lib-table").write_text("\n".join([*footprint_table, ")", ""]), encoding="utf-8", newline="\n")
-    project = output / f"{PROJECT}.kicad_pro"
-    if not project.exists():
-        project.write_text(json.dumps({"meta": {"filename": project.name, "version": 1}}, indent=2) + "\n",
-                           encoding="utf-8", newline="\n")
+    write_project(output, PROJECT, LIBRARY, symbols, render_schematic(symbols),
+                  ("Button_Switch_Keyboard", "Package_TO_SOT_SMD", "Connector_IDC"),
+                  "ISA-1 Rev10 keyboard panel")
 
 
 if __name__ == "__main__":

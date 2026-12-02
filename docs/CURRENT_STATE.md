@@ -151,3 +151,9 @@ O projeto KiCad do painel passivo Rev10 está em hardware/rev10_keyboard_panel. 
 A regressão completa 46968453945, tentativa 1 do SHA 55e973fe5d01f592bf0e3d340ce7021e66089d03, aprovou 10 módulos e 16 jobs. O inventário confirmou o ERC e a auditoria do painel.
 
 A variante PH1/FRAME do receptor passou a mesma ROM integrada com 247.200 ciclos VGA, 192 amostras e 24 publicações. O orçamento estima setup de 105,7 ns e hold de 27 ns sob as hipóteses declaradas. O mesmo flanco teve hold estimado negativo com 3 ns de skew no controle negativo. O rastreio de gate aponta 330 Ω/100 kΩ como candidatos. Próximo passo é o esquema da interface ativa, com definição e teste de reset, decodificação KSEL e carga dos clocks. Fabricação bloqueada.
+
+## 2026-12-02 — folha ativa do teclado em bancada
+
+A execução 46971026930, tentativa 1 do SHA 35b2c3640da7dd46179583f9c93b39369d8aaba6, confirmou o receptor PH1/FRAME no RTL e aprovou os dois módulos de teclado. Oito módulos foram omitidos.
+
+O projeto KiCad em hardware/rev10_keyboard_interface desenha a folha ativa de 46 referências. Uma raiz de bancada representa as portas da CPU e permite ERC hierárquico. Foram auditados drivers, pull-ups, condicionamento, conector, reset e sincronizadores. A reprodução e o ERC local passaram e três mutações de netlist foram rejeitadas. A próxima etapa é a geração de KSEL_CLK no controle Rev10, integrada à captura de fases e verificável para todos os opcodes. Placa, proteção ESD, cabo e evidência física continuam pendentes. Fabricação bloqueada.

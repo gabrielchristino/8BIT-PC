@@ -9,3 +9,6 @@ Leia primeiro docs/PROJECT_CONTEXT.md, docs/DECISIONS.md, docs/VALIDATION.md, do
 - Não compre componentes, altere credenciais, habilite serviços pagos ou configure execução autônoma sem autorização. Pare diante de decisão essencial, conflito de requisitos ou falta de acesso.
 
 Pipeline: use isa1-validation.yml para validação consolidada. Módulos reutilizáveis podem ser adicionados ou selecionados; mantenha catálogo, jobs e dependências do consolidador sincronizados. Execução parcial não equivale a regressão completa. Não dispare agente por módulo.
+
+## Identificação de CI por SHA
+Após publicar commit, consulte GET /repos/{owner}/{repo}/commits/{sha}/check-runs e extraia o run ID de details_url /actions/runs/{id}/job/{id}. A listagem de actions por branch ou head_sha pode estar desatualizada. Deduplicate IDs; confira workflow, SHA exato (logs do consolidador ou checkout), branch e tentativa antes de atribuir resultado. Se checks ainda não existirem, informe pendência e reconsulte HEAD/check-runs quando o usuário avisar. Não exija link manual se esse método funcionar. Em cada nova rodada, se aprovado avance; se falhou investigue e corrija quando possível, preservando testes; pergunte somente diante de decisão essencial ou bloqueio. Não execute em background sem autorização.

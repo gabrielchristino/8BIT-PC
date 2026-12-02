@@ -89,6 +89,9 @@ jobs:
       - name: Mechanical matrix illustrative DC RC screening
         shell: bash
         run: python3 simulation/keyboard/test_mechanical_electrical_screen.py 2>&1 | tee reports/mechanical-electrical-screen.txt
+      - name: Distributed mechanical matrix KCL model
+        shell: bash
+        run: python3 simulation/keyboard/test_mechanical_distributed.py 2>&1 | tee reports/mechanical-distributed.txt
       - name: Electrical sensitivity screening
         shell: bash
         run: |

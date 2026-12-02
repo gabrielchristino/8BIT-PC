@@ -115,3 +115,9 @@ A execução consolidada 46960561632, tentativa 1, comprovou a redução agendad
 A ROM experimental seguinte captura de fato as oito linhas. A fase 1..18 em SRAM atravessa o quadro VGA de 175 blocos. A rotina amostra uma linha por bloco nos oito primeiros blocos de cada período, a cada 10.800 ciclos por linha, e conserva quatro observações. O teste local em Icarus passou dois quadros VGA de 210.000 ciclos e 160 amostras, depois reiniciou com SRAM retida e passou 37.200 ciclos e 32 amostras. O caso negativo de colunas com atraso inercial de 10 µs falhou por perda da primeira amostra. A cadência, o orçamento e os limites estão no ENGINEERING_LOG.
 
 Próxima etapa: mapa físico e elétrico do teclado mecânico e contrato de consumo de eventos com modificadores sequenciais e bloqueio de sobreposição. O agendamento atual usa a ROM de barras e não reserva espaço para uma aplicação. Qualificação elétrica, KiCad Rev10 e fabricação permanecem pendentes.
+
+## 2026-12-02 — mapa físico e elétrico do teclado
+
+A execução 46962199597, tentativa 1, aprovou os dois módulos de teclado para o SHA 1d19b7dfd846e8b7ca9979470a8c233e15e93da4. Os logs confirmam os dois quadros VGA, cadência das oito linhas, reinício e o negativo de IN atrasado; oito módulos foram omitidos.
+
+O mapa mecânico Rev10 preserva as 64 legendas e define a correspondência com todos os endereços da matriz. São cinco fileiras físicas escalonadas, barra 6,25 u, Enter 2,25 u e setas em T invertido. Três testes locais verificaram geometria, codificação KSEL/IN e a rejeição de duplicidade ou colisão. Os testes legados de comportamento e matriz também passaram. Atribuição final de conector, footprints e tolerâncias depende do esquemático e da mecânica. Próximo passo de firmware: adaptar o consumo dos bitmaps para preservar os modificadores sequenciais e o bloqueio por sobreposição até a soltura. Fabricação bloqueada.

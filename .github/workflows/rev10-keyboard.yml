@@ -77,6 +77,9 @@ jobs:
       - name: QWERTY layout and sequential modifiers
         shell: bash
         run: python3 simulation/keyboard/test_layout.py 2>&1 | tee reports/layout.txt
+      - name: Mechanical QWERTY geometry and 8x8 mapping
+        shell: bash
+        run: python3 simulation/keyboard/test_mechanical_layout.py 2>&1 | tee reports/mechanical-layout.txt
       - name: MAR addressed keyboard interface
         shell: bash
         run: python3 simulation/keyboard/test_interface.py 2>&1 | tee reports/interface.txt

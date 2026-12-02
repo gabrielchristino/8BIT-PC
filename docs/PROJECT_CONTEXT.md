@@ -3,6 +3,9 @@ Consolidação inicial em 2026-12-01. ISA-1 homenageia Isabel e Instruction Set 
 ## Arquitetura existente (Rev9, não confundir com objetivo)
 XO 31,25 MHz, anel de cinco fases de 32 ns, ciclo 160 ns (6,25 MHz). PC 16 bits. Flash separadas de opcode e imediato, duas Flash de LUT ADD/NAND; SRAM 32 KiB endereçada por MAR_H[6:0]:MAR_L. Opcode de 6 bits: fonte bits 1:0 IMM/ALU/RAM/IN; destino bits 4:2 OPB/ACC/OUT/MAR_L/MAR_H/STORE/JMP/JCC; bit5 seleciona ADD/NAND conforme implementação. STORE de fonte RAM proibido (0x16). JCC usa ACC7. Conferir simulation/cpu_core.v, cpu_bus.v, cpu_control.v, sram_control.v e netlist. IN possui 2 bits; OUT possui 6 bits de cor e 2 de sync, portanto ainda NÃO atende RGB332. Pilha e flags completas não demonstradas na arquitetura atual; reconciliar requisitos anteriores antes de fechar ISA. Flash WE# alto e A16 baixo: save interno ainda não implementado.
 ## Teclado
+Atual: 64 teclas mecânicas, matriz elétrica 8×8 e cinco fileiras físicas em QWERTY escalonado. O mapa Rev10 e seu contrato elétrico estão em [REV10_KEYBOARD.md](REV10_KEYBOARD.md).
+
+Referência histórica:
 Quatro membranas 4x4 lado a lado, matriz 4x16, sem diodos por tecla. Layout aprovado:
 ```
 1 2 3 4 | 5 6 7 8 | 9 0 - = | ESC TAB CAPS DEL

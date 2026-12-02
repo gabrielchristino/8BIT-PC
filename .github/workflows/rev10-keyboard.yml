@@ -83,6 +83,9 @@ jobs:
       - name: Instruction-level scan budget
         shell: bash
         run: python3 simulation/keyboard/test_native_scan.py 2>&1 | tee reports/native-scan.txt
+      - name: Mechanical 8x8 candidate protocol
+        shell: bash
+        run: python3 simulation/keyboard/test_mechanical_candidate.py 2>&1 | tee reports/mechanical-candidate.txt
       - name: Electrical sensitivity screening
         shell: bash
         run: |

@@ -242,6 +242,54 @@ class Tests(unittest.TestCase):
             self.assertEqual(q/current+allowance<=gap,expected)
         print(f"illustrative gate budget Q=7nC gap=480ns reserve=80ns Iavg={required*1000:.2f}mA")
 
+    def test_diode_headroom(self):
+        # Symmetric eight-key DC bound under the piecewise linear model.
+        # Derive maximum Vf for the target, rather than assuming a part meets it.
+        for nominal in (4700,6800,8200):
+            pull=nominal*.95
+            for ron in (.1,1.):
+                series=30.+8*ron
+                supply=5.5
+                target=.4
+                vf_limit=target-(supply-target)*series/pull
+                print(f"diode headroom R={nominal} Ron={ron:g} Vf_limit={vf_limit:.6f}V")
+                self.assertLess(vf_limit,.4)
+                self.assertGreater(vf_limit,.32)
+                for offset,expected in ((-.005,True),(.005,False)):
+                    m=Matrix(pull=pull,supply=supply,vf=vf_limit+offset,
+                             series=30.,ron=ron,reverse=0.,off=0.)
+                    m.advance(8e-6,set(range(8)),1)
+                    self.assertEqual(max(m.v[:8])<=target,expected)
+        print("PASS diode headroom boundary positive and negative")
+
+    def test_diode_parasitic_proxy(self):
+        # Lumped sensitivity only: eight junction capacitances added to
+        # each column and row. Not an actual coupled junction model.
+        # Deliberately model all junctions as contributing, even open keys.
+        patterns=[{0,1,8},set(range(8)),set(range(0,64,8)),
+                  {k for k in range(64) if (k//8+k%8)%2==0}]
+        for cj in (0.,10e-12,175e-12):
+            passed=0
+            lowest_high=5.5
+            highest_low=0.
+            for pressed in patterns:
+                m=Matrix(pull=6800*1.05,supply=4.5,vf=.32,series=30.,
+                         ron=1.,reverse=2e-6,colcap=1000e-12+8*cj,
+                         rowcap=500e-12+8*cj)
+                rows=m.scan(pressed)
+                low=max(v for r,row in enumerate(rows) for j,v in enumerate(row)
+                        if 8*r+j in pressed)
+                high=min(v for r,row in enumerate(rows) for j,v in enumerate(row)
+                         if 8*r+j not in pressed)
+                lowest_high=min(lowest_high,high)
+                highest_low=max(highest_low,low)
+                passed+=low<=.4 and high>=2.3
+            print(f"junction proxy Cj_pF={cj*1e12:g} pass={passed}/4 "
+                  f"max_low={highest_low:.6f} min_high={lowest_high:.6f}")
+            if cj==0.:
+                self.assertEqual(passed,4)
+            self.assertTrue(0<=passed<=4)
+
     def test_repeat_and_release(self):
         m=Matrix(series=30.)
         for pressed in (set(range(64)),set(),{0,1,8},set(range(0,64,8)),set()):

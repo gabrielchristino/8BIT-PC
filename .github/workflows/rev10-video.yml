@@ -38,6 +38,9 @@ jobs:
       - name: Compact LUT raster functional and timing screen
         run: |
           python3 simulation/video/test_vga_lut_candidate.py 2>&1 | tee reports/video-lut-candidate.txt
+      - name: Offset counters and rewritable Flash raster
+        run: |
+          python3 simulation/video/test_vga_offset_flash.py 2>&1 | tee reports/video-offset-flash.txt
       - name: RGB332 voltage, impedance and switching
         run: |
           python3 simulation/video/test_rgb332_dac.py 2>&1 | tee reports/video-dac-dc.txt

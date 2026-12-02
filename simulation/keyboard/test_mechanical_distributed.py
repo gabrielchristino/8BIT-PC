@@ -448,6 +448,42 @@ class Tests(unittest.TestCase):
             self.assertGreater(passed,0)
             self.assertEqual(passed==64,low_fail==0 and high_fail==0)
 
+    def test_gate_delay_schedule(self):
+        # Explicit delayed switch events, independent of gate charge model.
+        # Timing inputs are hypothetical, NOT guaranteed device delays.
+        # Hold prior row active until its turn-off delay expires.
+        pressed={0,1,8,17,26,35,44,53,62,63}
+        dt=40e-9
+        for off_ticks,on_ticks in ((2,2),(10,4),(16,2)):
+            m=Matrix(pull=6800*1.05,supply=4.5,colcap=1000e-12,
+                     rowcap=500e-12,vf=.32,series=30.,ron=1.,
+                     reverse=2e-6,junction=20e-12,clamp=True)
+            observations=[]
+            overlap=0
+            previous=7
+            for row in range(8):
+                # Command previous row off at tick 0, next row on at
+                # tick 12 (480ns). Sample at tick 212 (8us later).
+                for tick in range(212):
+                    mask=(1<<previous if tick<off_ticks else 0)
+                    if tick>=12+on_ticks:
+                        mask|=1<<row
+                    overlap+=mask.bit_count()>1
+                    m.step(dt,pressed,mask)
+                observations.append(tuple(m.v[:8]))
+                previous=row
+            seen,ambiguous=classify(observations)
+            print(f"gate schedule off_ns={40*off_ticks} on_ns={40*on_ticks} "
+                  f"overlap_ticks={overlap} bitmap_ok={seen==pressed and not ambiguous} "
+                  f"min_V={m.min_voltage:.6f} max_V={m.max_voltage:.6f} "
+                  f"peak_clamp_A={m.peak_clamp_current:.9g}")
+            self.assertEqual(overlap,8*max(0,off_ticks-12-on_ticks))
+            if off_ticks<=12:
+                self.assertEqual(classify(observations),(pressed,set()))
+                self.assertEqual(overlap,0)
+            else:
+                self.assertGreater(overlap,0)
+
     def test_repeat_and_release(self):
         m=Matrix(series=30.)
         for pressed in (set(range(64)),set(),{0,1,8},set(range(0,64,8)),set()):

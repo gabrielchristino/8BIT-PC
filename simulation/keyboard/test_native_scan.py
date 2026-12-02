@@ -73,5 +73,134 @@ class Optimized(unittest.TestCase):
         self.assertGreater(len(optimized_program(math.ceil(77.13/.16)+2))*250,6250000)
         self.assertLess(len(optimized_program(math.ceil(77.13/.16)+2))*125,6250000)
 
+
+# Standalone row kernel, using the candidate core's actual opcode encoding.
+# Addresses are provisional test scratch, not an allocated system memory map.
+RAW,STABLE=0x90,0x91
+PLANES=list(range(0x92,0x98))
+EVENT,DIFF,CARRY,OLD,NEXT,HIT,INV=range(0x98,0x9f)
+T0,T1,T2=0x9f,0xa0,0xa1
+
+def debounce_row_program():
+    code=[(16,0)]
+    def nand(a,b,d):
+        code.extend([(12,a),(6,0),(12,b),(2,0),(12,d),(0x35,0)])
+    def invert(a,d):
+        nand(a,a,d)
+    def both(a,b,d):
+        nand(a,b,T0)
+        invert(T0,d)
+    def xor(a,b,d):
+        nand(a,b,T0)
+        nand(a,T0,T1)
+        nand(b,T0,T2)
+        nand(T1,T2,d)
+    def copy(a,d):
+        code.extend([(12,a),(6,0),(0,0),(12,d),(21,0)])
+    xor(RAW,STABLE,DIFF)
+    copy(DIFF,CARRY)
+    for plane in PLANES:
+        both(plane,DIFF,OLD)
+        both(OLD,CARRY,NEXT)
+        xor(OLD,CARRY,plane)
+        copy(NEXT,CARRY)
+    copy(DIFF,HIT)
+    for i,plane in enumerate(PLANES):
+        if 54&(1<<i):
+            both(HIT,plane,HIT)
+        else:
+            invert(plane,INV)
+            both(HIT,INV,HIT)
+    copy(HIT,EVENT)
+    xor(STABLE,HIT,STABLE)
+    invert(HIT,INV)
+    for plane in PLANES:
+        both(plane,INV,plane)
+    assert all(op in (0,2,6,12,16,21,0x35) for op,_ in code)
+    return code
+
+def execute_debounce_kernel(code,ram):
+    # Separate instruction-level emulator of the actual candidate datapath.
+    # No PC branches, KSEL or OUT instructions are needed in this kernel.
+    acc=opb=ml=mh=0
+    writes=[]
+    for op,imm in code:
+        src=op&3
+        dst=(op>>2)&7
+        addr=((mh&127)<<8)|ml
+        if src==0:
+            data=imm
+        elif src==1:
+            data=(~(acc&opb) if op&32 else acc+opb)&255
+        elif src==2:
+            data=ram[addr]
+        else:
+            raise AssertionError("unexpected IN")
+        if dst==0:
+            assert op!=0x20
+            opb=data
+        elif dst==1: acc=data
+        elif dst==3: ml=data
+        elif dst==4: mh=data
+        elif dst==5:
+            assert src!=2
+            ram[addr]=data
+            writes.append(addr)
+        else:
+            raise AssertionError(op)
+    return writes
+
+class NativeDebounce(unittest.TestCase):
+    def test_native_row_equivalence(self):
+        import random
+        from test_mechanical_candidate import BitplaneDebounce
+        rng=random.Random(0x15a1)
+        code=debounce_row_program()
+        ref=BitplaneDebounce()
+        ram=bytearray([0xa5])*32768
+        ram[STABLE]=0
+        for a in PLANES:
+            ram[a]=0
+        raw=0
+        for frame in range(450):
+            if frame%110==0:
+                raw=255 if frame%220==0 else 0
+            elif frame%17==0:
+                raw^=1<<rng.randrange(8)
+            ram[RAW]=raw
+            events=ref.frame(raw,frame*600)
+            writes=execute_debounce_kernel(code,ram)
+            self.assertEqual(ram[STABLE],ref.stable[0])
+            self.assertEqual([ram[a] for a in PLANES],ref.planes[0])
+            self.assertEqual(ram[EVENT],sum(1<<k for k,_ in events))
+            self.assertTrue(all(STABLE<=a<=T2 for a in writes))
+        self.assertTrue(all(v==0xa5 for a,v in enumerate(ram)
+                            if not RAW<=a<=T2))
+        print("PASS 450 native row kernel frames, reference equivalence, SRAM guard")
+
+    def test_native_row_budget(self):
+        code=debounce_row_program()
+        cycles=len(code)
+        full=8*cycles
+        print(f"native row instructions={cycles} full_8row_instructions={full} "
+              f"fraction_of_600_cycles={full/600:.6f} "
+              f"row_workspace_bytes={T2-RAW+1}")
+        # Explicitly reject the assumption that a full update fits every
+        # 600-cycle scan. No weakening of debounce time or VGA schedule.
+        self.assertGreater(full+43,600)
+        self.assertTrue(all(op not in (8,9,10,11,0x20,0x16) for op,_ in code))
+        # Negative: flip one opcode from NAND to ADD, reference must differ.
+        ram=bytearray(32768)
+        ram[RAW]=255
+        expected=ram[:]
+        execute_debounce_kernel(code,expected)
+        bad=code[:]
+        i=next(i for i,(op,_) in enumerate(bad) if op==0x35)
+        bad[i]=(21,0)
+        execute_debounce_kernel(bad,ram)
+        self.assertNotEqual(ram,expected)
+        print("PASS budget rejection and mutated-opcode negative test")
+
+
 if __name__=="__main__":
     unittest.main(verbosity=2)

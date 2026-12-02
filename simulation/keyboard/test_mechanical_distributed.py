@@ -411,6 +411,43 @@ class Tests(unittest.TestCase):
         print(f"coupled junction refinement difference {error:.6f} V")
         self.assertLess(error,.1)
 
+    def test_candidate_coupled_corners(self):
+        # Candidate stress screen, with independently tracked voltage
+        # margins and transient envelope. Not manufacturer qualification.
+        from itertools import product
+        patterns=[{0,1,8},set(range(64)),set(range(8)),
+                  {k for k in range(64) if (k//8+k%8)%2==0}]
+        for nominal in (4700,6800,8200):
+            passed=low_fail=high_fail=0
+            worst_low=0.
+            worst_high=5.5
+            peak_over=peak_under=peak_current=0.
+            for tol,supply,vf,cj,pressed in product(
+                    (.95,1.05),(4.5,5.5),(.28,.32),(10e-12,20e-12),patterns):
+                m=Matrix(pull=nominal*tol,supply=supply,colcap=1000e-12,
+                         rowcap=500e-12,vf=vf,series=30.,ron=1.,
+                         reverse=2e-6,junction=cj,clamp=True)
+                rows=m.scan(pressed)
+                lo=max(v for r,row in enumerate(rows) for j,v in enumerate(row)
+                       if 8*r+j in pressed)
+                hi=min((v for r,row in enumerate(rows) for j,v in enumerate(row)
+                        if 8*r+j not in pressed),default=supply)
+                low_fail+=lo>.4
+                high_fail+=hi<2.3
+                passed+=lo<=.4 and hi>=2.3
+                worst_low=max(worst_low,lo)
+                worst_high=min(worst_high,hi)
+                peak_over=max(peak_over,m.max_voltage-supply)
+                peak_under=max(peak_under,-m.min_voltage)
+                peak_current=max(peak_current,m.peak_clamp_current)
+            print(f"coupled candidate R={nominal} pass={passed}/64 "
+                  f"low_fail={low_fail} high_fail={high_fail} "
+                  f"low_margin={.4-worst_low:.6f} high_margin={worst_high-2.3:.6f} "
+                  f"overshoot_V={peak_over:.6f} undershoot_V={peak_under:.6f} "
+                  f"peak_clamp_A={peak_current:.9g}")
+            self.assertGreater(passed,0)
+            self.assertEqual(passed==64,low_fail==0 and high_fail==0)
+
     def test_repeat_and_release(self):
         m=Matrix(series=30.)
         for pressed in (set(range(64)),set(),{0,1,8},set(range(0,64,8)),set()):

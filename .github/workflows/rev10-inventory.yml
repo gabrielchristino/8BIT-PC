@@ -117,6 +117,7 @@ jobs:
           PYTHONPATH=. python3 tools/rev10_compact_raster_candidate.py --compare reports/keyboard-reset-netlist.xml reports/compact69-netlist.xml | tee reports/compact69-audit.txt
           kicad-cli sch export bom -o reports/compact69-bom.csv "$schematic"
           python3 simulation/video/gen_compact_raster.py | tee reports/compact69-rom.txt
+          PYTHONPATH=. python3 tools/rev10_compact_netlist_replay.py reports/compact69-netlist.xml reports/compact-raster.bin | tee reports/compact69-replay.txt
           tar -czf reports/compact69-kicad.tar.gz -C "$candidate" .
       - uses: actions/upload-artifact@v4
         if: always()

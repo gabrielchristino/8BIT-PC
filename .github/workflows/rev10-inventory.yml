@@ -90,6 +90,17 @@ jobs:
           PYTHONPATH=. python3 tools/rev10_direct_store_candidate.py --compare reports/single-store-netlist.xml reports/direct-store-netlist.xml | tee reports/direct-store-audit.txt
           kicad-cli sch export bom -o reports/direct-store-bom.csv "$schematic"
           tar -czf reports/direct-store-kicad.tar.gz -C "$candidate" .
+      - name: Cumulative keyboard reset FF consolidation candidate
+        shell: bash
+        run: |
+          candidate=$(mktemp -d)
+          PYTHONPATH=. python3 tools/rev10_keyboard_reset_candidate.py --generate "$candidate"
+          schematic="$candidate/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/keyboard-reset-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/keyboard-reset-netlist.xml "$schematic"
+          PYTHONPATH=. python3 tools/rev10_keyboard_reset_candidate.py --compare reports/direct-store-netlist.xml reports/keyboard-reset-netlist.xml | tee reports/keyboard-reset-audit.txt
+          kicad-cli sch export bom -o reports/keyboard-reset-bom.csv "$schematic"
+          tar -czf reports/keyboard-reset-kicad.tar.gz -C "$candidate" .
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -184,6 +184,53 @@ jobs:
             done
           done
           python3 simulation/rom_hex.py
+      - name: Buffered PH4 STORE CPU and independent write trace
+        run: |
+          python3 simulation/gen_buffered_store.py
+          for profile in medium high; do
+            if [ "$profile" = medium ]; then
+              args="--ff 6 --mux 8 --reg 8 --counter 8 --decoder 8 --gate 5 --sram 10"
+              cq=8
+              delays="1.5 10"
+            else
+              args="--ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15"
+              cq=12
+              delays="10 15"
+            fi
+            python3 simulation/delayed_models.py --flash 70 $args
+            sed "s/CQ=0, ON=0, OFF=0/CQ=$cq, ON=10, OFF=11.5/" simulation/act574_direct.v > reports/buffered-store/delayed-direct.v
+            for rom in original sources; do
+              if [ "$rom" = original ]; then
+                python3 simulation/rom_hex.py
+                root=.
+                extra=()
+              else
+                python3 simulation/stress_rom_store_sources.py
+                root=reports
+                extra=(+all_sources)
+              fi
+              for delay in $delays; do
+                iverilog -g2012 -s tb_core -Ptb_core.STORE_DELAY=$delay -o reports/buffered-store/core.vvp reports/delayed/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control}.v reports/buffered-store/{cpu_core,tb_cpu_core,delayed-direct}.v
+                log="reports/buffered-store-$profile-$rom-$delay.txt"
+                timeout 120s vvp reports/buffered-store/core.vvp +endcheck +holdcheck +dhold=1 +ahold=1 "${extra[@]}" 2>&1 | tee "$log"
+                if [ "$root" = . ]; then
+                  python3 simulation/check_cpu_trace.py | tee -a "$log"
+                else
+                  python3 simulation/check_cpu_trace.py "$root" | tee -a "$log"
+                fi
+              done
+            done
+          done
+          # Transported clock deliberately outside the intended phase.
+          iverilog -g2012 -s tb_core -Ptb_core.STORE_DELAY=100 -o reports/buffered-store/negative.vvp reports/delayed/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control}.v reports/buffered-store/{cpu_core,tb_cpu_core,delayed-direct}.v
+          set +e
+          timeout 20s vvp reports/buffered-store/negative.vvp +all_sources > reports/buffered-store-negative.txt 2>&1
+          status=$?
+          set -e
+          cat reports/buffered-store-negative.txt
+          test "$status" -eq 1
+          grep -F 'STORE capture missed FRAME deadline' reports/buffered-store-negative.txt
+          python3 simulation/rom_hex.py
       - name: Timing envelope screening
         run: python3 simulation/timing_envelope.py | tee reports/timing-envelope.txt
       - name: Event-driven DQ timing fixture

@@ -7,7 +7,7 @@ permissions:
 jobs:
   raster:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     defaults:
       run:
         shell: bash
@@ -74,6 +74,19 @@ jobs:
       - name: Shared input synchronization architecture screen
         run: |
           python3 simulation/video/test_vga_sync_input.py 2>&1 | tee reports/video-sync-input.txt
+      - name: Native VSYNC phase acquisition on isolated direct STORE RTL
+        run: |
+          PYTHONPATH=. python3 simulation/video/gen_vga_sync_boot.py
+          for delay in 0 1; do
+            iverilog -g2012 -s tb_vga_sync_boot -Ptb_vga_sync_boot.DELAYED=$delay -o reports/sync-boot-$delay.vvp simulation/*.v reports/cpu_core_sync_candidate.v simulation/keyboard/{ksel_tag_clock,keyboard_control_candidate,cpu_bus_ksel_candidate}.v simulation/video/{vga_offset_compact,tb_vga_sync_boot}.v
+            vvp reports/sync-boot-$delay.vvp | tee "reports/video-sync-boot-$delay.txt"
+          done
+          PYTHONPATH=. python3 simulation/video/gen_vga_sync_boot.py --no-padding
+          if vvp reports/sync-boot-0.vvp > reports/video-sync-boot-negative.txt 2>&1; then
+            echo 'Expected unbalanced branch to lose raster phase' >&2
+            exit 1
+          fi
+          grep -F 'sync marker raster phase mismatch' reports/video-sync-boot-negative.txt
       - name: Ten-package rewritable Flash raster
         run: |
           python3 simulation/video/test_vga_flash_candidate.py 2>&1 | tee reports/video-flash-candidate.txt

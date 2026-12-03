@@ -102,8 +102,13 @@ jobs:
                 timeout 90s vvp reports/single-store/core.vvp "${args[@]}" 2>&1 | tee "$log"
                 status=${PIPESTATUS[0]}
                 if [ "$status" -eq 0 ]; then
-                  python3 simulation/check_cpu_trace.py "$root" 2>&1 | tee -a "$log"
-                  status=${PIPESTATUS[0]}
+                  if [ "$rom" = original ]; then
+                    python3 simulation/check_cpu_trace.py 2>&1 | tee -a "$log"
+                    status=${PIPESTATUS[0]}
+                  else
+                    python3 simulation/check_cpu_trace.py "$root" 2>&1 | tee -a "$log"
+                    status=${PIPESTATUS[0]}
+                  fi
                 fi
                 set -e
                 echo "single-store profile=$profile ROM=$rom arch=$arch status=$status" | tee -a reports/single-store-summary.txt

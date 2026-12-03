@@ -41,6 +41,9 @@ jobs:
       - name: Offset counters and rewritable Flash raster
         run: |
           python3 simulation/video/test_vga_offset_flash.py 2>&1 | tee reports/video-offset-flash.txt
+      - name: Compact offset raster with existing 128KiB Flash
+        run: |
+          python3 simulation/video/test_vga_compact_offset.py 2>&1 | tee reports/video-compact-offset.txt
       - name: Ten-package rewritable Flash raster
         run: |
           python3 simulation/video/test_vga_flash_candidate.py 2>&1 | tee reports/video-flash-candidate.txt

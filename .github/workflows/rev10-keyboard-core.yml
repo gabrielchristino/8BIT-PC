@@ -193,6 +193,20 @@ jobs:
           PYTHONPATH=. python3 simulation/keyboard/gen_native_event_filter.py | tee reports/direct-store-native-plan.txt
           iverilog -g2012 -s tb_native_event_filter -o reports/direct-store-native.vvp simulation/*.v reports/direct-store/cpu_core_ksel_candidate.v simulation/keyboard/{keyboard_control_candidate,cpu_bus_ksel_candidate,tb_native_event_filter}.v
           vvp reports/direct-store-native.vvp | tee reports/direct-store-native.txt
+      - name: Retimed 199-cycle native VGA and keyboard program
+        run: |
+          PYTHONPATH=. python3 simulation/keyboard/gen_retimed_vga.py --events | tee reports/retimed-vga-events-plan.txt
+          iverilog -g2012 -s tb_timed_debounce_vga -Ptb_timed_debounce_vga.PHASED_INPUT=1 -Ptb_timed_debounce_vga.TAGGED_KSEL=1 -Ptb_timed_debounce_vga.CHUNK_CYCLES=597 -o reports/retimed-vga.vvp simulation/*.v reports/direct-store/cpu_core_ksel_candidate.v simulation/keyboard/{ksel_tag_clock,keyboard_control_candidate,cpu_bus_ksel_candidate,cpu_core_vga_reference,tb_timed_debounce_vga}.v
+          vvp reports/retimed-vga.vvp +filtered | tee reports/retimed-vga-events.txt
+          PYTHONPATH=. python3 simulation/keyboard/gen_retimed_vga.py | tee reports/retimed-vga-plan.txt
+          vvp reports/retimed-vga.vvp | tee reports/retimed-vga.txt
+          set +e
+          vvp reports/retimed-vga.vvp +late_columns > reports/retimed-vga-negative.txt 2>&1
+          status=$?
+          set -e
+          cat reports/retimed-vga-negative.txt
+          test "$status" -eq 1
+          grep -F 'history mismatch chunk=0 slot=0' reports/retimed-vga-negative.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module tb_timed_debounce_vga #(parameter PHASED_INPUT=0,TAGGED_KSEL=0);
+module tb_timed_debounce_vga #(parameter PHASED_INPUT=0,TAGGED_KSEL=0,CHUNK_CYCLES=600);
  reg clk=0,run=1;
  always #16 clk=~clk;
  wire [15:0] pc,refpc;
@@ -34,7 +34,7 @@ module tb_timed_debounce_vga #(parameter PHASED_INPUT=0,TAGGED_KSEL=0);
    end else begin
      if(scheduled_row<0 || ksel!==(8'b1<<scheduled_row) || previous_mask!=0 || $time-last_off<480)
        $fatal(1,"invalid KSEL transition %h -> %h for row %0d",previous_mask,ksel,scheduled_row);
-     if(last_selection[scheduled_row]!=0 && $time-last_selection[scheduled_row]!=1728000)
+     if(last_selection[scheduled_row]!=0 && $time-last_selection[scheduled_row]!=18*CHUNK_CYCLES*160)
        $fatal(1,"row %0d period %0d ns",scheduled_row,$time-last_selection[scheduled_row]);
      last_selection[scheduled_row]=$time;
      previous_mask=ksel;
@@ -185,7 +185,7 @@ module tb_timed_debounce_vga #(parameter PHASED_INPUT=0,TAGGED_KSEL=0);
                stable[row][bit_index]=history[base][bit_index];
          events[row]=prior^stable[row];
        end
-       for(cycle=0;cycle<600;cycle=cycle+1) begin
+       for(cycle=0;cycle<CHUNK_CYCLES;cycle=cycle+1) begin
          @(posedge frame_clk);#30;
          if(out_data!==refout) $fatal(1,"video divergence chunk=%0d cycle=%0d pc=%h refpc=%h",chunk,cycle,pc,refpc);
        end
@@ -213,7 +213,7 @@ module tb_timed_debounce_vga #(parameter PHASED_INPUT=0,TAGGED_KSEL=0);
        if(accepted!=(chunks==350 ? 2 : 1)) $fatal(1,"accepted event count %d",accepted);
        $display("PASS %0d sweep publications, %0d accepted presses",sweeps,accepted);
      end
-     $display("PASS %0d VGA cycles, %0d row samples, fixed 10800-cycle cadence, 32 KiB SRAM guard",chunks*600,selections);
+     $display("PASS %0d VGA cycles, %0d row samples, fixed %0d-cycle cadence, 32 KiB SRAM guard",chunks*CHUNK_CYCLES,selections,18*CHUNK_CYCLES);
    end
  endtask
 

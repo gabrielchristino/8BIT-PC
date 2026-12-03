@@ -34,7 +34,9 @@ def build_alu():
     return add, nand
 
 
-def build_program():
+def build_program(line_cycles=LINE_CYCLES):
+    if line_cycles not in (199, 200):
+        raise ValueError('unsupported line geometry')
     # O banco inacessível (A16=1) permanece apagado. O banco OP ativo usa
     # LOAD_B para preencher endereços sem outra operação.
     op = bytearray(1 << 16) + bytearray(b'\xff' * (1 << 16))
@@ -51,7 +53,7 @@ def build_program():
     # Cada página de chamada grava a próxima página na SRAM[0]. As rotinas
     # compartilhadas usam esse valor para retornar no último ciclo do bloco.
     routine_pages = {}
-    chunk_cycles = LINES_PER_CHUNK * LINE_CYCLES
+    chunk_cycles = LINES_PER_CHUNK * line_cycles
     chunk_count = LINES_PER_FRAME // LINES_PER_CHUNK
     for chunk in range(chunk_count):
         first_line = chunk * LINES_PER_CHUNK
@@ -62,14 +64,14 @@ def build_program():
             routine_pages[pattern] = page
             events = {}
             for line_index, (visible, vsync_active) in enumerate(pattern):
-                offset = line_index * LINE_CYCLES
+                offset = line_index * line_cycles
                 vsync = 0 if vsync_active else 0x80
                 if visible:
                     for bar, color in enumerate(BAR_COLORS):
                         events[offset + bar * 20] = (OUT, vsync | 0x40 | color)
-                events[offset + 160] = (OUT, vsync | 0x40)
-                events[offset + 164] = (OUT, vsync)
-                events[offset + 188] = (OUT, vsync | 0x40)
+                events[offset + line_cycles - 40] = (OUT, vsync | 0x40)
+                events[offset + line_cycles - 36] = (OUT, vsync)
+                events[offset + line_cycles - 12] = (OUT, vsync | 0x40)
                 if not visible:
                     events[offset] = (OUT, vsync | 0x40)
 

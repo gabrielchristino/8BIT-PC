@@ -47,13 +47,35 @@ def generate(output):
         keyboard.component=original_front
         keyboard.PORTS=original_ports
 
+def normalize_reference(base):
+    """The original reset is sheet-local; the relocated reset must be global.
+
+    Accept only this one intentional scope change, with exact old endpoints
+    and driver. Never normalize any other net or candidate net.
+    """
+    parts,pins,drivers=base
+    signal=pins.get(("U106",5))
+    print("Reference U106 pins:", {p:pins.get(("U106",p)) for p in SOURCE})
+    require(signal=="KBD_INPUT_RUN_N" or signal=="Interface ativa do teclado/KBD_INPUT_RUN_N",
+            f"unexpected original reset net: {signal!r}")
+    require({k for k,v in pins.items() if v==signal}=={("U106",5),("U102",1),("U103",1)},
+            "original reset endpoints mismatch")
+    require(drivers.get(signal)=={("U106",5)},"original reset driver mismatch")
+    if signal=="KBD_INPUT_RUN_N":
+        return base
+    require("KBD_INPUT_RUN_N" not in pins.values() and "KBD_INPUT_RUN_N" not in drivers,
+            "colliding global reset net")
+    return (parts,{k:("KBD_INPUT_RUN_N" if v==signal else v) for k,v in pins.items()},
+            {("KBD_INPUT_RUN_N" if k==signal else k):v for k,v in drivers.items()})
+
 def compare(base,candidate):
+    base=normalize_reference(base)
     bp,bn,bd=base
     cp,cn,cd=candidate
     removed={"U106","C106"}
     changed={("U7",p):v for p,v in TARGET.items()}
     require(bp.get("U106")==bp.get("U7")=="SN74ACT74D","wrong FF models")
-    require(all(bn.get(("U106",p))==v for p,v in SOURCE.items()),"source wiring mismatch")
+    require(all(bn.get(("U106",p))==v for p,v in SOURCE.items()),f"source wiring mismatch: { {p:bn.get((\'U106\',p)) for p in SOURCE} }")
     require(tuple(bn.get(("U7",p)) for p in (13,12,11,10))==("GND","GND","GND","+5V"),"target inputs occupied")
     require(all(nc(bn.get(("U7",p))) for p in (9,8)),"target outputs occupied")
     require(set(bp)-set(cp)==removed and not set(cp)-set(bp),"component delta")

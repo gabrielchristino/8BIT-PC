@@ -151,11 +151,21 @@ jobs:
           PYTHONPATH=. python3 simulation/keyboard/gen_timed_debounce_vga.py --events --tagged-ksel | tee reports/single-store-tagged-plan.txt
           iverilog -g2012 -s tb_timed_debounce_vga -Ptb_timed_debounce_vga.PHASED_INPUT=1 -Ptb_timed_debounce_vga.TAGGED_KSEL=1 -o reports/single-store-tagged.vvp simulation/*.v reports/single-store/cpu_core_ksel_candidate.v simulation/keyboard/{ksel_tag_clock,keyboard_control_candidate,cpu_bus_ksel_candidate,cpu_core_vga_reference,tb_timed_debounce_vga}.v
           vvp reports/single-store-tagged.vvp +filtered | tee reports/single-store-tagged.txt
-          if vvp reports/single-store-tagged.vvp +late_columns > reports/single-store-tagged-negative.txt 2>&1; then
-            echo 'Expected late input to fail' >&2
-            exit 1
-          fi
-          grep -F 'history mismatch chunk=0 slot=0' reports/single-store-tagged-negative.txt
+          # Match the unfiltered stimulus and ROM used by the existing negative fixture.
+          PYTHONPATH=. python3 simulation/keyboard/gen_timed_debounce_vga.py --tagged-ksel | tee reports/single-store-negative-plan.txt
+          vvp reports/single-store-tagged.vvp | tee reports/single-store-unfiltered.txt
+          for arch in baseline single; do
+            executable=reports/tagged-vga.vvp
+            if [ "$arch" = single ]; then executable=reports/single-store-tagged.vvp; fi
+            log="reports/single-store-tagged-negative-$arch.txt"
+            set +e
+            vvp "$executable" +late_columns > "$log" 2>&1
+            status=${PIPESTATUS[0]}
+            set -e
+            cat "$log"
+            test "$status" -eq 1
+            grep -F 'history mismatch chunk=0 slot=0' "$log"
+          done
           PYTHONPATH=. python3 simulation/keyboard/gen_native_event_filter.py | tee reports/single-store-native-plan.txt
           iverilog -g2012 -s tb_native_event_filter -o reports/single-store-native.vvp simulation/*.v reports/single-store/cpu_core_ksel_candidate.v simulation/keyboard/{keyboard_control_candidate,cpu_bus_ksel_candidate,tb_native_event_filter}.v
           vvp reports/single-store-native.vvp | tee reports/single-store-native.txt

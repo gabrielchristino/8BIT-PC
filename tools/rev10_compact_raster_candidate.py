@@ -150,10 +150,25 @@ def compare(base,candidate):
         "VGA_VSYNC_N":{("U209",5),("U16",13),("TP202",1),("U306",13)},
     }.items():
         require({k for k,n in cn.items() if local(n)==net}==ends,f"global endpoints {net}")
-    for sig in ("VGA_HSYNC_N","VGA_VSYNC_N","VGA_VISIBLE"):
-        require(len(cd.get(sig,set()))==1,f"missing or contended sync {sig}")
-        require({k for k,n in cn.items() if n==sig and k[0] not in expected and k[0]!="U16"}==
-                {k for k,n in bn.items() if n==sig and k[0] not in expected},f"output sinks {sig}")
+    # Compare sinks by subtracting the exact driver in EACH netlist.
+    # The reference driver can belong to a removed raster package.
+    # Never exclude a whole package: its other pins may be real sinks.
+    for sig,old_driver,new_driver,extra in (
+        ("VGA_HSYNC_N",("U210",8),("U208",9),set()),
+        ("VGA_VSYNC_N",("U211",6),("U209",5),{("U16",13)}),
+        ("VGA_VISIBLE",("U211",8),("U209",9),set()),
+    ):
+        require(bd.get(sig)=={old_driver},f"wrong reference driver {sig}: {bd.get(sig)}")
+        require(cd.get(sig)=={new_driver},f"wrong candidate driver {sig}: {cd.get(sig)}")
+        before={k for k,n in bn.items() if n==sig}
+        after={k for k,n in cn.items() if n==sig}
+        require(old_driver in before and new_driver in after,f"driver endpoint {sig}")
+        old_sinks=before-{old_driver}
+        new_sinks=after-{new_driver}
+        require(not old_sinks&extra,f"reference unexpected new sink {sig}")
+        require(new_sinks==old_sinks|extra,
+                f"output sinks {sig}: old={sorted(old_sinks)} new={sorted(new_sinks)} expected={sorted(old_sinks|extra)}")
+        print(f"PASS {sig}: {old_driver} -> {new_driver}; sinks {sorted(new_sinks)}")
     # No load on CPU RUN; no new output drivers outside allowed mux nets.
     require({k for k,n in cn.items() if n=="RUN_N"}=={k for k,n in bn.items() if n=="RUN_N"},"RUN load")
     require({k for k,n in cn.items() if n=="POR_N"}=={k for k,n in bn.items() if n=="POR_N"},"POR load")
@@ -184,6 +199,26 @@ def main():
             try: compare(base,(parts,pins|{key:value},drivers))
             except ValueError: pass
             else: raise ValueError(f"missed negative {key}")
-        print("PASS eight compact candidate negative controls")
+        # Independent driver ownership and sink mutations for all three
+        # outputs. The compare() call also retains all prior pin checks.
+        count=0
+        for sig,driver in (("VGA_HSYNC_N",("U208",9)),
+                           ("VGA_VSYNC_N",("U209",5)),
+                           ("VGA_VISIBLE",("U209",9))):
+            sinks={k for k,v in pins.items() if v==sig}-{driver}
+            require(bool(sinks),f"fixture lacks sinks {sig}")
+            sink=sorted(sinks)[0]
+            mutations=(
+                (pins|{sink:"BAD_DISCONNECTED"},drivers),
+                (pins|{("U221",9):sig},drivers),
+                (pins,drivers|{sig:{("U221",8)}}),
+                (pins,drivers|{sig:{driver,("U221",8)}}),
+            )
+            for mutant_pins,mutant_drivers in mutations:
+                try: compare(base,(parts,mutant_pins,mutant_drivers))
+                except ValueError: count+=1
+                else: raise ValueError(f"missed VGA output mutation {sig}")
+        require(count==12,"output mutation coverage")
+        print("PASS eight compact candidate negative controls plus twelve VGA output mutations")
 if __name__=="__main__":
     main()

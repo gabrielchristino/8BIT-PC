@@ -75,7 +75,8 @@ def compare(base,candidate):
     removed={"U106","C106"}
     changed={("U7",p):v for p,v in TARGET.items()}
     require(bp.get("U106")==bp.get("U7")=="SN74ACT74D","wrong FF models")
-    require(all(bn.get(("U106",p))==v for p,v in SOURCE.items()),f"source wiring mismatch: { {p:bn.get((\'U106\',p)) for p in SOURCE} }")
+    actual_source={p:bn.get(("U106",p)) for p in SOURCE}
+    require(actual_source==SOURCE, f"source wiring mismatch: {actual_source}")
     require(tuple(bn.get(("U7",p)) for p in (13,12,11,10))==("GND","GND","GND","+5V"),"target inputs occupied")
     require(all(nc(bn.get(("U7",p))) for p in (9,8)),"target outputs occupied")
     require(set(bp)-set(cp)==removed and not set(cp)-set(bp),"component delta")

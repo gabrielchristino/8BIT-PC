@@ -48,6 +48,9 @@ jobs:
         run: |
           python3 simulation/video/test_rgb332_dac.py 2>&1 | tee reports/video-dac-dc.txt
           python3 simulation/video/test_rgb332_spice.py 2>&1 | tee reports/video-dac-spice.txt
+      - name: RGB222 reduced palette and 1.5m cable comparison
+        run: |
+          python3 simulation/video/test_rgb222_candidate.py 2>&1 | tee reports/video-rgb222-candidate.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

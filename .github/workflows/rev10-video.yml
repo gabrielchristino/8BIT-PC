@@ -107,6 +107,19 @@ jobs:
       - name: Registered line enable and startup phase alternative
         run: |
           python3 simulation/video/test_vga_registered_line.py 2>&1 | tee reports/video-registered-line.txt
+      - name: Registered line RTL with separate H and V clock events
+        run: |
+          for profile in 0 1 2 3 4; do
+            iverilog -g2012 -s tb_vga_registered_line -Ptb_vga_registered_line.PROFILE=$profile -o "reports/registered-line-$profile.vvp" simulation/{act74,act_datapath}.v simulation/video/{vga_registered_line,tb_vga_registered_line}.v
+            vvp "reports/registered-line-$profile.vvp" | tee "reports/video-registered-rtl-$profile.txt"
+          done
+          for fault in raw_carry early_init; do
+            if vvp reports/registered-line-3.vvp "+$fault" > "reports/video-registered-negative-$fault.txt" 2>&1; then
+              echo "Expected $fault to fail with fast carry and late V clock" >&2
+              exit 1
+            fi
+            grep -F 'registered raster count mismatch' "reports/video-registered-negative-$fault.txt"
+          done
       - name: Ten-package rewritable Flash raster
         run: |
           python3 simulation/video/test_vga_flash_candidate.py 2>&1 | tee reports/video-flash-candidate.txt

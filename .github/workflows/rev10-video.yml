@@ -139,6 +139,22 @@ jobs:
             exit 1
           fi
           grep -F 'stage clock count mismatch' reports/video-registered-load-raw-negative.txt
+      - name: Fully registered nibble prefixes (70-IC comparison)
+        run: |
+          python3 simulation/video/test_vga_registered_prefix.py 2>&1 | tee reports/video-registered-prefix-budget.txt
+          for profile in 0 1 2 3 4 5 6 7 8; do
+            iverilog -g2012 -s tb_vga_registered_prefix -Ptb_vga_registered_prefix.PROFILE=$profile -o "reports/registered-prefix-$profile.vvp" simulation/{act74,act_datapath}.v simulation/video/{vga_registered_prefix,tb_vga_registered_prefix}.v
+            vvp "reports/registered-prefix-$profile.vvp" | tee "reports/video-registered-prefix-$profile.txt"
+          done
+          for pair in 6:1 7:2 8:3 8:4; do
+            profile=${pair%:*}
+            fault=${pair#*:}
+            if vvp "reports/registered-prefix-$profile.vvp" "+fault=$fault" > "reports/video-registered-prefix-negative-$fault.txt" 2>&1; then
+              echo "Expected bypassed register fault $fault to fail" >&2
+              exit 1
+            fi
+            grep -F 'stage clock count mismatch' "reports/video-registered-prefix-negative-$fault.txt"
+          done
       - name: Ten-package rewritable Flash raster
         run: |
           python3 simulation/video/test_vga_flash_candidate.py 2>&1 | tee reports/video-flash-candidate.txt

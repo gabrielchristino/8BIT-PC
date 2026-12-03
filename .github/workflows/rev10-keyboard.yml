@@ -95,6 +95,9 @@ jobs:
       - name: KSEL opcode Flash encoding and timing budget
         shell: bash
         run: PYTHONPATH=. python3 simulation/keyboard/test_ksel_rom.py 2>&1 | tee reports/ksel-rom.txt
+      - name: Shared KSEL decoder encoding and negative safety screen
+        shell: bash
+        run: PYTHONPATH=. python3 simulation/keyboard/test_ksel_decoder_reuse.py 2>&1 | tee reports/ksel-decoder-reuse.txt
       - name: MAR addressed keyboard interface
         shell: bash
         run: python3 simulation/keyboard/test_interface.py 2>&1 | tee reports/interface.txt

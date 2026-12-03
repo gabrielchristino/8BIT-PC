@@ -207,6 +207,20 @@ jobs:
           cat reports/retimed-vga-negative.txt
           test "$status" -eq 1
           grep -F 'history mismatch chunk=0 slot=0' reports/retimed-vga-negative.txt
+      - name: Buffered PH3 keyboard reset release and phased capture
+        run: |
+          for profile in 0 1 2 3 4; do
+            iverilog -g2012 -s tb_keyboard_ph3_aux -Ptb_keyboard_ph3_aux.PROFILE=$profile -o "reports/keyboard-ph3-aux-$profile.vvp" simulation/{act74,phase_ring}.v simulation/keyboard/tb_keyboard_ph3_aux.v
+            vvp "reports/keyboard-ph3-aux-$profile.vvp" | tee "reports/keyboard-ph3-aux-$profile.txt"
+          done
+          for fault in early late; do
+            if vvp reports/keyboard-ph3-aux-0.vvp "+$fault" > "reports/keyboard-ph3-aux-negative-$fault.txt" 2>&1; then
+              echo "Expected wrong reset phase $fault to fail" >&2
+              exit 1
+            fi
+          done
+          grep -F 'keyboard release before PH3' reports/keyboard-ph3-aux-negative-early.txt
+          grep -F 'keyboard release missing after PH3' reports/keyboard-ph3-aux-negative-late.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

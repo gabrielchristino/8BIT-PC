@@ -103,6 +103,9 @@ jobs:
           PYTHONPATH=. python3 tools/rev10_keyboard_reset_candidate.py --compare reports/direct-store-netlist.xml reports/keyboard-reset-netlist.xml | tee reports/keyboard-reset-audit.txt
           kicad-cli sch export bom -o reports/keyboard-reset-bom.csv "$schematic"
           tar -czf reports/keyboard-reset-kicad.tar.gz -C "$candidate" .
+      - name: Audit proposed shared VSYNC mux allocation
+        run: |
+          PYTHONPATH=. python3 tools/rev10_sync_mux_allocation.py reports/keyboard-reset-netlist.xml reports/sync-mux-pin-plan.csv | tee reports/sync-mux-allocation.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

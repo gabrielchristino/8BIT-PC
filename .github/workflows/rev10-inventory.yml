@@ -144,6 +144,7 @@ jobs:
           kicad-cli sch export netlist --format kicadxml -o reports/flags70-ph3-netlist.xml "$schematic"
           PYTHONPATH=. python3 tools/rev10_flags_ph3_reset_candidate.py --compare reports/flags70-netlist.xml reports/flags70-ph3-netlist.xml | tee reports/flags70-ph3-audit.txt
           PYTHONPATH=. python3 tools/rev10_flags_ph3_reset_replay.py reports/flags70-ph3-netlist.xml reports/compact-raster.bin | tee reports/flags70-ph3-replay.txt
+          PYTHONPATH=. python3 tools/rev10_init_ph0_load_plan.py reports/flags70-ph3-netlist.xml | tee reports/flags70-init-ph0-plan.txt
           kicad-cli sch export bom -o reports/flags70-ph3-bom.csv "$schematic"
           tar -czf reports/flags70-ph3-kicad.tar.gz -C "$candidate" .
       - uses: actions/upload-artifact@v4

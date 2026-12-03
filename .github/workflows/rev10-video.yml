@@ -189,6 +189,17 @@ jobs:
       - name: Split POR phase-ring release envelope
         run: |
           python3 simulation/video/test_vga_split_por_ring.py 2>&1 | tee reports/video-split-por-ring.txt
+      - name: Compare PH0 versus FRAME for raster INIT using actual phase ring
+        run: |
+          for profile in 0 1 2; do
+            iverilog -g2012 -s tb_vga_init_ph0 -Ptb_vga_init_ph0.PROFILE=$profile -o "reports/init-ph0-$profile.vvp" simulation/{act74,act_datapath,phase_ring}.v simulation/video/{vga_flags_reset_ph3,tb_vga_init_ph0}.v
+            vvp "reports/init-ph0-$profile.vvp" | tee "reports/video-init-ph0-$profile.txt"
+          done
+          if vvp reports/init-ph0-0.vvp +bad_init > reports/video-init-ph0-negative.txt 2>&1; then
+            echo 'Expected PH3 INIT to skip first preload' >&2
+            exit 1
+          fi
+          grep -F 'PH0 INIT count mismatch' reports/video-init-ph0-negative.txt
       - name: Ten-package rewritable Flash raster
         run: |
           python3 simulation/video/test_vga_flash_candidate.py 2>&1 | tee reports/video-flash-candidate.txt

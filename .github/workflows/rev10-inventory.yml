@@ -79,6 +79,17 @@ jobs:
           PYTHONPATH=. python3 tools/rev10_single_store_candidate.py --compare reports/and-consolidation-netlist.xml reports/single-store-netlist.xml | tee reports/single-store-audit.txt
           kicad-cli sch export bom -o reports/single-store-bom.csv "$schematic"
           tar -czf reports/single-store-kicad.tar.gz -C "$candidate" .
+      - name: Cumulative direct STORE candidate
+        shell: bash
+        run: |
+          candidate=$(mktemp -d)
+          PYTHONPATH=. python3 tools/rev10_direct_store_candidate.py --generate "$candidate"
+          schematic="$candidate/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/direct-store-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/direct-store-netlist.xml "$schematic"
+          PYTHONPATH=. python3 tools/rev10_direct_store_candidate.py --compare reports/single-store-netlist.xml reports/direct-store-netlist.xml | tee reports/direct-store-audit.txt
+          kicad-cli sch export bom -o reports/direct-store-bom.csv "$schematic"
+          tar -czf reports/direct-store-kicad.tar.gz -C "$candidate" .
       - uses: actions/upload-artifact@v4
         if: always()
         with:

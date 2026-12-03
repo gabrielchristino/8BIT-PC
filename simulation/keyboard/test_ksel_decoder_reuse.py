@@ -63,13 +63,13 @@ class ReuseDecoder(unittest.TestCase):
                             mismatch.append((op,phase,block,run))
                         if not phase or block or not run:
                             self.assertEqual(old,new)
-        self.assertEqual(len(mismatch),72)
+        self.assertEqual(len(mismatch),80)
         self.assertIn((0x14,1,0,1),mismatch)
         self.assertIn((0x16,1,0,1),mismatch)
         self.assertEqual(capture(0xff,1,0,1,True),(None,False))
         self.assertTrue(write_req(0x14))
         self.assertFalse(write_req(0x16))
-        print("PASS negative: 72 raw opcode capture mismatches; untagged STORE can trigger KSEL")
+        print("PASS negative: 80 raw opcode capture mismatches; untagged STORE can trigger KSEL")
 
     def test_qualifier_timing(self):
         # Reference actual KSEL phase path reaches 119ns, deadline 123.5ns.

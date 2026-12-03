@@ -106,6 +106,18 @@ jobs:
       - name: Audit proposed shared VSYNC mux allocation
         run: |
           PYTHONPATH=. python3 tools/rev10_sync_mux_allocation.py reports/keyboard-reset-netlist.xml reports/sync-mux-pin-plan.csv | tee reports/sync-mux-allocation.txt
+      - name: Separate cumulative 69-IC compact raster candidate
+        shell: bash
+        run: |
+          candidate=$(mktemp -d)
+          PYTHONPATH=. python3 tools/rev10_compact_raster_candidate.py --generate "$candidate"
+          schematic="$candidate/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/compact69-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/compact69-netlist.xml "$schematic"
+          PYTHONPATH=. python3 tools/rev10_compact_raster_candidate.py --compare reports/keyboard-reset-netlist.xml reports/compact69-netlist.xml | tee reports/compact69-audit.txt
+          kicad-cli sch export bom -o reports/compact69-bom.csv "$schematic"
+          python3 simulation/video/gen_compact_raster.py | tee reports/compact69-rom.txt
+          tar -czf reports/compact69-kicad.tar.gz -C "$candidate" .
       - uses: actions/upload-artifact@v4
         if: always()
         with:

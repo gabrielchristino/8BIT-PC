@@ -4,12 +4,13 @@ module tb_vga_registered_prefix;
  // 3/4 fast opposing H/V with intra-axis 2.5 ns; 5 H high earlier
  // by 8ns demonstrates registered H_LOAD, without extra hardware.
  // 6 H high late, 7 V mid late, 8 V high early: formerly failing.
+ // 9 V high late by 11ns: exposes raw two-nibble prefix and LOAD.
  parameter integer PROFILE=0;
  localparam realtime H0=(PROFILE==2 || PROFILE==4)?11:((PROFILE==5)?8:0);
  localparam realtime H1=(PROFILE==1 || PROFILE==3)?2.5:((PROFILE==2 || PROFILE==4)?13.5:((PROFILE==6)?8:0));
  localparam realtime V0=(PROFILE==1 || PROFILE==3)?11:((PROFILE==8)?8:0);
  localparam realtime V1=(PROFILE==1 || PROFILE==3)?13.5:((PROFILE==2 || PROFILE==4)?2.5:((PROFILE==7 || PROFILE==8)?8:0));
- localparam realtime V2=(PROFILE==1 || PROFILE==3)?11:0;
+ localparam realtime V2=(PROFILE==1 || PROFILE==3 || PROFILE==9)?11:0;
  localparam realtime CQ=(PROFILE==0)?0:((PROFILE==1 || PROFILE==2)?15:3);
  localparam realtime RCO=(PROFILE==0)?0:((PROFILE==1 || PROFILE==2)?15.2:4.3);
  localparam realtime FFQ=(PROFILE==0)?0:((PROFILE==1 || PROFILE==2)?13:4);

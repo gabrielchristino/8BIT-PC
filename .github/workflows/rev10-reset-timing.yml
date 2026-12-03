@@ -18,6 +18,7 @@ jobs:
         run: |
           mkdir -p reports
           python3 simulation/rom_hex.py
+          python3 simulation/gen_single_store.py
           for profile in low medium high; do
             case "$profile" in
               low) args="";;
@@ -27,12 +28,17 @@ jobs:
             python3 simulation/delayed_models.py --flash 70 $args
             for half in 16 20 25; do
               sed "s/always #16 clk/always #$half clk/" simulation/tb_reset_delayed.v > reports/reset_tb.v
-              iverilog -g2012 -s tb_reset_delayed -o reports/reset.vvp reports/delayed/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v reports/reset_tb.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control,cpu_core_reset}.v
+              for arch in baseline single; do
+                core=simulation/cpu_core_reset.v
+                if [ "$arch" = single ]; then core=reports/single-store/cpu_core_reset.v; fi
+              iverilog -g2012 -s tb_reset_delayed -o reports/reset.vvp reports/delayed/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v reports/reset_tb.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control}.v "$core"
               set +e
-              timeout 30s vvp reports/reset.vvp | tee reports/reset-$profile-$half.txt
+              timeout 30s vvp reports/reset.vvp | tee reports/reset-$profile-$half-$arch.txt
               status=${PIPESTATUS[0]}
               set -e
-              echo "reset profile=$profile tick=$((half*2)) status=$status" | tee -a reports/reset-summary.txt
+              echo "reset profile=$profile tick=$((half*2)) arch=$arch status=$status" | tee -a reports/reset-summary.txt
+              if [ "$profile" = low ] && [ "$half" = 16 ]; then test "$status" -eq 0; fi
+              done
             done
           done
       - uses: actions/upload-artifact@v4

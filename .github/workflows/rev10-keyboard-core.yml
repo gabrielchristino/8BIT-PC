@@ -7,7 +7,7 @@ permissions:
 jobs:
   scan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     defaults:
       run:
         shell: bash
@@ -145,6 +145,20 @@ jobs:
           PYTHONPATH=. python3 simulation/keyboard/gen_native_event_filter.py | tee reports/native-event-filter-plan.txt
           iverilog -g2012 -s tb_native_event_filter -o reports/native-event-filter.vvp simulation/*.v simulation/keyboard/keyboard_control_candidate.v simulation/keyboard/cpu_core_ksel_candidate.v simulation/keyboard/cpu_bus_ksel_candidate.v simulation/keyboard/tb_native_event_filter.v
           vvp reports/native-event-filter.vvp | tee reports/native-event-filter.txt
+      - name: Single STORE tagged KSEL and VGA integration
+        run: |
+          python3 simulation/gen_single_store.py
+          PYTHONPATH=. python3 simulation/keyboard/gen_timed_debounce_vga.py --events --tagged-ksel | tee reports/single-store-tagged-plan.txt
+          iverilog -g2012 -s tb_timed_debounce_vga -Ptb_timed_debounce_vga.PHASED_INPUT=1 -Ptb_timed_debounce_vga.TAGGED_KSEL=1 -o reports/single-store-tagged.vvp simulation/*.v reports/single-store/cpu_core_ksel_candidate.v simulation/keyboard/{ksel_tag_clock,keyboard_control_candidate,cpu_bus_ksel_candidate,cpu_core_vga_reference,tb_timed_debounce_vga}.v
+          vvp reports/single-store-tagged.vvp +filtered | tee reports/single-store-tagged.txt
+          if vvp reports/single-store-tagged.vvp +late_columns > reports/single-store-tagged-negative.txt 2>&1; then
+            echo 'Expected late input to fail' >&2
+            exit 1
+          fi
+          grep -F 'history mismatch chunk=0 slot=0' reports/single-store-tagged-negative.txt
+          PYTHONPATH=. python3 simulation/keyboard/gen_native_event_filter.py | tee reports/single-store-native-plan.txt
+          iverilog -g2012 -s tb_native_event_filter -o reports/single-store-native.vvp simulation/*.v reports/single-store/cpu_core_ksel_candidate.v simulation/keyboard/{keyboard_control_candidate,cpu_bus_ksel_candidate,tb_native_event_filter}.v
+          vvp reports/single-store-native.vvp | tee reports/single-store-native.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

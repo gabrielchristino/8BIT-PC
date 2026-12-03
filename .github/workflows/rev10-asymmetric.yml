@@ -43,6 +43,30 @@ jobs:
             if [ "$profile" = negative ]; then test "$status" -eq 1; grep -q 'FATAL:.*driver overlap' reports/asym-$profile-$arch.txt; fi
             done
           done
+      - name: Direct STORE independent driver timing sweep
+        run: |
+          python3 simulation/gen_direct_store.py
+          python3 simulation/stress_rom.py
+          for profile in nominal slow-enable slow-disable sram-disable negative; do
+            case "$profile" in
+              nominal) on=10; off=11.5; son=15; soff=15;;
+              slow-enable) on=25; off=11.5; son=30; soff=15;;
+              slow-disable) on=10; off=53; son=15; soff=15;;
+              sram-disable) on=10; off=11.5; son=15; soff=54;;
+              negative) on=10; off=100; son=15; soff=100;;
+            esac
+            python3 simulation/delayed_models.py --flash 70 --ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15 --sram-on "$son" --sram-off "$soff"
+            sed "s/CQ=0, ON=0, OFF=0/CQ=12, ON=$on, OFF=$off/" simulation/act574_direct.v > reports/direct-store/delayed-direct.v
+            iverilog -g2012 -s tb_asymmetric -o reports/direct-store/asym.vvp reports/delayed/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control}.v reports/direct-store/{cpu_core,tb_asymmetric,delayed-direct}.v
+            log="reports/asym-direct-$profile.txt"
+            set +e
+            timeout 30s vvp reports/direct-store/asym.vvp 2>&1 | tee "$log"
+            status=${PIPESTATUS[0]}
+            set -e
+            echo "direct-store profile=$profile status=$status" | tee -a reports/asym-direct-summary.txt
+            if [ "$profile" = nominal ]; then test "$status" -eq 0; fi
+            if [ "$profile" = negative ]; then test "$status" -eq 1; grep -F 'driver overlap' "$log"; fi
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

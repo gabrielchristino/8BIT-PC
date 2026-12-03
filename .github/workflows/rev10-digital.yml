@@ -151,6 +151,39 @@ jobs:
             if [ "$profile" = nominal ]; then test "$status" -eq 0; else test "$status" -eq 1; grep -F 'driver overlap' "reports/direct-store-asym-$profile.txt"; fi
           done
           python3 simulation/rom_hex.py
+      - name: Direct STORE delayed integrated trace comparison
+        run: |
+          python3 simulation/gen_direct_store.py
+          sed -e 's/@(posedge frame_clk);#2;/@(posedge frame_clk);#18;/' -e 's/#40;run=1;/#200;run=1;/' simulation/tb_cpu_core.v > reports/direct-store/tb_cpu_core.v
+          for profile in medium high; do
+            case "$profile" in
+              medium) args="--ff 6 --mux 8 --reg 8 --counter 8 --decoder 8 --gate 5 --sram 10"; cq=8;;
+              high) args="--ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15"; cq=12;;
+            esac
+            python3 simulation/delayed_models.py --flash 70 $args
+            sed "s/CQ=0, ON=0, OFF=0/CQ=$cq, ON=10, OFF=11.5/" simulation/act574_direct.v > reports/direct-store/delayed-direct.v
+            for rom in original stress; do
+              if [ "$rom" = original ]; then python3 simulation/rom_hex.py; else python3 simulation/stress_rom.py; fi
+              iverilog -g2012 -s tb_core -o reports/direct-store/core-delayed.vvp reports/delayed/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control}.v reports/direct-store/{cpu_core,tb_cpu_core,delayed-direct}.v
+              log="reports/direct-store-trace-$profile-$rom.txt"
+              set +e
+              timeout 120s vvp reports/direct-store/core-delayed.vvp +endcheck +holdcheck +dhold=1 +ahold=1 2>&1 | tee "$log"
+              status=${PIPESTATUS[0]}
+              if [ "$status" -eq 0 ]; then
+                if [ "$rom" = original ]; then
+                  python3 simulation/check_cpu_trace.py 2>&1 | tee -a "$log"
+                  status=${PIPESTATUS[0]}
+                else
+                  python3 simulation/check_cpu_trace.py reports 2>&1 | tee -a "$log"
+                  status=${PIPESTATUS[0]}
+                fi
+              fi
+              set -e
+              echo "direct-store trace profile=$profile rom=$rom status=$status" | tee -a reports/direct-store-trace-summary.txt
+              if [ "$status" -ne 0 ]; then echo "::warning::Direct STORE delayed trace requires investigation"; fi
+            done
+          done
+          python3 simulation/rom_hex.py
       - name: Timing envelope screening
         run: python3 simulation/timing_envelope.py | tee reports/timing-envelope.txt
       - name: Event-driven DQ timing fixture

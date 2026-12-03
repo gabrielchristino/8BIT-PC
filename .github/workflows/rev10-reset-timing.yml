@@ -41,6 +41,29 @@ jobs:
               done
             done
           done
+      - name: Direct STORE reset drain timing
+        run: |
+          python3 simulation/rom_hex.py
+          python3 simulation/gen_direct_store.py
+          for profile in low medium high; do
+            case "$profile" in
+              low) args=""; cq=4;;
+              medium) args="--ff 6 --mux 8 --reg 8 --counter 8 --decoder 8 --gate 5 --sram 10"; cq=8;;
+              high) args="--ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15"; cq=12;;
+            esac
+            python3 simulation/delayed_models.py --flash 70 $args
+            sed "s/CQ=0, ON=0, OFF=0/CQ=$cq, ON=10, OFF=11.5/" simulation/act574_direct.v > reports/direct-store/delayed-direct.v
+            for half in 16 20 25; do
+              sed "s/always #16 clk/always #$half clk/" simulation/tb_reset_delayed.v > reports/direct-store/reset_tb.v
+              iverilog -g2012 -s tb_reset_delayed -o reports/direct-store/reset.vvp reports/delayed/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control}.v reports/direct-store/{cpu_core_reset,reset_tb,delayed-direct}.v
+              set +e
+              timeout 30s vvp reports/direct-store/reset.vvp 2>&1 | tee "reports/reset-direct-$profile-$half.txt"
+              status=${PIPESTATUS[0]}
+              set -e
+              echo "direct-store reset profile=$profile tick=$((half*2)) status=$status" | tee -a reports/reset-direct-summary.txt
+              if [ "$profile" = low ] && [ "$half" = 16 ]; then test "$status" -eq 0; fi
+            done
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

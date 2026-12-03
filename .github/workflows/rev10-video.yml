@@ -44,6 +44,18 @@ jobs:
       - name: Compact offset raster with existing 128KiB Flash
         run: |
           python3 simulation/video/test_vga_compact_offset.py 2>&1 | tee reports/video-compact-offset.txt
+      - name: Compact offset raster counter cascade RTL
+        run: |
+          python3 simulation/video/gen_compact_raster.py | tee reports/video-compact-rtl-budget.txt
+          for delay in 0 1; do
+            iverilog -g2012 -s tb_vga_offset_compact -Ptb_vga_offset_compact.DELAYED=$delay -o reports/compact-raster.vvp simulation/{act74,act_datapath}.v simulation/video/{vga_offset_compact,tb_vga_offset_compact}.v
+            vvp reports/compact-raster.vvp | tee "reports/video-compact-rtl-$delay.txt"
+          done
+          if vvp reports/compact-raster.vvp +early_sample > reports/video-compact-rtl-negative.txt 2>&1; then
+            echo 'Expected early sample to fail' >&2
+            exit 1
+          fi
+          grep -F 'sync/blank mismatch' reports/video-compact-rtl-negative.txt
       - name: Ten-package rewritable Flash raster
         run: |
           python3 simulation/video/test_vga_flash_candidate.py 2>&1 | tee reports/video-flash-candidate.txt
@@ -58,4 +70,7 @@ jobs:
         if: always()
         with:
           name: rev10-video
-          path: reports/*.txt
+          path: |
+            reports/*.txt
+            reports/compact-raster.bin
+            reports/compact-raster.hex

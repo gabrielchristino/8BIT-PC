@@ -186,6 +186,9 @@ jobs:
             exit 1
           fi
           grep -F 'flags reset release near PH1 guard' reports/video-flags-reset-ph3-negative.txt
+      - name: Split POR phase-ring release envelope
+        run: |
+          python3 simulation/video/test_vga_split_por_ring.py 2>&1 | tee reports/video-split-por-ring.txt
       - name: Ten-package rewritable Flash raster
         run: |
           python3 simulation/video/test_vga_flash_candidate.py 2>&1 | tee reports/video-flash-candidate.txt

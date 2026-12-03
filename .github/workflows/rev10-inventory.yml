@@ -131,6 +131,7 @@ jobs:
           PYTHONPATH=. python3 tools/rev10_registered_flags_replay.py reports/flags70-netlist.xml reports/compact-raster.bin | tee reports/flags70-replay.txt
           PYTHONPATH=. python3 tools/rev10_flags_clock_reset_audit.py reports/compact69-netlist.xml reports/flags70-netlist.xml | tee reports/flags70-clock-reset.txt
           PYTHONPATH=. python3 tools/rev10_clock_distribution_plan.py reports/flags70-netlist.xml | tee reports/flags70-distribution-plan.txt
+          PYTHONPATH=. python3 tools/rev10_master_clock_reuse.py reports/flags70-netlist.xml | tee reports/flags70-master-clock-reuse.txt
           kicad-cli sch export bom -o reports/flags70-bom.csv "$schematic"
           tar -czf reports/flags70-kicad.tar.gz -C "$candidate" .
       - uses: actions/upload-artifact@v4

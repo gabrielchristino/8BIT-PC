@@ -56,6 +56,7 @@ jobs:
           kicad-cli sch export netlist --format kicadxml -o reports/rev10-mainboard-netlist.xml "$schematic"
           PYTHONPATH=. python3 tools/verify_rev10_mainboard.py reports/netlist.xml reports/rev10-mainboard-netlist.xml \
             --video-footprint "$fresh/ISA1_Video.pretty/Assmann_A-HDF_15_A-KG_T.kicad_mod" | tee reports/rev10-mainboard-audit.txt
+          PYTHONPATH=. python3 tools/rev10_spare_inventory.py reports/rev10-mainboard-netlist.xml reports/rev10-spare-inventory.csv | tee reports/rev10-spare-inventory.txt
           kicad-cli sch export bom -o reports/rev10-mainboard-bom.csv "$schematic"
       - uses: actions/upload-artifact@v4
         if: always()

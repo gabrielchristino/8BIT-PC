@@ -12,7 +12,7 @@ REV10_SCHEMATIC_TOOLS = {
     "tools/build_rev10_keyboard_panel.py", "tools/verify_rev10_keyboard_panel.py",
     "tools/build_rev10_keyboard_interface.py", "tools/verify_rev10_keyboard_interface.py",
     "tools/isa1_kicad_project.py",
-    "tools/build_rev10_mainboard.py", "tools/verify_rev10_mainboard.py",
+    "tools/build_rev10_mainboard.py", "tools/verify_rev10_mainboard.py", "tools/rev10_spare_inventory.py",
     "tools/build_rev10_video_raster.py", "tools/verify_rev10_video_raster.py",
     "tools/build_rev10_video_output.py", "tools/verify_rev10_video_output.py",
 }

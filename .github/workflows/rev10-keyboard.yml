@@ -89,6 +89,9 @@ jobs:
       - name: Keyboard front-end timing budget
         shell: bash
         run: python3 simulation/keyboard/test_frontend_timing.py 2>&1 | tee reports/frontend-timing.txt
+      - name: Direct row drive candidate screening
+        shell: bash
+        run: python3 simulation/keyboard/test_direct_rows_candidate.py 2>&1 | tee reports/direct-rows-candidate.txt
       - name: KSEL opcode Flash encoding and timing budget
         shell: bash
         run: PYTHONPATH=. python3 simulation/keyboard/test_ksel_rom.py 2>&1 | tee reports/ksel-rom.txt

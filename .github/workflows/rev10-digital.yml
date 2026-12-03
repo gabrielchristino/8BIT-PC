@@ -40,6 +40,8 @@ jobs:
           vvp reports/bus.vvp | tee reports/bus.txt
       - name: ALU and bus simplicity comparison
         run: python3 simulation/test_bus_simplicity.py 2>&1 | tee reports/bus-simplicity.txt
+      - name: Flash OE sharing negative timing screen
+        run: python3 simulation/test_flash_oe_simplicity.py 2>&1 | tee reports/flash-oe-simplicity.txt
       - name: Instruction control regression
         run: |
           iverilog -g2012 -s tb_control -o reports/control.vvp simulation/act74.v simulation/act_datapath.v simulation/logic_buffers.v simulation/cpu_control.v simulation/tb_cpu_control.v

@@ -2,7 +2,8 @@
 // Functional direct-STORE CPU + independent compact raster.
 // Event delays are illustrative, not electrical timing qualification.
 module tb_vga_sync_boot;
- parameter integer DELAYED=0;
+ parameter integer DELAYED=0, INPUT_LATENCY=0;
+ localparam integer GUARD=(INPUT_LATENCY==2?2:0);
  localparam integer FRAME=199*525, VS_BEGIN=490*199, VS_END=492*199;
  reg clk=0,por_n=1,run=1;
  always #16 clk=~clk;
@@ -34,19 +35,19 @@ module tb_vga_sync_boot;
    if(run && mh[7]===1'b1 && ksel!==8'b0)
      $fatal(1,"sync mode altered KSEL");
    if(run && pc===16'h0100) begin
-     if(position!=VS_BEGIN+402) $fatal(1,"sync marker raster phase mismatch got=%0d expected=%0d",position,VS_BEGIN+402);
+     if(position!=VS_BEGIN+402+INPUT_LATENCY) $fatal(1,"sync marker raster phase mismatch got=%0d expected=%0d",position,VS_BEGIN+402+INPUT_LATENCY);
      if(mh!==8'h01 || fresh!=markers+1) $fatal(1,"marker ABI or edge count mismatch");
      markers=markers+1;
    end
-   if(run && pc===16'h0103 && ksel!==8'h04) $fatal(1,"tagged KSEL failed after sync");
+   if(run && pc===(16'h0103+GUARD) && ksel!==8'h04) $fatal(1,"tagged KSEL failed after sync");
    checks=checks+1;
  end
  // The actual ACC register captures IN on entry to PH4.
  always @(posedge ph[4]) begin
    #1;
    if(run && pc===16'h8006 && acc[7]===1'b0) begin
-     if(position==VS_BEGIN) seen_early=1;
-     else if(position==VS_BEGIN+1) seen_late=1;
+     if(position==VS_BEGIN+INPUT_LATENCY) seen_early=1;
+     else if(position==VS_BEGIN+INPUT_LATENCY+1) seen_late=1;
      else $fatal(1,"fresh VSYNC sample not at falling edge %0d",position);
      fresh=fresh+1;
    end
@@ -60,12 +61,12 @@ module tb_vga_sync_boot;
      // Release just after FRAME, so PC=0 executes at the next PH3/PH4.
      wait(position==start-1);
      @(posedge frame);#1;run=1;
-     wait(pc===16'h0104);#1;
+     wait(pc===(16'h0104+GUARD));#1;
      if(markers!=prior+1 || acc!==key_byte || out_data!==key_byte || ksel!==8'b0)
        $fatal(1,"keyboard mode restore mismatch acc=%h out=%h ksel=%h",acc,out_data,ksel);
      for(k=0;k<32768;k=k+1)
        if(cpu.u40.mem[k]!==8'ha5) $fatal(1,"SRAM guard mismatch %0d",k);
-     $display("PASS sync boot start=%0d, keys=%h, marker=%0d, delayed=%0d",start,key_byte,VS_BEGIN+402,DELAYED);
+     $display("PASS sync boot start=%0d, keys=%h, marker=%0d, delayed=%0d",start,key_byte,VS_BEGIN+402+INPUT_LATENCY,DELAYED);
      run=0;
    end
  endtask

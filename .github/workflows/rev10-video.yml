@@ -87,6 +87,20 @@ jobs:
             exit 1
           fi
           grep -F 'sync marker raster phase mismatch' reports/video-sync-boot-negative.txt
+      - name: Shared input receiver placement and asymmetric edge screen
+        run: |
+          python3 simulation/video/test_vga_sync_receiver_timing.py 2>&1 | tee reports/video-sync-receiver-timing.txt
+          PYTHONPATH=. python3 simulation/video/gen_vga_sync_boot.py --pre-receiver
+          for delay in 0 1; do
+            iverilog -g2012 -s tb_vga_sync_boot -Ptb_vga_sync_boot.DELAYED=$delay -Ptb_vga_sync_boot.INPUT_LATENCY=2 -o reports/sync-pre-$delay.vvp simulation/*.v reports/cpu_core_sync_candidate.v simulation/keyboard/{ksel_tag_clock,keyboard_control_candidate,cpu_bus_ksel_candidate}.v simulation/video/{vga_offset_compact,tb_vga_sync_boot}.v
+            vvp reports/sync-pre-$delay.vvp | tee "reports/video-sync-pre-$delay.txt"
+          done
+          PYTHONPATH=. python3 simulation/video/gen_vga_sync_boot.py --pre-receiver --no-padding
+          if vvp reports/sync-pre-0.vvp > reports/video-sync-pre-negative.txt 2>&1; then
+            echo 'Expected unbalanced branch to lose raster phase with pre-receiver mux' >&2
+            exit 1
+          fi
+          grep -F 'sync marker raster phase mismatch' reports/video-sync-pre-negative.txt
       - name: Ten-package rewritable Flash raster
         run: |
           python3 simulation/video/test_vga_flash_candidate.py 2>&1 | tee reports/video-flash-candidate.txt

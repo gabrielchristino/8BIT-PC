@@ -58,6 +58,16 @@ jobs:
             --video-footprint "$fresh/ISA1_Video.pretty/Assmann_A-HDF_15_A-KG_T.kicad_mod" | tee reports/rev10-mainboard-audit.txt
           PYTHONPATH=. python3 tools/rev10_spare_inventory.py reports/rev10-mainboard-netlist.xml reports/rev10-spare-inventory.csv | tee reports/rev10-spare-inventory.txt
           kicad-cli sch export bom -o reports/rev10-mainboard-bom.csv "$schematic"
+      - name: Separate AND consolidation candidate
+        shell: bash
+        run: |
+          candidate=$(mktemp -d)
+          PYTHONPATH=. python3 tools/rev10_and_consolidation.py --generate "$candidate"
+          schematic="$candidate/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/and-consolidation-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/and-consolidation-netlist.xml "$schematic"
+          PYTHONPATH=. python3 tools/rev10_and_consolidation.py --compare reports/rev10-mainboard-netlist.xml reports/and-consolidation-netlist.xml | tee reports/and-consolidation.txt
+          kicad-cli sch export bom -o reports/and-consolidation-bom.csv "$schematic"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

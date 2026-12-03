@@ -101,6 +101,9 @@ jobs:
             exit 1
           fi
           grep -F 'sync marker raster phase mismatch' reports/video-sync-pre-negative.txt
+      - name: Compact raster same-edge carry and branch load screen
+        run: |
+          python3 simulation/video/test_vga_compact_clock_hold.py 2>&1 | tee reports/video-compact-clock-hold.txt
       - name: Ten-package rewritable Flash raster
         run: |
           python3 simulation/video/test_vga_flash_candidate.py 2>&1 | tee reports/video-flash-candidate.txt

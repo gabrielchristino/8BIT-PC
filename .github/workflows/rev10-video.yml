@@ -71,6 +71,9 @@ jobs:
             iverilog -g2012 -s tb_vga_cpu_out -Ptb_vga_cpu_out.DELAYED=$delay -o reports/cpu-raster.vvp simulation/*.v reports/direct-store/cpu_core_ksel_candidate.v simulation/keyboard/{ksel_tag_clock,keyboard_control_candidate,cpu_bus_ksel_candidate}.v simulation/video/{vga_offset_compact,tb_vga_cpu_out}.v
             vvp reports/cpu-raster.vvp | tee "reports/video-cpu-out-$delay.txt"
           done
+      - name: Shared input synchronization architecture screen
+        run: |
+          python3 simulation/video/test_vga_sync_input.py 2>&1 | tee reports/video-sync-input.txt
       - name: Ten-package rewritable Flash raster
         run: |
           python3 simulation/video/test_vga_flash_candidate.py 2>&1 | tee reports/video-flash-candidate.txt

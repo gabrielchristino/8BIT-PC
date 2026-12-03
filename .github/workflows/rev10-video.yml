@@ -56,6 +56,13 @@ jobs:
             exit 1
           fi
           grep -F 'sync/blank mismatch' reports/video-compact-rtl-negative.txt
+      - name: Offset raster phase relocation and address alias audit
+        run: |
+          python3 simulation/video/test_vga_offset_phase.py 2>&1 | tee reports/video-offset-phase-budget.txt
+          for delay in 0 1; do
+            iverilog -g2012 -s tb_vga_offset_phase -Ptb_vga_offset_phase.DELAYED=$delay -o reports/offset-phase.vvp simulation/{act74,act_datapath,phase_ring}.v simulation/video/{vga_offset_compact,tb_vga_offset_phase}.v
+            vvp reports/offset-phase.vvp | tee "reports/video-offset-phase-$delay.txt"
+          done
       - name: Ten-package rewritable Flash raster
         run: |
           python3 simulation/video/test_vga_flash_candidate.py 2>&1 | tee reports/video-flash-candidate.txt

@@ -120,6 +120,37 @@ jobs:
           python3 simulation/rom_hex.py
           iverilog -g2012 -s tb_reset -o reports/single-store/reset.vvp simulation/{act74,act_datapath,logic_buffers,flash_read,sram_async,phase_ring,cpu_control,cpu_bus,sram_control,tb_cpu_reset}.v reports/single-store/cpu_core_reset.v
           vvp reports/single-store/reset.vvp | tee reports/single-store-reset.txt
+      - name: Direct tri-state STORE isolated candidate
+        run: |
+          python3 simulation/test_direct_store.py 2>&1 | tee reports/direct-store-budget.txt
+          python3 simulation/gen_direct_store.py
+          for rom in original stress; do
+            if [ "$rom" = original ]; then python3 simulation/rom_hex.py; else python3 simulation/stress_rom.py; fi
+            iverilog -g2012 -s tb_core -o reports/direct-store/core.vvp simulation/{act74,act_datapath,logic_buffers,flash_read,sram_async,phase_ring,cpu_control,cpu_bus,sram_control,tb_cpu_core,act574_direct}.v reports/direct-store/cpu_core.v
+            vvp reports/direct-store/core.vvp | tee "reports/direct-store-$rom.txt"
+            if [ "$rom" = original ]; then
+              python3 simulation/check_cpu_trace.py | tee -a "reports/direct-store-$rom.txt"
+            else
+              python3 simulation/check_cpu_trace.py reports | tee -a "reports/direct-store-$rom.txt"
+            fi
+          done
+          python3 simulation/rom_hex.py
+          iverilog -g2012 -s tb_reset -o reports/direct-store/reset.vvp simulation/{act74,act_datapath,logic_buffers,flash_read,sram_async,phase_ring,cpu_control,cpu_bus,sram_control,tb_cpu_reset,act574_direct}.v reports/direct-store/cpu_core_reset.v
+          vvp reports/direct-store/reset.vvp | tee reports/direct-store-reset.txt
+          python3 simulation/stress_rom.py
+          for profile in nominal negative; do
+            python3 simulation/delayed_models.py --flash 70 --ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15 --buffer-on 10 --buffer-off 10 --sram-on 15 --sram-off 15
+            off=11.5
+            if [ "$profile" = negative ]; then off=100; fi
+            sed "s/CQ=0, ON=0, OFF=0/CQ=12, ON=10, OFF=$off/" simulation/act574_direct.v > reports/direct-store/delayed-direct.v
+            iverilog -g2012 -s tb_asymmetric -o reports/direct-store/asym.vvp reports/delayed/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control}.v reports/direct-store/{cpu_core,tb_asymmetric,delayed-direct}.v
+            set +e
+            vvp reports/direct-store/asym.vvp 2>&1 | tee "reports/direct-store-asym-$profile.txt"
+            status=${PIPESTATUS[0]}
+            set -e
+            if [ "$profile" = nominal ]; then test "$status" -eq 0; else test "$status" -eq 1; grep -F 'driver overlap' "reports/direct-store-asym-$profile.txt"; fi
+          done
+          python3 simulation/rom_hex.py
       - name: Timing envelope screening
         run: python3 simulation/timing_envelope.py | tee reports/timing-envelope.txt
       - name: Event-driven DQ timing fixture

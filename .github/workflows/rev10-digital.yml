@@ -7,7 +7,7 @@ permissions:
 jobs:
   sram:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     defaults:
       run:
         shell: bash
@@ -64,6 +64,57 @@ jobs:
           python3 simulation/stress_rom.py
           vvp reports/core.vvp | tee reports/stress-core.txt
           python3 simulation/check_cpu_trace.py reports | tee reports/stress-check.txt
+      - name: Single STORE register isolated candidate
+        run: |
+          python3 simulation/test_single_store.py 2>&1 | tee reports/single-store-budget.txt
+          python3 simulation/gen_single_store.py
+          for profile in ideal medium high; do
+            for rom in original stress; do
+              if [ "$rom" = original ]; then
+                python3 simulation/rom_hex.py
+                root=.
+              else
+                python3 simulation/stress_rom.py
+                root=reports
+              fi
+              if [ "$profile" = ideal ]; then
+                models=(simulation/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v)
+                tb=simulation/tb_cpu_core.v
+                args=()
+              else
+                if [ "$profile" = medium ]; then
+                  delayargs="--ff 6 --mux 8 --reg 8 --counter 8 --decoder 8 --gate 5 --sram 10"
+                else
+                  delayargs="--ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15"
+                fi
+                python3 simulation/delayed_models.py --flash 70 $delayargs
+                models=(reports/delayed/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v)
+                sed -e 's/@(posedge frame_clk);#2;/@(posedge frame_clk);#18;/' -e 's/#40;run=1;/#200;run=1;/' simulation/tb_cpu_core.v > reports/single-store/tb_cpu_core.v
+                tb=reports/single-store/tb_cpu_core.v
+                args=(+endcheck +holdcheck +dhold=1 +ahold=1)
+              fi
+              for arch in baseline single; do
+                core=simulation/cpu_core.v
+                if [ "$arch" = single ]; then core=reports/single-store/cpu_core.v; fi
+                iverilog -g2012 -s tb_core -o reports/single-store/core.vvp "${models[@]}" simulation/{phase_ring,cpu_control,cpu_bus,sram_control}.v "$core" "$tb"
+                log="reports/single-store-$profile-$rom-$arch.txt"
+                set +e
+                timeout 90s vvp reports/single-store/core.vvp "${args[@]}" 2>&1 | tee "$log"
+                status=${PIPESTATUS[0]}
+                if [ "$status" -eq 0 ]; then
+                  python3 simulation/check_cpu_trace.py "$root" 2>&1 | tee -a "$log"
+                  status=${PIPESTATUS[0]}
+                fi
+                set -e
+                echo "single-store profile=$profile ROM=$rom arch=$arch status=$status" | tee -a reports/single-store-summary.txt
+                if [ "$profile" = ideal ]; then test "$status" -eq 0; fi
+                if [ "$status" -ne 0 ]; then echo "::warning::Exploratory single-store comparison requires investigation"; fi
+              done
+            done
+          done
+          python3 simulation/rom_hex.py
+          iverilog -g2012 -s tb_reset -o reports/single-store/reset.vvp simulation/{act74,act_datapath,logic_buffers,flash_read,sram_async,phase_ring,cpu_control,cpu_bus,sram_control,tb_cpu_reset}.v reports/single-store/cpu_core_reset.v
+          vvp reports/single-store/reset.vvp | tee reports/single-store-reset.txt
       - name: Timing envelope screening
         run: python3 simulation/timing_envelope.py | tee reports/timing-envelope.txt
       - name: Event-driven DQ timing fixture

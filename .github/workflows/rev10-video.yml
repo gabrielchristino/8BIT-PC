@@ -228,6 +228,8 @@ jobs:
           for fault in no_latch no_guard; do
             vvp reports/atx-retention-0.vvp "+$fault" | tee "reports/video-atx-retention-negative-$fault.txt"
           done
+      - name: ATX phase qualification and admission aperture screen
+        run: python3 simulation/video/test_atx_phase_qualification.py 2>&1 | tee reports/video-atx-phase-qualification.txt
       - name: LMK IBIS metadata probe self-test (offline)
         run: python3 simulation/video/lmk_ibis_probe.py | tee reports/video-lmk-ibis-selftest.txt
       - name: LMK on-state IV screen self-test (offline)

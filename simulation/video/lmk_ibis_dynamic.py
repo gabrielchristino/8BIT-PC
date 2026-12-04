@@ -85,6 +85,90 @@ def replay(coeff,cap,fixture,drive,sign):
             "threshold_error_ns":round(ct,6),
             "within_screen":err<=.05 and convergence<=.01 and ct<=.05}
 
+
+def extend(coeff,width,sign,policy):
+    if abs(coeff[0][0])>1e-15 or coeff[-1][1]>=width:
+        raise ValueError("fixture time origin or half-period incompatible")
+    if policy=="last":
+        ku,kd=coeff[-1][2:4]
+    elif policy=="ideal":
+        ku,kd=(1,0) if sign==1 else (0,1)
+    else:
+        raise ValueError("unknown terminal policy")
+    return coeff+[(coeff[-1][1],width,ku,kd,1)]
+
+def verify_tail(coeff,cap,fixture,drive,sign,policy):
+    res,ref,p=fixture
+    end=coeff[-1][1]
+    v=linear(p)(end)[0]
+    full=extend(coeff,end+2e-9,sign,policy)
+    q=run(full[-1:],cap,res,ref,v,drive,2e-12)
+    drift=max(abs(x-v) for _,x in q)
+    return drift
+
+def pulse_metrics(p):
+    if p[0][1]>=.8 or p[-1][1]>=.8:
+        raise ValueError("cycle boundary not low")
+    lo,hi=crossings(p,.8),crossings(p,2.)
+    if [d for _,d in lo]!=[1,-1] or [d for _,d in hi]!=[1,-1]:
+        raise ValueError("missing or multiple pulse crossings")
+    if not lo[0][0]<hi[0][0]<hi[1][0]<lo[1][0]:
+        raise ValueError("threshold order")
+    period=p[-1][0]-p[0][0]
+    high=(hi[1][0]-hi[0][0])*1e9
+    low=(period+lo[0][0]-lo[1][0])*1e9
+    return {"high_ns":high,"low_ns":low,"margin_ns":min(high,low)-7,
+            "rise_to_2v_ns":hi[0][0]*1e9,
+            "fall_to_0p8_ns":lo[1][0]*1e9}
+
+def periodic(rise,fall,cap,drive,width,step,policy):
+    a=extend(rise,width,1,policy)
+    b=extend(fall,32e-9-width,-1,policy)
+    v=0.
+    prior=None
+    for _ in range(3):
+        start=v
+        p=run(a,cap,1e12,0,v,drive,step)
+        q=run(b,cap,1e12,0,p[-1][1],drive,step)
+        v=q[-1][1]
+        trace=p+[(t+width,x) for t,x in q[1:]]
+        prior=abs(v-start)
+    if prior>.01:
+        raise ValueError("periodic state not settled within 10mV")
+    return trace,prior
+
+def periodic_screen(edges,cap,drive):
+    rise,fall=edges["rising waveform"],edges["falling waveform"]
+    results=[]
+    for policy in ("last","ideal"):
+        try:
+            drift=max(verify_tail(c,cap,fx,drive,sign,policy)
+                      for (c,fixtures),sign in ((rise,1),(fall,-1)) for fx in fixtures)
+            if drift>.05:
+                raise ValueError("terminal fixture drift exceeds 50mV")
+        except (ValueError,OverflowError) as exc:
+            results.append({"policy":policy,"status":"BLOCKED","reason":str(exc)})
+            continue
+        for load_pf in (18,26,34,50,60):
+            for high_ns in (14.4,16.,17.6):
+                item={"policy":policy,"load_pf":load_pf,"input_high_ns":high_ns,
+                      "terminal_drift_mv":round(drift*1e3,4)}
+                try:
+                    args=(rise[0],fall[0],cap+load_pf*1e-12,drive,high_ns*1e-9)
+                    p,closure1=periodic(*args,10e-12,policy)
+                    q,closure2=periodic(*args,5e-12,policy)
+                    a,b=pulse_metrics(p),pulse_metrics(q)
+                    error=max(abs(a[k]-b[k]) for k in a)
+                    if error>.05:
+                        raise ValueError("periodic time-step convergence exceeds 50ps")
+                    item.update({k:round(v,6) for k,v in b.items()})
+                    item.update(step_error_ns=round(error,6),closure_mv=round(max(closure1,closure2)*1e3,4),
+                                status="CONDITIONAL_MARGIN" if b["margin_ns"]>=0 else "NEGATIVE_MARGIN")
+                except (ValueError,OverflowError) as exc:
+                    item.update(status="BLOCKED",reason=str(exc))
+                results.append(item)
+    return results
+
 def model(raw):
     sec=sections(raw)
     vdd=triple(sec,"voltage range")
@@ -113,7 +197,9 @@ def model(raw):
     if caps is None or min(caps)<=0 or any(len(w)!=2 for w in waves.values()):
         raise ValueError("missing C_comp or paired fixtures")
     results=[]
+    periodic_results=[]
     for i,corner in enumerate(("typ","min","max")):
+        edges={}
         for kind,ws in waves.items():
             entry={"corner":corner,"edge":kind,"die_cap_pf":caps[i]*1e12}
             try:
@@ -134,6 +220,7 @@ def model(raw):
                 entry["replay"]=[replay(coeff,caps[i],fx,drive,sign) for fx in fixtures]
                 if not all(r["within_screen"] for r in entry["replay"]):
                     raise ValueError("fixture replay outside exploratory tolerance")
+                edges[kind]=(coeff,fixtures)
                 entry["loads"]=[]
                 for load_pf in (18,26,34,50,60):
                     # Lumped external C only; package/line excluded. No
@@ -158,7 +245,12 @@ def model(raw):
             except (ValueError,KeyError,TypeError,OverflowError) as exc:
                 entry.update(status="BLOCKED",reason=str(exc))
             results.append(entry)
-    return {"status":"TWO_FIXTURE_RECONSTRUCTION_SCREEN","results":results,"electrical_qualification":"BLOCKED"}
+        if len(edges)==2:
+            periodic_results.append({"corner":corner,"results":periodic_screen(edges,caps[i],drive)})
+        else:
+            periodic_results.append({"corner":corner,"status":"BLOCKED","reason":"paired replay not available"})
+    return {"status":"TWO_FIXTURE_RECONSTRUCTION_SCREEN","results":results,
+            "periodic_conditional":periodic_results,"electrical_qualification":"BLOCKED"}
 
 def self_test():
     # Analytic 50-ohm pullup/pulldown and 1k fixtures.
@@ -187,6 +279,27 @@ def self_test():
         else:
             raise AssertionError("negative missed")
     print("PASS analytic coefficient, replay, RC step and four negatives")
+    r=[(0,2e-9,1,0,1)]
+    f=[(0,2e-9,0,1,1)]
+    for policy in ("last","ideal"):
+        p,closure=periodic(r,f,60e-12,drive,16e-9,10e-12,policy)
+        result=pulse_metrics(p)
+        assert closure<.01 and result["margin_ns"]>0
+        # Periodic RC starts at the nonzero settled low voltage.
+        a=math.exp(-16/3)
+        v0=3.3*a/(1+a)
+        expected=3*math.log((3.3-v0)/(3.3-2))
+        assert abs(result["rise_to_2v_ns"]-expected)<.001
+    for fn in (lambda:extend(r,1e-9,1,"last"),
+               lambda:pulse_metrics([(0,0),(16e-9,1),(32e-9,0)]),
+               lambda:pulse_metrics([(0,0),(8e-9,3),(12e-9,0),(20e-9,3),(32e-9,0)])):
+        try:
+            fn()
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("periodic negative missed")
+    print("PASS periodic analytic RC and three negatives")
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)

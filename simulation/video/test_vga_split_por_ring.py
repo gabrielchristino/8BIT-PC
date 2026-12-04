@@ -602,4 +602,32 @@ class DedicatedFanoutScreen(unittest.TestCase):
         self.assertLess(b[0]-.001*10,3.135)
         print("TPS389001 static screen",a,b,"brownout reaction OPEN")
 
+
+def hold_up_cap_uf(trip,floor,current_a,reaction_us,reserve_v):
+    # Constant-current, isolated rail; effective C, not nameplate C.
+    headroom=trip-floor-reserve_v
+    if headroom<=0:
+        return None
+    return current_a*reaction_us/headroom
+
+class PowerFailHoldUp(unittest.TestCase):
+    def test_capacitor_budget(self):
+        self.assertAlmostEqual(hold_up_cap_uf(4.6,4.5,.1,10,0),10)
+        self.assertIsNone(hold_up_cap_uf(4.5,4.5,.1,10,0))
+        self.assertIsNone(hold_up_cap_uf(3.142174,3.135,.1,10,.01))
+        rails=(("existing MCP100 -> SRAM",4.5,4.5),
+               ("precise 5V -> SRAM only",precise_monitor_limits(30100,10000,.001)[0],4.5),
+               ("5.1V concept -> CDC",divider_limits(111000,10000,.001)[0],4.75),
+               ("3.3V concept -> LMK",precise_monitor_limits(17650,10000,.001)[0],3.135))
+        for label,trip,floor in rails:
+            rows=[]
+            for current,latency,reserve in product((.1,.25,.5),(10.052,20.052,50.052),(0,.01,.025)):
+                c=hold_up_cap_uf(trip,floor,current,latency,reserve)
+                rows.append((current,latency,reserve,None if c is None else round(c,3)))
+                if c is not None:
+                    self.assertGreaterEqual(trip-current*latency/c-reserve+1e-12,floor)
+                    self.assertLess(trip-current*latency/(c*.9)-reserve,floor)
+            print("HOLD_UP effective uF hypothetical",label,rows)
+        print("BLOCKED: source isolation, guaranteed latency, maximum current, effective capacitance and rail sequencing unknown")
+
 if __name__=="__main__": unittest.main(verbosity=2)

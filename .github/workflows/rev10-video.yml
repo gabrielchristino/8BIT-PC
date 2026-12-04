@@ -189,6 +189,10 @@ jobs:
       - name: Split POR phase-ring release envelope
         run: |
           python3 simulation/video/test_vga_split_por_ring.py 2>&1 | tee reports/video-split-por-ring.txt
+      - name: SRAM asynchronous inhibit candidate
+        run: |
+          iverilog -g2012 -s tb_sram_power_inhibit -o reports/sram-power-inhibit.vvp simulation/{act74,act_datapath,phase_ring,sram_control}.v simulation/video/tb_sram_power_inhibit.v
+          vvp reports/sram-power-inhibit.vvp | tee reports/video-sram-power-inhibit.txt
       - name: LMK IBIS metadata probe self-test (offline)
         run: python3 simulation/video/lmk_ibis_probe.py | tee reports/video-lmk-ibis-selftest.txt
       - name: LMK on-state IV screen self-test (offline)

@@ -231,6 +231,51 @@ jobs:
           test "$status" -eq 1
           grep -F 'STORE capture missed FRAME deadline' reports/buffered-store-negative.txt
           python3 simulation/rom_hex.py
+      - name: Continuous SRAM write window, reference versus buffered STORE
+        run: |
+          for fault in 0 1 2 3 4 5 6; do
+            iverilog -g2012 -s tb_sram_write_window -Ptb_sram_write_window.FAULT=$fault -o reports/we-window-fixture.vvp simulation/{sram_write_window_monitor,tb_sram_write_window}.v
+            log="reports/we-window-fixture-$fault.txt"
+            if [ "$fault" = 0 ]; then
+              vvp reports/we-window-fixture.vvp | tee "$log"
+            else
+              if vvp reports/we-window-fixture.vvp > "$log" 2>&1; then
+                echo "Expected WE window fault $fault to fail" >&2
+                exit 1
+              fi
+              case "$fault" in
+                1) reason='data setup at end';;
+                2) reason='address changed during write';;
+                3) reason='OE/CE changed during write';;
+                4) reason='data hold';;
+                5) reason='pulse width';;
+                6) reason='driver overlap';;
+              esac
+              grep -F "WE window $reason" "$log"
+            fi
+          done
+          python3 simulation/gen_store_write_window.py
+          python3 simulation/stress_rom_store_sources.py
+          for profile in medium high; do
+            if [ "$profile" = medium ]; then
+              args="--ff 6 --mux 8 --reg 8 --counter 8 --decoder 8 --gate 5 --sram 10"
+              cq=8
+              delay=10
+            else
+              args="--ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15"
+              cq=12
+              delay=15
+            fi
+            python3 simulation/delayed_models.py --flash 70 $args
+            sed "s/CQ=0, ON=0, OFF=0/CQ=$cq, ON=10, OFF=11.5/" simulation/act574_direct.v > reports/buffered-store/delayed-direct.v
+            for d in 0 $delay; do
+              iverilog -g2012 -s tb_core -Ptb_core.STORE_DELAY=$d -o reports/buffered-store/we-window.vvp reports/delayed/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control,sram_write_window_monitor}.v reports/buffered-store/{cpu_core,tb_write_window,delayed-direct}.v
+              log="reports/we-window-$profile-$d.txt"
+              timeout 120s vvp reports/buffered-store/we-window.vvp +endcheck +holdcheck +dhold=1 +ahold=1 +all_sources | tee "$log"
+              python3 simulation/check_cpu_trace.py reports | tee -a "$log"
+            done
+          done
+          python3 simulation/rom_hex.py
       - name: Timing envelope screening
         run: python3 simulation/timing_envelope.py | tee reports/timing-envelope.txt
       - name: Event-driven DQ timing fixture

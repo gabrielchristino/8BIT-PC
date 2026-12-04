@@ -132,4 +132,75 @@ class ZeroMinimumPOR(unittest.TestCase):
         self.assertNotEqual(trace((33,20,20,20,20,20)), [expected(k) for k in range(12)])
         print('PASS zero-min aperture boundary and launch-edge token-loss/duplication controls; POR NOT qualified')
 
+
+# Startup contract only: no clock-gating circuit is implemented or qualified.
+def start_trace(arrivals,first=64,edges=12):
+    q=SEED
+    out=[]
+    for k in range(edges):
+        q=step(q,tuple(a<first+k*TICK for a in arrivals))
+        out.append(q)
+    return out
+
+def clock_schedule(transitions,first=64):
+    if not transitions or transitions[0]!=(first,1):
+        raise ValueError("unexpected first clock edge")
+    for i,(t,level) in enumerate(transitions):
+        if level!=1-i%2:
+            raise ValueError("clock level sequence")
+        if i and t-transitions[i-1][0]<7:
+            raise ValueError("short clock pulse")
+        if i%2==0 and t!=first+i//2*TICK:
+            raise ValueError("unexpected clock edge")
+
+def margins(offset_min,offset_max,skew,buf_max,route_max):
+    return offset_min-skew-2,TICK-offset_max-13-buf_max-route_max-skew-1
+
+class OppositePhasePOR(unittest.TestCase):
+    def test_budget(self):
+        self.assertEqual(margins(14,18,3.5,0,5),(8.5,-8.5))
+        self.assertEqual(margins(14,18,3.5,10,5),(8.5,-18.5))
+        self.assertEqual(margins(14,18,3.5,10,3),(8.5,-16.5))
+        self.assertEqual(margins(16,16,3.5,0,5),(10.5,-6.5))
+        # U55A -> U55B, when only U55B moves to the falling edge.
+        self.assertEqual(14-3.5-13-5-3.5-1,-12)
+        # Required launch offset interval with original same-phase skew.
+        self.assertEqual((2+3,32-13-5-3-1),(5,10))
+        self.assertEqual((2+3,32-13-10-5-3-1),(5,0))
+        print("BLOCKER: opposite edge alone does not meet POR or U55 stage setup budget")
+
+    def test_corners(self):
+        for name,buf,route_max,counts in (
+            ("direct",0,5,(16384,8922,7462)),
+            ("split",10,5,(65536,14595,50941)),
+            ("split_short",10,3,(65536,22617,42919)),
+        ):
+            total=safe=late=0
+            delays=(0,buf) if buf else (0,)
+            for offset,q,ba,bb in product((14,18),(0,13),delays,delays):
+                for route in product((0,route_max),repeat=6):
+                    for skew in product((-3.5,3.5),repeat=6):
+                        a=tuple(offset+q+(ba if i<4 else bb)+route[i]-skew[i] for i in range(6))
+                        total+=1
+                        self.assertGreaterEqual(min(a),2)
+                        good=max(a)<=31
+                        safe+=good
+                        late+=not good
+                        self.assertLessEqual(max(a),63)
+                        self.assertEqual(start_trace(a),[expected(k+1) for k in range(12)])
+            self.assertEqual((total,safe,late),counts)
+            print("OPPOSITE POR",name,total,safe,late)
+
+    def test_start_contract(self):
+        for width in (14,16,18):
+            transitions=[(64+k*TICK+d,l) for k in range(12) for d,l in ((0,1),(width,0))]
+            clock_schedule(transitions)
+        for a,ones in (((65,20,20,20,20,20),2),((20,65,20,20,20,20),0)):
+            self.assertTrue(all(sum(q[:5])==ones for q in start_trace(a)))
+        for bad in ([(32,1),(48,0),(64,1)],[(64,1),(69,0),(96,1)],[(64,1),(80,0),(90,1)]):
+            with self.assertRaises(ValueError):
+                clock_schedule(bad)
+        self.assertEqual(64-(18+13+10+5+3.5)-1,13.5)
+        print("PASS ideal delayed-start contract and five negative controls; no clock gate implemented")
+
 if __name__=="__main__": unittest.main(verbosity=2)

@@ -193,6 +193,8 @@ jobs:
         run: python3 simulation/video/lmk_ibis_probe.py | tee reports/video-lmk-ibis-selftest.txt
       - name: LMK on-state IV screen self-test (offline)
         run: python3 simulation/video/lmk_ibis_iv.py | tee reports/video-lmk-iv-selftest.txt
+      - name: LMK V/T fixture self-test (offline)
+        run: python3 simulation/video/lmk_ibis_vt.py | tee reports/video-lmk-vt-selftest.txt
       - name: LMK IBIS metadata acquisition (explicit opt-in)
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[ibis-probe]')
         run: |
@@ -204,6 +206,9 @@ jobs:
             fi
             if ! python3 simulation/video/lmk_ibis_iv.py --archive "$tmp" | tee reports/video-lmk-iv-screen.txt; then
               echo '::warning::IBIS IV screen blocked; electrical qualification remains BLOCKED'
+            fi
+            if ! python3 simulation/video/lmk_ibis_vt.py --archive "$tmp" | tee reports/video-lmk-vt-screen.txt; then
+              echo '::warning::IBIS VT screen blocked; electrical qualification remains BLOCKED'
             fi
           else
             printf '%s\n' '{"status":"BLOCKED","reason":"manufacturer archive download failed","electrical_qualification":"BLOCKED"}' | tee reports/video-lmk-ibis-acquisition.txt

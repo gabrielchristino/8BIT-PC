@@ -488,4 +488,44 @@ class RailClockAndMemoryScreen(unittest.TestCase):
         print("BROWNOUT conditional slope screen",good)
         print("BLOCKER: no guaranteed assertion latency or in-flight write integrity")
 
+
+class ActClockFanoutScreen(unittest.TestCase):
+    def test_loads(self):
+        groups=(5,3,5,5,1)
+        self.assertEqual(sum(groups),19)
+        self.assertEqual(tuple(10+8*n for n in groups),(50,34,50,50,18))
+        self.assertEqual(5*2.5+5,17.5)
+        self.assertGreater(17.5,15)
+        self.assertLess(8+5,15)
+        self.assertEqual(5*8+10,50)
+        self.assertEqual(max(10+10*n for n in groups),60)
+        self.assertAlmostEqual((6*45+202+22.5)*1e-12*25*31.25e6,.386328125)
+    def test_pulses(self):
+        results=[]
+        for stages,minimum in product((1,2),(1.5,0)):
+            total=good=0
+            worst=float("inf")
+            for width,*ds in product((14.4,16,17.6),*((minimum,10),)*(2*stages),(-1,1)):
+                d,route=ds[:-1],ds[-1]
+                high=width+sum(d[1::2])-sum(d[::2])+route
+                margin=min(high,32-high)-7
+                total+=1
+                good+=margin>=0
+                worst=min(worst,margin)
+            results.append((total,good,round(worst,1)))
+        self.assertEqual(results,[(24,18,-2.1),(24,16,-3.6),(96,60,-10.6),(96,52,-13.6)])
+        print("ACT244 pulse corner screen",results)
+    def test_cross_branch(self):
+        def margins(qmin,spread):
+            return qmin-.5-spread-2,32-13-5-.5-spread-3.5-1
+        self.assertEqual(margins(3,.5),(0,8.5))
+        self.assertEqual(margins(3,8.5),(-8,.5))
+        self.assertEqual(margins(0,10),(-12.5,-1))
+        self.assertEqual(margins(3,0),(.5,9))
+        # Common predriver cancels for a given edge, but does not
+        # repair branch skew or duty-cycle distortion.
+        for common,a,b in product((0,10),repeat=3):
+            self.assertEqual((common+b)-(common+a),b-a)
+        print("BLOCKER: ACT244 cross-branch hold and pulse budgets not closed")
+
 if __name__=="__main__": unittest.main(verbosity=2)

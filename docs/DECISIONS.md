@@ -39,3 +39,6 @@ Usuário autorizou investigar 64 cores, não impôs troca definitiva. RGB332 per
 
 ## 2026-12-03 — referência mecânica: gabinete compacto integrado
 Usuário sugeriu gabinete no estilo Microdigital TK90X ou similares, compacto. Registrar como direção estética/ergonômica, não dimensão fechada ou réplica exata. Preservar teclado mecânico 64 teclas QWERTY escalonado (matriz 8x8 elétrica), PCB principal única SMD e painel de teclado separado eletricamente, no mesmo gabinete como opção de montagem. Investigar placa sob teclado, conectores VGA/alimentação e acesso para gravação/manutenção, folgas de switches/keycaps, altura de conectores e Flash, ventilação, fixações e alívio de tensão. Não sacrificar margens elétricas, acesso de soldagem ou layout por compactação. Dimensões, material, método de fabricação, integração mecânica e posição dos conectores a definir após BOM/layout e medição de componentes reais; sem alterar eletrônica nesta rodada.
+
+## 2026-12-04 — prioridade de conclusão
+Usuário confirmou que 70 CIs já satisfazem o objetivo de compactação. Priorizar remoção de bloqueios e construção; aceitar componentes adicionais quando necessários à confiabilidade e justificados comparativamente. Não introduzir alternativas arquiteturais sem necessidade. Manter revisão elétrica e plano de validação física antes de liberar protótipo.

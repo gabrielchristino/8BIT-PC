@@ -933,4 +933,79 @@ class SharedSupervisorWarningScreen(unittest.TestCase):
                   "release",release,"static_margin",source_min-.025-release)
         print("BLOCKED: no maximum SENSE assertion latency in SBVS105F; 4us typical input pulse width is not a delay bound; shared VDD/common cause and local faults remain open")
 
+
+def max16010a_static(top):
+    # 19-3693 Rev6 p2, A (0.5% nominal hysteresis) variant.
+    # Use specified thresholds independently; input leakage at 2V
+    # is a sensitivity assumption at the switching threshold.
+    fall, rise, overdrive = [], [], []
+    for a,b,leak in product((.999,1.001),(.999,1.001),(-100e-9,100e-9)):
+        rt=top*a
+        gain=1+rt/(10000*b)
+        fall.extend(v*gain+leak*rt for v in (1.21,1.26))
+        rise.append(1.265*gain+leak*rt)
+        overdrive.append(1.11*gain+leak*rt)
+    return min(fall),max(fall),max(rise),min(overdrive)
+
+
+def isolated_reserve(start, cutoff, current, delay_us, esr, reverse_a):
+    # Conservative constant power envelope for bounded reverse leakage.
+    # start is capacitor internal voltage, not the source pin.
+    if min(start,cutoff,current,delay_us)<=0 or min(esr,reverse_a)<0:
+        raise ValueError("invalid energy assumptions")
+    power=5.151*current/.8+start*reverse_a
+    floor=cutoff+power/cutoff*esr
+    if start<=floor:
+        return None
+    return 2*power*(delay_us+1.32)/(start**2-floor**2)
+
+
+class IsolatedInputReserveScreen(unittest.TestCase):
+    def test_source_side_detector_and_reservoir(self):
+        # 0.75V allocated diode + wiring loss (not guaranteed Vf).
+        # 20mA reverse leakage sensitivity, SS34 100C reference.
+        # 20/500us are hypotheses, not qualified detector delays.
+        count=0
+        for name,source_min,top in (("9V",8.55,54900),("12V",11.4,76800)):
+            lo,hi,release,od=max16010a_static(top)
+            self.assertLess(release,source_min-.025)
+            self.assertLess(od,lo)
+            for kind,start in (("abrupt",source_min-.75),("slow",od-.75)):
+                values=[]
+                for current,delay,esr,leak in product((.1,.25,.5),(20.,500.),(.02,.05,.1),(.0005,.02)):
+                    c=isolated_reserve(start,6.5,current,delay,esr,leak)
+                    count+=1
+                    if c is not None:
+                        p=5.151*current/.8+start*leak
+                        floor=6.5+p/6.5*esr
+                        self.assertAlmostEqual(c*(start**2-floor**2)/(2*p),delay+1.32)
+                        self.assertLess(.9*c*(start**2-floor**2)/(2*p),delay+1.32)
+                        values.append(c)
+                expected=0 if name=="9V" and kind=="slow" else 36
+                self.assertEqual(len(values),expected)
+                example=isolated_reserve(start,6.5,.25,500,.05,.02)
+                print("ISOLATED_RESERVE",name,kind,"start",start,"finite",len(values),
+                      "example_uF",example)
+        self.assertEqual(count,144)
+        self.assertIsNone(isolated_reserve(6.5,6.5,.25,500,.05,.02))
+        self.assertGreater(isolated_reserve(8.,6.5,.25,500,.05,.02),
+                           isolated_reserve(8.,6.5,.25,500,.05,0))
+        # Local short, missing clock and a failed isolation diode are
+        # outside this source-loss energy model; retain emergency POR.
+        print("BLOCKED: MAX16010 2us max is at VCC=14V, +/-100mV step, no load; no timing claim on falling reservoir or slow ramp")
+
+    def test_passive_inrush_tradeoff(self):
+        # Illustrative 1A peak source constraint, not a chosen adapter.
+        # Ignoring diode drop at startup gives conservative R minimum.
+        p=5.151*.5/.8
+        for name,vmin,vmax in (("9V",8.55,9.45),("12V",11.4,12.6)):
+            r=vmax/1.
+            # Maximum deliverable steady power with fixed series R,
+            # even with an ideal diode, is Vmin^2/(4R).
+            available=vmin**2/(4*r)
+            self.assertLess(available,p)
+            self.assertGreater(vmax/.2,1.)
+            print("INRUSH_SCREEN",name,"R_min",r,"max_power_W",available,"required_W",p)
+        print("BLOCKED: use characterized source limiting or controlled precharge; diode surge rating is not a source current limit")
+
 if __name__=="__main__": unittest.main(verbosity=2)

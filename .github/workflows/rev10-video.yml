@@ -197,6 +197,10 @@ jobs:
         run: |
           iverilog -g2012 -s tb_sram_por_complement -o reports/sram-por-complement.vvp simulation/{act74,act_datapath,phase_ring,sram_control}.v simulation/video/tb_sram_por_complement.v
           vvp reports/sram-por-complement.vvp | tee reports/video-sram-por-complement.txt
+      - name: SRAM early-warning drain candidate
+        run: |
+          iverilog -g2012 -s tb_sram_early_warning -o reports/sram-early-warning.vvp simulation/{act74,act_datapath,phase_ring,sram_control}.v simulation/video/tb_sram_early_warning.v
+          vvp reports/sram-early-warning.vvp | tee reports/video-sram-early-warning.txt
       - name: LMK IBIS metadata probe self-test (offline)
         run: python3 simulation/video/lmk_ibis_probe.py | tee reports/video-lmk-ibis-selftest.txt
       - name: LMK on-state IV screen self-test (offline)

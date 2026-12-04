@@ -528,4 +528,78 @@ class ActClockFanoutScreen(unittest.TestCase):
             self.assertEqual((common+b)-(common+a),b-a)
         print("BLOCKER: ACT244 cross-branch hold and pulse budgets not closed")
 
+
+def precise_monitor_limits(top, bottom, tolerance):
+    falling, rising = [], []
+    for a,b,v,i in product((1-tolerance,1+tolerance),
+                           (1-tolerance,1+tolerance),
+                           (1.15*.99,1.15*1.01),(-1e-7,1e-7)):
+        rt=top*a
+        gain=1+rt/(bottom*b)
+        falling.append(v*gain+i*rt)
+        rising.append(v*1.00825*gain+i*rt)
+    return min(falling),max(falling),max(rising)
+
+def lmk_rc_margin(r,c,width):
+    # Hypothetical linear lumped RC, not the LMK IBIS or a bound.
+    from math import exp, log, inf
+    tau=r*c*1e-3
+    a,b=exp(-width/tau),exp(-(32-width)/tau)
+    high,low=2.8,.2
+    start=(low*(1-b)+b*high*(1-a))/(1-a*b)
+    end=high+(start-high)*a
+    if start>.8 or end<2:
+        return -inf
+    tr=tau*log((high-start)/(high-2))
+    tf=tau*log((end-low)/(.8-low))
+    return min(width-tr,32-width-tf)-7
+
+class DedicatedFanoutScreen(unittest.TestCase):
+    def test_interface_and_distribution(self):
+        self.assertAlmostEqual(2.8-2,.8)
+        self.assertAlmostEqual(.8-.2,.6)
+        self.assertGreater(5,3.6)  # external 5V clock cannot connect directly
+        six=(5,5,5,2,1,1)
+        eight=(5,1,2,2,3,2,2,2)
+        for groups in (six,eight):
+            self.assertEqual(sum(groups),19)
+            self.assertEqual(max(10+8*n for n in groups),50)
+            self.assertEqual(max(10+10*n for n in groups),60)
+        self.assertEqual(sum(10+8*n for n in six),212)
+        self.assertEqual(sum(10+8*n for n in eight),232)
+        # Conditional comparison, only if skew can be reproduced at loads.
+        self.assertAlmostEqual(3-.5-.055-2,.445)
+        self.assertLess(0-.5-.055-2,0)
+        print("LMK DC margin high/low 0.8/0.6V; actual load skew OPEN")
+
+    def test_rc_sensitivity(self):
+        rows=[]
+        for c in (18,26,34,50,60):
+            vals=[lmk_rc_margin(r,c,w) for r,w in product(
+                    (35,50,75,100),(14.4,16,17.6))]
+            rows.append((c,len(vals),sum(v>=0 for v in vals),round(min(vals),3)))
+        self.assertEqual(rows,[(18,12,12,4.761),(26,12,12,3.59),
+                               (34,12,12,2.433),(50,12,12,.210),
+                               (60,12,11,-1.099)])
+        self.assertLess(lmk_rc_margin(100,60,17.6),0)
+        print("LMK hypothetical RC pulse margin",rows)
+
+    def test_precise_supervisors(self):
+        a=precise_monitor_limits(30100,10000,.001)
+        b=precise_monitor_limits(17650,10000,.001)
+        self.assertAlmostEqual(a[0],4.555531086923078)
+        self.assertAlmostEqual(a[2],4.706110306620371)
+        self.assertAlmostEqual(b[0],3.14217437489011)
+        self.assertAlmostEqual(b[2],3.243947590717593)
+        self.assertGreater(a[0],4.5)
+        self.assertLess(a[2],4.75)
+        self.assertGreater(b[0],3.135)
+        self.assertLess(b[2],3.2505)
+        for top,floor,ceiling in ((30100,4.5,4.75),(17650,3.135,3.2505)):
+            lo,_,hi=precise_monitor_limits(top,10000,.01)
+            self.assertTrue(lo<floor or hi>ceiling)
+        # 10us is an illustration, not a specified maximum delay.
+        self.assertLess(b[0]-.001*10,3.135)
+        print("TPS389001 static screen",a,b,"brownout reaction OPEN")
+
 if __name__=="__main__": unittest.main(verbosity=2)

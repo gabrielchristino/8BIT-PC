@@ -1136,4 +1136,63 @@ class BuckPassiveScreen(unittest.TestCase):
               esr_zero_khz,"CFF_initial_pF",cff_pf,"startup_cap_A",cap_current)
         print("BLOCKED: need real AC gain/phase and startup load; no approval of MODE/CFF or capacitor bank")
 
+
+def direct_source_window(nominal, tolerance, deviation, resistance, current):
+    """Conditional bounds at PCB, not a qualification of a commercial PSU."""
+    if nominal<=0 or not 0<=tolerance<1 or min(deviation,resistance,current)<0:
+        raise ValueError("invalid source budget")
+    return (nominal*(1-tolerance)-deviation-current*resistance,
+            nominal*(1+tolerance)+deviation)
+
+def direct_hold_up_uf(start, floor, current, esr, delay_us):
+    """Isolated capacitor, constant current, source no longer contributes.
+    No credit for unverified source hold-up or reverse blocking."""
+    if min(start,floor,current)<=0 or min(esr,delay_us)<0:
+        raise ValueError("invalid reserve budget")
+    headroom=start-floor-current*esr
+    if headroom<=0:
+        return None
+    return current*(delay_us+1.32)/headroom
+
+class CommercialFiveVoltSourceScreen(unittest.TestCase):
+    def test_direct_source_contract(self):
+        _,_,release=divider_limits(111000,10000,.001)
+        # Design allocations, NOT an available supply's specifications.
+        # Total round-trip resistance includes connector, protection and wiring.
+        lo,hi=direct_source_window(5.17,.005,.025,.025,3.)
+        self.assertAlmostEqual(lo,5.04415)
+        self.assertAlmostEqual(hi,5.22085)
+        self.assertGreater(lo,release+.01)
+        self.assertLess(hi,5.25-.01)
+        # Ordinary 5V +/-5%, even before wiring and ripple, cannot
+        # guarantee release of the existing candidate supervisor.
+        self.assertLess(direct_source_window(5.,.05,0.,0.,3.)[0],release)
+        # Illustrative +/-2%, 40mV centred ripple at nominal5.15.
+        # LRS-35-5 NOTE7: <50% load ripple may exceed stated spec;
+        # this is an optimistic illustration, not a full source bound.
+        badlo,badhi=direct_source_window(5.15,.02,.04,.015,3.)
+        self.assertLess(badlo,release)
+        self.assertGreater(badhi,5.25)
+        self.assertLess(direct_source_window(5.17,.005,.025,.05,3.)[0],release)
+        self.assertGreater(direct_source_window(5.25,.005,.025,0.,3.)[1],5.25)
+        self.assertGreater(3.,2.54120214453125)
+        for current in (.5,1.35,2.54120214453125,3.):
+            print("DIRECT_SOURCE",current,direct_source_window(5.17,.005,.025,.025,current))
+        print("DIRECT_SOURCE reference allocation only; source model, PVT and OVP not qualified")
+
+    def test_direct_hold_up_sensitivity(self):
+        for start,esr,current,delay in product((5.04,4.95),(.01,.02,.05),
+                                              (1.35,2.54120214453125,3.),
+                                              (2.,20.,500.)):
+            c=direct_hold_up_uf(start,4.75,current,esr,delay)
+            self.assertIsNotNone(c)
+            self.assertAlmostEqual(start-current*esr-current*(delay+1.32)/c,4.75)
+            print("DIRECT_RESERVE",start,esr,current,delay,c)
+        self.assertAlmostEqual(direct_hold_up_uf(5.04,4.75,3.,.02,20.),278.08695652173907)
+        self.assertAlmostEqual(direct_hold_up_uf(4.95,4.75,3.,.02,500.),10742.571428571415)
+        self.assertIsNone(direct_hold_up_uf(4.78,4.75,3.,.02,2.))
+        self.assertGreater(direct_hold_up_uf(4.95,4.75,3.,.02,20.),
+                           direct_hold_up_uf(5.04,4.75,3.,.02,20.))
+        print("BLOCKED direct input: source loss detection, reverse isolation, fast emergency POR, inrush, short and actual loads; not guaranteed hold-up")
+
 if __name__=="__main__": unittest.main(verbosity=2)

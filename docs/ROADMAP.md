@@ -15,3 +15,8 @@ Automação futura opcional: primeiro preservar contexto e critérios de parada;
 
 ## Prioridade atual — decisão 2026-12-04
 70 CIs é referência, não teto; encerrar redução agressiva. Fechar alimentação/POR/SRAM, clock, integração elétrica e BOM, depois layout/DRC e revisão para protótipo. Software pode avançar em paralelo. Preservar todas as funcionalidades e critérios de segurança; não confundir CI com liberação de fabricação.
+
+## Alimentação — arquitetura única vigente (2026-12-04)
+1. Especificar e qualificar a fonte chaveada comercial de 5 V, cabo/conector e faixa no ponto de carga; usar fonte de bancada disponível para ensaios.
+2. Fechar proteção DC, supervisor, isolamento/reserva se necessária, partida/desligamento e segurança SRAM/Flash. Manter requisitos de clock e reguladores 3.3 V locais.
+3. Integrar no KiCad, ERC, netlist/BOM, revisão elétrica e plano de ensaios; seguir para PCB após demais gates. Não desenvolver buck principal: TPS543320 e suas simulações ficam como histórico, não requisito da arquitetura vigente. Não liberar fabricação por CI verde.

@@ -51,9 +51,17 @@ module tb_sram_early_warning;
         #1;
         for(offset=0;offset<160;offset=offset+1) begin
             boot;
-            // Avoid event-order ambiguity: warning falls halfway between ns ticks.
+            // RUN is asserted at FRAME, but PENDING is still empty on
+            // that edge. Wait for the NEXT FRAME to accept a real store.
+            @(posedge frame); #1;
+            check(run && write_req && pending && ram_we_n,
+                  "steady-state store was not armed");
+            // FRAME falls at PH1; WE asserts on the next master edge
+            // (PH2) and deasserts one master period later (PH3).
             @(negedge frame);
             #(offset+0.5);
+            check((ram_we_n===1'b0)==(offset>=32 && offset<64),
+                  "warning offset does not cover intended WE aperture");
             if(!ram_we_n) active_warnings=active_warnings+1;
             warning_start=$realtime;
             req=0;
@@ -71,7 +79,7 @@ module tb_sram_early_warning;
             power=0; #1;
             check(ce_n && ram_we_n,"emergency inhibit after drain");
         end
-        check(active_warnings>0 && full_pulses>0,"no active write covered");
+        check(active_warnings==32 && full_pulses>=160,"incomplete active-write or pulse coverage");
         $display("PASS early-warning offsets=160 active-write-warnings=%0d complete-WE-pulses=%0d worst-drain-ns=%0.3f",active_warnings,full_pulses,worst_drain);
         // Negative: warning cannot drain when the clock stops mid-write.
         boot;

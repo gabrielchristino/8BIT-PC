@@ -400,4 +400,92 @@ class SupervisorStartupContract(unittest.TestCase):
         self.assertLess(rhi*.414,4.75*113850/(113850+10100)-10100*2e-6)
         print("PASS static enable screen; power sequencing and brownout timing OPEN")
 
+
+def divider_limits(top, bottom, tolerance):
+    falling, rising = [], []
+    for a,b,threshold,leak in product((1-tolerance,1+tolerance),
+                                       (1-tolerance,1+tolerance),
+                                       (.396,.404),(-25e-9,25e-9)):
+        rt=top*a
+        gain=1+rt/(bottom*b)
+        falling.append(threshold*gain+leak*rt)
+        rising.append((threshold+.010)*gain+leak*rt)
+    return min(falling),max(falling),max(rising)
+
+class RailClockAndMemoryScreen(unittest.TestCase):
+    def test_thresholds(self):
+        lo,hi,release=divider_limits(66000,10000,.01)
+        self.assertAlmostEqual(lo,2.9562120445544555)
+        self.assertAlmostEqual(hi,3.1259331666666665)
+        self.assertAlmostEqual(release,3.2032665)
+        self.assertGreater(lo,2.7)
+        self.assertLess(release,3.2505)
+        self.assertLess(lo,3.135)  # does NOT qualify LMK at nominal 3.3V
+        self.assertLess(4.50,4.75) # MCP100-475 worst trip vs CDC
+        self.assertGreater(4.75/.396,.4/.396)
+        self.assertGreater(4.75*.414/.396,4.95)
+        lo5,hi5,release5=divider_limits(111000,10000,.001)
+        self.assertAlmostEqual(lo5,4.780045357417583)
+        self.assertAlmostEqual(hi5,4.900155552777777)
+        self.assertAlmostEqual(release5,5.021377775)
+        self.assertGreater(lo5,4.75)
+        self.assertLess(release5,5.1*.99)
+        self.assertLess(5.1*1.01,5.25)
+        self.assertLess(divider_limits(111000,10000,.01)[0],4.75)
+        print("STATIC RAIL screen",lo,hi,release,lo5,hi5,release5)
+
+    def test_clock_interface(self):
+        self.assertLess(.9*3.3,5/2+1)
+        for v in (2.7,3.135,3.3,3.465):
+            self.assertGreater(.9*v,v/2+1)
+            self.assertLess(.1*v,v/2-1)
+            self.assertGreater(v-.5,2)
+        self.assertLess(.5,.8)
+        self.assertLess(3.3,5) # forbidden split direction VDDI < VDDC
+        self.assertLess(20,32)
+        self.assertGreater(175,32)
+        counts=[]
+        for gate_max,mux_max in ((0,10),(10,8)):
+            n=good=0
+            worst=float("inf")
+            for width,gr,gf,mr,mf,cdc in product((14.4,16,17.6),
+                    tuple(sorted({0,gate_max})),tuple(sorted({0,gate_max})),
+                    (0,mux_max),(0,mux_max),(-1,1)):
+                high=width+gf-gr+mf-mr+cdc
+                m=min(high,32-high)
+                n+=1
+                good+=m>=7
+                worst=min(worst,m)
+            counts.append((n,good,round(worst,1)))
+        self.assertEqual(counts,[(24,16,3.4),(96,64,-4.6)])
+        print("PULSE screen",counts)
+
+    def test_memory_inhibit(self):
+        def mode(ce_n,oe_n,we_n):
+            return "off" if ce_n else "write" if not we_n else "read" if not oe_n else "idle"
+        for power,ready,oe,we in product((0,1),repeat=4):
+            ce=int(not(power and ready))
+            self.assertEqual(mode(ce,oe,we),mode(0,oe,we) if power and ready else "off")
+        self.assertEqual(mode(0,1,0),"write")
+        self.assertEqual(mode(1,1,0),"off")
+        # CE can terminate an already active write. No atomicity promise.
+        def write_valid(ce_end):
+            end=min(32,ce_end)
+            return end>=10 and end>=9 and end-4>=9
+        self.assertFalse(write_valid(8))
+        self.assertFalse(write_valid(12))
+        self.assertTrue(write_valid(13))
+        self.assertTrue(write_valid(32))
+        lo5=divider_limits(111000,10000,.001)[0]
+        # Hypothetical total reaction budget, NOT a guaranteed supervisor delay.
+        reaction_us=10.052
+        good=[]
+        for slope in (.001,.002,.003,.01,.02,.03,.1):
+            after=lo5-slope*reaction_us
+            good.append((after>=4.75,after>=4.50))
+        self.assertEqual(good,[(True,True),(True,True),(False,True),
+                              (False,True),(False,True),(False,False),(False,False)])
+        print("BROWNOUT conditional slope screen",good)
+        print("BLOCKER: no guaranteed assertion latency or in-flight write integrity")
+
 if __name__=="__main__": unittest.main(verbosity=2)

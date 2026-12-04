@@ -271,6 +271,125 @@ def package_screen(raw,corner,edges,cap,drive,vdd):
     return {"pkg_r_ohm":envelope[0],"pkg_l_nh":envelope[1]*1e9,"pkg_c_pf":envelope[2]*1e12,
             "unique_package_tuples":len(set(pins.values())),"results":rows}
 
+
+def line_parameters(pkg,load_pf,delay_ns,sections,damping):
+    r,l,c=pkg
+    if min(l,load_pf,delay_ns,sections)<=0 or min(r,c,damping)<0:
+        raise ValueError("invalid line parameters")
+    z=50.
+    delay=delay_ns*1e-9
+    # Lossless 50-ohm LC ladder with small illustrative series copper loss.
+    # C_pkg at near node; total line C=delay/Z, L=delay*Z.
+    lc=delay/z/sections
+    caps=[c+lc/2]+[lc]*(sections-1)+[load_pf*1e-12+lc/2]
+    inductors=[l]+[delay*z/sections]*sections
+    resistors=[r+damping]+[.1/sections]*sections
+    return caps,inductors,resistors
+
+def line_run(coeff,die_cap,params,state,drive,step):
+    caps,inds,res=params
+    count=len(caps)
+    if len(state)!=1+2*count or min(die_cap,step)<=0:
+        raise ValueError("line state mismatch")
+    result=[(coeff[0][0],state[-1])]
+    near_min=near_max=state[2]
+    for l,r,ku,kd,_ in coeff:
+        def f(s):
+            pu,pd,cl=drive(s[0])
+            d=[-(ku*pu+kd*pd+cl+s[1])/die_cap]
+            for i in range(count):
+                j=2*i+1
+                d.append((s[j-1]-s[j+1]-res[i]*s[j])/inds[i])
+                outgoing=s[j+2] if i+1<count else 0.
+                d.append((s[j]-outgoing)/caps[i])
+            return d
+        n=max(1,math.ceil((r-l)/step))
+        h=(r-l)/n
+        for j in range(n):
+            k1=f(state)
+            k2=f([x+h*y/2 for x,y in zip(state,k1)])
+            k3=f([x+h*y/2 for x,y in zip(state,k2)])
+            k4=f([x+h*y for x,y in zip(state,k3)])
+            state=[x+h*(a+2*b+2*c+d)/6 for x,a,b,c,d in zip(state,k1,k2,k3,k4)]
+            if not all(math.isfinite(x) for x in state):
+                raise ValueError("unstable line integration")
+            result.append((r if j==n-1 else l+(j+1)*h,state[-1]))
+            near_min=min(near_min,state[2])
+            near_max=max(near_max,state[2])
+    return result,state,(near_min,near_max)
+
+def line_periodic(edges,die_cap,params,drive,width,step):
+    a=extend(edges["rising waveform"][0],width,1,"ideal")
+    b=extend(edges["falling waveform"][0],32e-9-width,-1,"ideal")
+    state=[0.]*(1+2*len(params[0]))
+    for _ in range(3):
+        start=state[:]
+        p,state,n1=line_run(a,die_cap,params,state,drive,step)
+        q,state,n2=line_run(b,die_cap,params,state,drive,step)
+        trace=p+[(t+width,v) for t,v in q[1:]]
+    closure=max(abs(state[i]-start[i]) for i in range(0,len(state),2))
+    current_closure=max(abs(state[i]-start[i]) for i in range(1,len(state),2))
+    if closure>.01 or current_closure>1e-4:
+        raise ValueError("line periodic state not settled")
+    result=pulse_metrics(trace)
+    result.update(rise_to_0p8_ns=crossings(trace,.8)[0][0]*1e9,
+                  min_v=min(v for _,v in trace),max_v=max(v for _,v in trace),
+                  near_min_v=min(n1[0],n2[0]),near_max_v=max(n1[1],n2[1]),
+                  closure_mv=closure*1000)
+    return result
+
+def line_screen(raw,corner,edges,cap,drive,vdd):
+    pins=package_values(raw,corner)
+    pkg=tuple(max(p[i] for p in pins.values()) for i in range(3))
+    drift=max(verify_tail(c,cap,fx,drive,sign,"ideal")
+              for (c,fixtures),sign in ((edges["rising waveform"],1),(edges["falling waveform"],-1))
+              for fx in fixtures)
+    if drift>.05:
+        raise ValueError("terminal fixture drift exceeds 50mV")
+    rows=[]
+    for load_pf in (8,50):
+        for delay_ns in (.25,.5):
+            for damping in (0,22):
+                item={"receiver_pf":load_pf,"trace_delay_ns":delay_ns,"series_ohm":damping,
+                      "total_external_pf":load_pf+delay_ns*20}
+                try:
+                    coarse=line_parameters(pkg,load_pf,delay_ns,4,damping)
+                    fine=line_parameters(pkg,load_pf,delay_ns,8,damping)
+                    a=line_periodic(edges,cap,coarse,drive,17.6e-9,4e-12)
+                    b=line_periodic(edges,cap,fine,drive,17.6e-9,2e-12)
+                    terr=max(abs(a[k]-b[k]) for k in ("high_ns","low_ns","rise_to_0p8_ns","rise_to_2v_ns","fall_to_0p8_ns"))
+                    verr=max(abs(a[k]-b[k]) for k in ("min_v","max_v","near_min_v","near_max_v"))
+                    item.update({k:round(v,6) for k,v in b.items()})
+                    item.update(discretization_error_ns=round(terr,6),discretization_error_v=round(verr,6))
+                    if terr>.1 or verr>.1:
+                        item.update(status="BLOCKED",reason="line discretization sensitivity exceeds exploratory tolerance")
+                    else:
+                        item["status"]="CONDITIONAL_MARGIN" if b["margin_ns"]>=0 and min(b["min_v"],b["near_min_v"])>=-.3 and max(b["max_v"],b["near_max_v"])<=vdd+.3 else "NEGATIVE_SCREEN"
+                except (ValueError,OverflowError) as exc:
+                    item.update(status="BLOCKED",reason=str(exc))
+                rows.append(item)
+    # Comparing two differently loaded outputs is not a guaranteed skew spec.
+    # Same corner, same model origin and damping; independent line delays.
+    pairs=[]
+    for damping in (0,22):
+        for light in rows:
+            if light["receiver_pf"]!=8 or light["series_ohm"]!=damping or light["status"]!="CONDITIONAL_MARGIN":
+                continue
+            for heavy in rows:
+                if heavy["receiver_pf"]!=50 or heavy["series_ohm"]!=damping or heavy["status"]!="CONDITIONAL_MARGIN":
+                    continue
+                delta=abs(heavy["rise_to_2v_ns"]-light["rise_to_2v_ns"])
+                envelope=max(abs(heavy["rise_to_2v_ns"]-light["rise_to_0p8_ns"]),
+                             abs(light["rise_to_2v_ns"]-heavy["rise_to_0p8_ns"]))
+                # Reference 55ps intrinsic skew + 0.5ns local + 2ns guard.
+                pairs.append({"series_ohm":damping,"light_trace_ns":light["trace_delay_ns"],
+                              "heavy_trace_ns":heavy["trace_delay_ns"],
+                              "same_2v_delta_ns":round(delta,6),
+                              "independent_threshold_envelope_ns":round(envelope,6),
+                              "conditional_hold_qmin3_ns":round(3-.5-.055-2-envelope,6),
+                              "conditional_hold_qmin0_ns":round(0-.5-.055-2-envelope,6)})
+    return {"results":rows,"branch_pairs":pairs,"electrical_qualification":"BLOCKED"}
+
 def model(raw):
     sec=sections(raw)
     vdd=triple(sec,"voltage range")
@@ -301,6 +420,7 @@ def model(raw):
     results=[]
     periodic_results=[]
     package_results=[]
+    line_results=[]
     for i,corner in enumerate(("typ","min","max")):
         edges={}
         for kind,ws in waves.items():
@@ -354,10 +474,15 @@ def model(raw):
                 package_results.append({"corner":corner,**package_screen(raw,i,edges,caps[i],drive,vdd[i])})
             except (ValueError,KeyError,OverflowError) as exc:
                 package_results.append({"corner":corner,"status":"BLOCKED","reason":str(exc)})
+            try:
+                line_results.append({"corner":corner,**line_screen(raw,i,edges,caps[i],drive,vdd[i])})
+            except (ValueError,KeyError,OverflowError) as exc:
+                line_results.append({"corner":corner,"status":"BLOCKED","reason":str(exc)})
         else:
             periodic_results.append({"corner":corner,"status":"BLOCKED","reason":"paired replay not available"})
     return {"status":"TWO_FIXTURE_RECONSTRUCTION_SCREEN","results":results,
             "periodic_conditional":periodic_results,"package_conditional":package_results,
+            "line_conditional":line_results,
             "electrical_qualification":"BLOCKED"}
 
 def self_test():
@@ -424,6 +549,30 @@ def self_test():
         else:
             raise AssertionError("bad inductance accepted")
     print("PASS RLC equilibrium, charge conservation, energy loss and two negatives")
+    # Independent LC total values, DC equilibrium, passive charge conservation.
+    params=line_parameters((.04,3e-9,.4e-12),50,.5,4,22)
+    cs,ls,rs=params
+    assert abs(sum(cs)-60.4e-12)<1e-22
+    assert abs(sum(ls)-28e-9)<1e-20
+    assert abs(sum(rs)-22.14)<1e-10
+    state=[3.3]+[x for _ in cs for x in (0.,3.3)]
+    p,s,_=line_run([(0,1e-9,1,0,1)],2e-12,params,state,drive,2e-12)
+    assert max(abs(v-3.3) for _,v in p)<1e-10
+    initial=[3.3]+[0.]*(2*len(cs))
+    p,s,_=line_run([(0,4e-9,0,0,1)],2e-12,params,initial,off,2e-12)
+    charge=2e-12*s[0]+sum(c*s[2*i+2] for i,c in enumerate(cs))
+    assert abs(charge-2e-12*3.3)<1e-20
+    energy=.5*(2e-12*s[0]**2+sum(c*s[2*i+2]**2 for i,c in enumerate(cs))+sum(l*s[2*i+1]**2 for i,l in enumerate(ls)))
+    assert energy<.5*2e-12*3.3**2
+    for bad in (lambda:line_parameters((.04,3e-9,.4e-12),50,0,4,22),
+                lambda:line_run(step,2e-12,params,[0],drive,2e-12)):
+        try:
+            bad()
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("line negative missed")
+    print("PASS LC line totals, equilibrium, charge, energy and two negatives")
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)

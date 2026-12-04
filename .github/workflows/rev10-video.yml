@@ -189,6 +189,21 @@ jobs:
       - name: Split POR phase-ring release envelope
         run: |
           python3 simulation/video/test_vga_split_por_ring.py 2>&1 | tee reports/video-split-por-ring.txt
+      - name: LMK IBIS metadata probe self-test (offline)
+        run: python3 simulation/video/lmk_ibis_probe.py | tee reports/video-lmk-ibis-selftest.txt
+      - name: LMK IBIS metadata acquisition (explicit opt-in)
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[ibis-probe]')
+        run: |
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          if curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 25 --max-filesize 1048576 https://www.ti.com/lit/zip/SNAM243 -o "$tmp"; then
+            if ! python3 simulation/video/lmk_ibis_probe.py --archive "$tmp" | tee reports/video-lmk-ibis-acquisition.txt; then
+              echo '::warning::IBIS acquisition blocked; electrical qualification remains BLOCKED'
+            fi
+          else
+            printf '%s\n' '{"status":"BLOCKED","reason":"manufacturer archive download failed","electrical_qualification":"BLOCKED"}' | tee reports/video-lmk-ibis-acquisition.txt
+            echo '::warning::IBIS download unavailable; electrical qualification remains BLOCKED'
+          fi
       - name: Compare PH0 versus FRAME for raster INIT using actual phase ring
         run: |
           for profile in 0 1 2; do

@@ -630,4 +630,84 @@ class PowerFailHoldUp(unittest.TestCase):
             print("HOLD_UP effective uF hypothetical",label,rows)
         print("BLOCKED: source isolation, guaranteed latency, maximum current, effective capacitance and rail sequencing unknown")
 
+
+def sram_cut_order(ce,por,run,write_clear,store_clear,store_hiz,ce_route,
+                   por_route,run_route,we_route,oe_route,dq_route,age):
+    """Stopped clock, active write at raw supervisor assertion t=0.
+    Independent delays are sensitivity assumptions, not guaranteed bounds.
+    Address stable; data becomes valid 4ns after write starts. No subsequent
+    clock/derived edge, no out-of-rail behavior modeled.
+    """
+    ce_high=ce+ce_route
+    run_low=por+por_route+run+run_route
+    we_high=run_low+write_clear+we_route
+    # U42 ACT574 /OE is released through U46A's /Q.
+    # Earliest data release may precede full high impedance; zero lower
+    # bound on the delay from OE change to loss of valid drive.
+    data_lost=run_low+store_clear+oe_route+store_hiz+dq_route
+    end=min(ce_high,we_high)
+    return {
+        "end_ns":end,
+        "data_hold_guard_ns":data_lost-end-1,
+        "pulse_margin_ns":age+end-9,
+        "address_and_ce_margin_ns":age+end-10,
+        "data_setup_margin_ns":age+end-4-9,
+    }
+
+class ComplementaryCeTiming(unittest.TestCase):
+    def test_stopped_clock_active_write(self):
+        # /Q and Q change from same asynchronous CLR but their delay
+        # correlation is unknown, particularly with 20/90pF proxy loads.
+        # Do not transfer reference-load propagation maxima to the PCB.
+        count=0
+        counts={}
+        worst={}
+        for ff_min in (0,3):
+            for age in (0,8,16):
+                good=0
+                minima={}
+                for ds in product((ff_min,20),repeat=5):
+                    for hz,*routes in product((0,12),(0,2),(0,5),(0,2),(0,1),(0,1),(0,1)):
+                        m=sram_cut_order(*ds,hz,*routes,age)
+                        good+=all(v>=0 for k,v in m.items() if k!="end_ns")
+                        for k,v in m.items():
+                            if k!="end_ns":
+                                minima[k]=min(minima.get(k,float("inf")),v)
+                        count+=1
+                counts[ff_min,age]=good
+                worst[ff_min,age]=minima
+        self.assertEqual(count,24576)
+        self.assertTrue(all(0<n<4096 for n in counts.values()))
+        self.assertTrue(all(m["data_hold_guard_ns"]<0 for m in worst.values()))
+        # Early deselect preserves address containment but can truncate an
+        # in-progress write below required pulse/data setup.
+        early=sram_cut_order(0,20,20,20,20,0,0,0,0,0,0,0,0)
+        self.assertEqual(early["end_ns"],0)
+        self.assertLess(early["data_setup_margin_ns"],0)
+        # Late CE and WE, early POR/RUN/OE: loss of store before end.
+        late=sram_cut_order(20,0,0,20,0,0,2,0,0,1,0,0,16)
+        self.assertLess(late["data_hold_guard_ns"],0)
+        # Mature write with CE first and store remaining driven.
+        safe=sram_cut_order(3,20,20,20,20,0,0,0,0,0,0,0,16)
+        self.assertTrue(all(v>=0 for k,v in safe.items() if k!="end_ns"))
+        print("POR /CE stopped-clock write screen",count,"conditional cases")
+        for key in sorted(counts):
+            print("CE_CUT",key,counts[key],"/4096",worst[key])
+        print("BLOCKED: ordering of complementary outputs and data release not guaranteed; interrupted write may be invalid")
+
+    def test_first_access_ce_release(self):
+        # Conditional: first FRAME can be arbitrarily soon after Q rises,
+        # next FRAME is >=160ns later. U8 samples RUN only on next FRAME.
+        # This is ONLY the CE access contribution, not address/OE readiness.
+        minima=[]
+        for period in (160,32):
+            rows=[]
+            for ce,q,route,first_frame in product((0,20),(0,20),(0,5),(0,32)):
+                ce_valid=ce+route
+                earliest_run=q+first_frame+period
+                rows.append(earliest_run-ce_valid-15-1)
+            minima.append(min(rows))
+        self.assertEqual(minima,[119,-9])
+        print("CE_RELEASE conditional margin normal FRAME / malformed early FRAME:",minima)
+        print("OPEN: POR ring startup, actual output delays, address/OE validity and receiver timing")
 if __name__=="__main__": unittest.main(verbosity=2)

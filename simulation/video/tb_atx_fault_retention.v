@@ -4,10 +4,12 @@
 // not an electrical model or a minimum pulse-width guarantee.
 module tb_atx_fault_retention;
     parameter integer PROFILE=0;
+    // Default preserves the #148 direct fixture. PH1/PH2 are comparisons.
+    parameter integer QUAL_PHASE=0;
     localparam integer HCT=(PROFILE==0?0:PROFILE==1?15:40);
     localparam integer FFQ=(PROFILE==0?0:PROFILE==1?8:13);
     localparam integer GATE=(PROFILE==0?0:PROFILE==1?5:10);
-    localparam integer GUARD_BOUND=2*HCT+FFQ+3*GATE;
+    localparam integer GUARD_BOUND=2*HCT+FFQ+3*GATE+(QUAL_PHASE==0?0:160+FFQ);
     reg clk=0, clock_enable=1, local_good=1, pg=0, manual_n=1;
     reg no_latch=0,no_guard=0,watch=0,warning=0;
     wire stage,por,ce_n,frame,req_sample,run;
@@ -23,12 +25,23 @@ module tb_atx_fault_retention;
     act74 retained(pg_bad,1'b1,1'b1,por,fault,fault_n);
     assign #(FFQ) fault_n_del=fault_n;
     assign #(GATE) permit=pg_clean & (no_latch | fault_n_del);
-    assign #(GATE) req_in=manual_n & permit;
+    wire qualified_permit;
+    generate
+        if(QUAL_PHASE==0) begin : direct
+            assign qualified_permit=permit;
+        end else begin : retimed
+            wire sampled_permit;
+            // Second half of the same candidate ACT74. POR clears both.
+            act74 qualify(ph[QUAL_PHASE],permit,1'b1,por,sampled_permit,);
+            assign #(FFQ) qualified_permit=sampled_permit;
+        end
+    endgenerate
+    assign #(GATE) req_in=manual_n & qualified_permit;
     act74 u8a(frame,req_in,1'b1,por,req_sample,);
     act74 u8b(frame,req_sample,1'b1,por,run,);
     assign exec_allow=req_sample & run;
     // Only admission gains the asynchronous permit. Never gate PC or WE.
-    assign #(GATE) admit=exec_allow & (no_guard | permit);
+    assign #(GATE) admit=exec_allow & (no_guard | qualified_permit);
     sram_control control(clk,run,frame,admit,ph,6'h15,
                          pending,write_req,store_oe_n,ram_oe_n,ram_we_n);
     act74 u9a(clk,ph[4]&exec_allow,1'b1,run,pc_clk,);
@@ -40,6 +53,23 @@ module tb_atx_fault_retention;
     realtime start_we=-1, warn_at=-1, stop_at=-1, gate_at=-1;
     realtime worst_drain=0, worst_guard=0;
     reg gate_sample;
+    realtime pc_start=-1;
+    integer pc_pulses=0, bus_checks=0;
+    // Sample settled zero-delay control outputs, not analog DQ or setup.
+    always @(posedge clk) begin
+        #0.001;
+        if(watch && QUAL_PHASE!=0) begin
+            check(store_oe_n || ram_oe_n,"STORE driver and SRAM read overlap");
+            if(!ram_we_n) check(!store_oe_n && ram_oe_n && !ce_n,"WE without STORE drive");
+            bus_checks=bus_checks+1;
+        end
+    end
+    always @(posedge pc_clk) if(watch && QUAL_PHASE!=0) pc_start=$realtime;
+    always @(negedge pc_clk) if(watch && QUAL_PHASE!=0 && pc_start>=0) begin
+        check($realtime-pc_start>=31.999,"truncated PC pulse");
+        pc_pulses=pc_pulses+1;
+        pc_start=-1;
+    end
     task check(input cond,input string reason);
         if(cond!==1'b1) $fatal(1,"profile=%0d width=%0d offset=%0d: %s",PROFILE,width,offset,reason);
     endtask
@@ -66,7 +96,7 @@ module tb_atx_fault_retention;
     end
     task boot;
         begin
-            watch=0; warning=0; start_we=-1;
+            watch=0; warning=0; start_we=-1; pc_start=-1;
             clock_enable=1; manual_n=1; pg=0; local_good=0;
             #200;
             check(ce_n && ram_we_n && !fault && !run,"local emergency at boot");
@@ -97,6 +127,8 @@ module tb_atx_fault_retention;
         no_latch=$test$plusargs("no_latch");
         no_guard=$test$plusargs("no_guard");
         check(PROFILE>=0 && PROFILE<=2,"invalid delay profile");
+        check(QUAL_PHASE>=0 && QUAL_PHASE<=2,"invalid qualifying phase");
+        check(QUAL_PHASE==0 || (PROFILE>0 && !no_latch && !no_guard),"retimed comparison uses delayed positive profiles");
         check(PROFILE==0 || !(no_latch||no_guard),"mutation only uses ideal profile");
         #1;
         for(wi=(PROFILE==0?0:4);wi<6;wi=wi+1) begin
@@ -130,7 +162,7 @@ module tb_atx_fault_retention;
                     if(gate_at-warn_at>worst_guard) worst_guard=gate_at-warn_at;
                     // A request in flight before the guard settles can be
                     // sampled on ONE FRAME, not once the guard is stable.
-                    check(raw_extra<=(PROFILE==0?0:1),"too many admissions during guard propagation");
+                    check(raw_extra<=(QUAL_PHASE==0?(PROFILE==0?0:1):2),"too many admissions during guard propagation");
                 end
             end
         end
@@ -154,6 +186,20 @@ module tb_atx_fault_retention;
             end
             $display("PASS ATX_RTL profile=%0d cases=%0d active=%0d retained=%0d completed=%0d raw_admissions=%0d extra_cases=%0d max_extra=%0d late_admissions=%0d worst_guard_ns=%0.3f worst_drain_ns=%0.3f",
                      PROFILE,cases,active,retained_count,completed,raw_admissions,extra_cases,max_extra,late_admissions,worst_guard,worst_drain);
+
+            if(QUAL_PHASE!=0) begin
+                check(pc_pulses>0 && bus_checks>0,"missing PC/bus monitor coverage");
+                // Independent edge arithmetic predictions (fixed delay only).
+                if(QUAL_PHASE==1 && PROFILE==1)
+                    check(raw_admissions==312 && worst_drain==475.5 && completed==504,"PH1 intermediate reference");
+                if(QUAL_PHASE==2 && PROFILE==1)
+                    check(raw_admissions==248 && worst_drain==443.5 && completed==440,"PH2 intermediate reference");
+                if(QUAL_PHASE==1 && PROFILE==2)
+                    check(raw_admissions==382 && worst_drain==510.5 && completed==574,"PH1 larger-delay reference");
+                if(QUAL_PHASE==2 && PROFILE==2)
+                    check(raw_admissions==318 && worst_drain==478.5 && completed==510,"PH2 larger-delay reference");
+                $display("PASS ATX_RETIMED phase=%0d profile=%0d PC_pulses=%0d bus_checks=%0d",QUAL_PHASE,PROFILE,pc_pulses,bus_checks);
+            end
 
             // Preserve manual reset without clearing fault or deselecting SRAM.
             boot; watch=0;

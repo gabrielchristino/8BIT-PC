@@ -228,6 +228,14 @@ jobs:
           for fault in no_latch no_guard; do
             vvp reports/atx-retention-0.vvp "+$fault" | tee "reports/video-atx-retention-negative-$fault.txt"
           done
+      - name: ATX PH1 and PH2 retained warning RTL comparison
+        run: |
+          for phase in 1 2; do
+            for profile in 1 2; do
+              iverilog -g2012 -s tb_atx_fault_retention -Ptb_atx_fault_retention.PROFILE=$profile -Ptb_atx_fault_retention.QUAL_PHASE=$phase -o "reports/atx-phase-$phase-$profile.vvp" simulation/{act74,act_datapath,phase_ring,sram_control}.v simulation/video/tb_atx_fault_retention.v
+              vvp "reports/atx-phase-$phase-$profile.vvp" | tee "reports/video-atx-phase-rtl-$phase-$profile.txt"
+            done
+          done
       - name: ATX phase qualification and admission aperture screen
         run: python3 simulation/video/test_atx_phase_qualification.py 2>&1 | tee reports/video-atx-phase-qualification.txt
       - name: LMK IBIS metadata probe self-test (offline)

@@ -1289,4 +1289,66 @@ class DirectFastSupervisorScreen(unittest.TestCase):
               "abrupt_example_uF",abrupt,"emergency_example_uF",emergency)
         print("BLOCKED: source loss isolation/inrush, ESR/ESL and discharge waveform; stopped clock or local short cannot guarantee drain")
 
+
+def isolation_charge_screen(headroom, load, esr, interval_us, reverse_a, reverse_us):
+    """Conservative allocated current/charge bounds, NOT a FET transient."""
+    if min(load,interval_us)<=0 or min(esr,reverse_a,reverse_us)<0:
+        raise ValueError("invalid isolation budget")
+    usable=headroom-(load+reverse_a)*esr
+    if usable<=0:
+        return None
+    return (load*interval_us+reverse_a*reverse_us)/usable
+
+class DirectInputIsolationScreen(unittest.TestCase):
+    def test_steady_path_and_ovp(self):
+        gap=min(w[2]-e[1] for w,e in shared_reference_screen())
+        # Controller regulation threshold + allocated hot FET/path loss.
+        # Additive drop intentionally conservative for first FET.
+        profiles=(("LM74700_single",.029,0.,13),
+                  ("LM74800_dual",.0134,.002,19),
+                  ("LM73100_typ_only",0.,.028,4),
+                  ("LM74801_hysteretic",0.,.004,23))
+        for name,reg,r,expected in profiles:
+            finite=0
+            for path,esr,load in product((.003,.005,.010),
+                                         (.002,.005,.010),
+                                         (1.35,2.54120214453125,3.)):
+                headroom=gap-reg-load*(r+path+esr)
+                finite+=headroom>0
+                print("ISOLATION_DC",name,path,esr,load,headroom)
+            self.assertEqual(finite,expected)
+            print("ISOLATION_DC_SUMMARY",name,finite,27)
+        # Conditional LM74800 screen. .002 ohm additional FET,
+        # .003 wiring/ground, .002 ESR. No reverse pulse in slow case.
+        remaining=gap-.0134-3*(.002+.003+.002)
+        self.assertAlmostEqual(remaining,.017469791490438463)
+        self.assertAlmostEqual(3*1.52/remaining,261.0220048989006)
+        # OVP rising threshold 1.195..1.267 at datasheet conditions.
+        # Even perfect resistors cannot guarantee no trip at normal
+        # 5.22085V AND trip by 5.25V. Do not credit this as tight OVP.
+        lowest_possible_max=5.22085*1.267/1.195
+        self.assertGreater(lowest_possible_max,5.25)
+        print("ISOLATION_OVP",lowest_possible_max,"BLOCKED tight ceiling")
+
+    def test_reverse_charge_budget(self):
+        emax=max(e[1] for w,e in shared_reference_screen())
+        headroom=5.04415-emax
+        # Peak and pulse length stress hypotheses, NOT bounds derived
+        # from controller turnoff specs; worst ESR step retained.
+        for esr,reverse_a,reverse_us in product((.002,.005,.010),
+                                               (0.,3.,10.),
+                                               (.2,1.,5.)):
+            c=isolation_charge_screen(headroom,3.,esr,1.52,
+                                      reverse_a,reverse_us)
+            if c is not None:
+                self.assertAlmostEqual(headroom-(3+reverse_a)*esr-
+                                       (3*1.52+reverse_a*reverse_us)/c,0.)
+            print("ISOLATION_REVERSE",esr,reverse_a,reverse_us,c)
+        self.assertAlmostEqual(isolation_charge_screen(headroom,3.,.002,1.52,10.,1.),
+                               188.91287682844919)
+        self.assertIsNone(isolation_charge_screen(headroom,3.,.010,1.52,10.,1.))
+        self.assertGreater(isolation_charge_screen(headroom,3.,.002,1.52,10.,1.),
+                           isolation_charge_screen(headroom,3.,.002,1.52,0.,1.))
+        print("BLOCKED: actual 5V reverse peak/charge, FET gate and SOA, startup, OVP, fuse and layout not qualified")
+
 if __name__=="__main__": unittest.main(verbosity=2)

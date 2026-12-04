@@ -1074,4 +1074,66 @@ class PrecisionBuckCandidate(unittest.TestCase):
               "peak_A",max(peaks))
         print("BLOCKED: total accuracy, hot resistance allocations, actual L/Isat, loop stability, transients, thermal, surge and startup; not a qualified 6.5V cutoff")
 
+
+def output_step_screen(c_uf, esr, step, f_mhz=.675, l_uh=5.64,
+                       slew_v=1., ripple_a=1.20665878644602):
+    """Exploratory additive delay + linear current ramp, NOT a loop model."""
+    from math import pi
+    if min(c_uf,f_mhz,l_uh,slew_v)<=0 or min(esr,step,ripple_a)<0:
+        raise ValueError("invalid transient allocation")
+    delay_us=1/(2*pi*f_mhz/10)  # TI Eq10 bandwidth estimate
+    q_uc=step*delay_us+l_uh*step**2/(2*slew_v)
+    ripple_v=ripple_a/(8*f_mhz*c_uf)+ripple_a*esr
+    return q_uc/c_uf+step*esr+ripple_v/2
+
+class BuckPassiveScreen(unittest.TestCase):
+    def test_step_budget_and_inductor(self):
+        # XAL7070-472MEC max DCR at 25C; copper scaling illustrative.
+        # Additional 10/30% inductance reductions are sensitivity only.
+        from math import sqrt
+        hot_dcr=.0143*(1+.00393*100)
+        self.assertLess(hot_dcr,.03)
+        for drop in (0,.1,.3):
+            l=4.7*.8*(1-drop)
+            ripple=5.25*(1-5.25/12.6)/(l*.675)
+            peak=3+ripple/2
+            rms=sqrt(3**2+ripple**2/12)
+            self.assertLess(peak,4.6)
+            self.assertLess(rms,10.5)  # reference 20C rise, not a rating
+            print("PASSIVE_INDUCTOR",drop,"L_uH",l,"peak_A",peak,
+                  "copper_W",rms**2*hot_dcr)
+        vals=[output_step_screen(c,.004,1.5) for c in (80,160,376,752)]
+        for got,want in zip(vals,(.13333211980495327,.07087271868892266,
+                                  .03499178613290506,.02170255185289855)):
+            self.assertAlmostEqual(got,want)
+        self.assertTrue(all(v>.025 for v in vals[:3]))
+        self.assertLess(vals[-1],.025)
+        self.assertGreater(output_step_screen(752,.004,3),.025)
+        self.assertGreater(output_step_screen(752,.008,1.5),.025)
+        self.assertGreater(output_step_screen(752,.004,1.5,slew_v=.5),.025)
+        for c,e,d in product((80,160,376,752),(.002,.004,.008),(.5,1.5,3.)):
+            print("PASSIVE_STEP",c,e,d,output_step_screen(c,e,d))
+        print("BLOCKED: estimates assume fBW=fs/10 and 1V net slew; not a closed-loop response or guaranteed transient bound")
+
+    def test_startup_and_loop_requirements(self):
+        from math import pi,sqrt
+        # Two hypothetical 470uF +/-20% caps, no additional derating.
+        cmin,cmax=752.,1128.
+        low_ratio=2*pi*.675*sqrt(3.76*cmin)
+        high_ratio=2*pi*.825*sqrt(5.64*cmax)
+        self.assertGreater(low_ratio,100)  # outside plotted Fig 8-3 range
+        esr_zero_khz=1000/(2*pi*cmin*.004)
+        self.assertLess(esr_zero_khz,67.5) # TI Eq21 requires attention
+        cff_pf=2e12/(pi*92700*750000)
+        self.assertAlmostEqual(cff_pf,9.15670294667503)
+        # MODE 18.2k: high limit, 4pF ramp, nominal 4ms soft-start.
+        cap_current=cmax*5.25/4000
+        self.assertAlmostEqual(cap_current,1.4805)
+        self.assertGreater(cap_current+2.54120214453125,3)
+        self.assertLess(cap_current+.5,3)
+        self.assertGreater(cmax*5.25/1000,3)
+        print("PASSIVE_LOOP ratio",low_ratio,high_ratio,"ESR_zero_kHz",
+              esr_zero_khz,"CFF_initial_pF",cff_pf,"startup_cap_A",cap_current)
+        print("BLOCKED: need real AC gain/phase and startup load; no approval of MODE/CFF or capacitor bank")
+
 if __name__=="__main__": unittest.main(verbosity=2)

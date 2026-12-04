@@ -1008,4 +1008,70 @@ class IsolatedInputReserveScreen(unittest.TestCase):
             print("INRUSH_SCREEN",name,"R_min",r,"max_power_W",available,"required_W",p)
         print("BLOCKED: use characterized source limiting or controlled precharge; diode surge rating is not a source current limit")
 
+
+def buck_feedback_window(tolerance, extra, reserve=.025):
+    # SLUSEE1C p5 VFB 497.5..502.5mV; FB leakage 1nA typical
+    # only at non-switching reference. +/-100nA is an allocation.
+    if not 0<=tolerance<1 or not 0<=extra<1 or reserve<0:
+        raise ValueError("invalid feedback budget")
+    corners=[]
+    for a,b,v,leak in product((1-tolerance,1+tolerance),
+                              (1-tolerance,1+tolerance),
+                              (.4975,.5025),(-100e-9,100e-9)):
+        top=92700*a
+        corners.append(v*(1+top/(10000*b))+leak*top)
+    return min(corners)*(1-extra)-reserve,max(corners)*(1+extra)+reserve
+
+def buck_off_margin(vin,vout,current,f_mhz,dcr,hs,ls):
+    # CCM average volt-second balance; hot resistances are allocations.
+    duty=(vout+current*(dcr+ls))/(vin-current*(hs-ls))
+    return (1-duty)*1000/f_mhz-140
+
+class PrecisionBuckCandidate(unittest.TestCase):
+    def test_feedback_and_power_good(self):
+        _,_,release=divider_limits(111000,10000,.001)
+        lo,hi=buck_feedback_window(.001,.005)
+        self.assertAlmostEqual(lo,5.040395585263386)
+        self.assertAlmostEqual(hi,5.230176345404052)
+        self.assertGreater(lo,release)
+        self.assertLess(hi,5.25)
+        badlo,badhi=buck_feedback_window(.01,.005)
+        self.assertLess(badlo,release)
+        self.assertGreater(badhi,5.25)
+        self.assertLess(buck_feedback_window(.001,.01)[0],release)
+        self.assertGreater(buck_feedback_window(.001,.01)[1],5.25)
+        # TPS62933 +/-2% FB full temperature is insufficient even
+        # before divider error. PGOOD of TPS543320 is not emergency POR.
+        low,high=rail_nominal_window(release,5.25,.025,.98,1.02)
+        self.assertGreater(low,high)
+        self.assertLess(.81*5.25,4.75)
+        print("BUCK_FB",lo,hi,"margins",lo-release,5.25-hi)
+
+    def test_ccm_inductor_and_frequency_screen(self):
+        # FSEL 17.4k nominal750kHz, 675..825kHz. Candidate L=4.7uH,
+        # effective >=3.76uH assumed including temperature and bias.
+        # Data sheet Table 8-2 covers 1MHz/5V with Vin >=8V, not
+        # the 750kHz / 6.5V candidate. Stability remains open.
+        margins=[]
+        peaks=[]
+        for vin,vout,i,f,l in product((6.5,8.,12.6),(5.04,5.25),
+                                      (2.54120214453125,3.),
+                                      (.675,.825),(3.76,5.64)):
+            margin=buck_off_margin(vin,vout,i,f,.03,.05,.028)
+            ripple=vout*(1-vout/vin)/(l*f)
+            peak=i+ripple/2
+            margins.append(margin)
+            peaks.append(peak)
+            self.assertGreater(margin,0)
+            self.assertLess(peak,4.6)
+            self.assertLess(i-ripple/2,3.8)
+        self.assertAlmostEqual(min(margins),50.27703205508612)
+        self.assertAlmostEqual(max(peaks),3.60332939322301)
+        self.assertGreater(max(peaks),2.9) # low current-limit mode fails
+        self.assertLess(buck_off_margin(6.5,5.25,3.,2.42,.03,.05,.028),0)
+        self.assertLess(buck_off_margin(6.5,5.25,3.,1.1,.03,.05,.028),5)
+        print("BUCK_CCM corners",len(margins),"off_margin_ns",min(margins),
+              "peak_A",max(peaks))
+        print("BLOCKED: total accuracy, hot resistance allocations, actual L/Isat, loop stability, transients, thermal, surge and startup; not a qualified 6.5V cutoff")
+
 if __name__=="__main__": unittest.main(verbosity=2)

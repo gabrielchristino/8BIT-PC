@@ -1,4 +1,5 @@
-// Candidate only: actual ring/SRAM logic plus spare U47B.
+// Historical BASE-generator experiment only. U47B is occupied in flags70-ph1dist;
+// do not materialize this candidate on the cumulative reference.
 // Zero-delay digital model; no analog assertion or interrupted-write guarantee.
 `timescale 1ns/1ps
 module tb_sram_power_inhibit;

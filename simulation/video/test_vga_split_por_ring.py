@@ -841,4 +841,50 @@ class ActualWarningDetectorScreen(unittest.TestCase):
         b=reservoir_budget(8.55,od,release,6.,.25,500,.05,.8,True)
         self.assertGreater(b,a)
         print("BLOCKED: tUV max at reference VCC=7V and VTH-40mV, not validated over actual ramp, VCC or pull-up")
+
+def rail_nominal_window(release, ceiling, reserve, low_factor, high_factor):
+    """Necessary static screen only; factors exclude any unallocated errors."""
+    if not (0 < low_factor <= 1 <= high_factor and reserve >= 0):
+        raise ValueError("invalid rail assumptions")
+    return (release+reserve)/low_factor, (ceiling-reserve)/high_factor
+
+class RegulatorAccuracyScreen(unittest.TestCase):
+    def test_regulator_reference_accuracy(self):
+        _,_,release=divider_limits(111000,10000,.001)
+        ceiling,reserve=5.25,.025
+        lower,upper=release+reserve,ceiling-reserve
+        optimum=(lower+upper)/2
+        tolerance=(upper-lower)/(upper+lower)
+        self.assertAlmostEqual(tolerance,.01739028871421282)
+        self.assertAlmostEqual(optimum*(1-tolerance),lower)
+        self.assertAlmostEqual(optimum*(1+tolerance),upper)
+        # TI SLVSAG7F p5: TPS62130A initial FB accuracy, not full output.
+        # PWM requires VIN >= VOUT+1V; power-save COUT=22uF.
+        profiles=(("hypothetical_total_1pct",.99,1.01,True),
+                  ("TPS62130A_PWM",.982,1.018,False),
+                  ("TPS62130A_PWM_restricted_TA",.985,1.016,True),
+                  ("TPS62130A_power_save",.977,1.028,False))
+        for name,a,b,possible in profiles:
+            lo,hi=rail_nominal_window(release,ceiling,reserve,a,b)
+            self.assertEqual(lo<hi,possible)
+            if possible:
+                v=(lo+hi)/2
+                self.assertGreater(v*a-reserve,release)
+                self.assertLess(v*b+reserve,ceiling)
+            # Neither endpoint can rescue an empty window.
+            else:
+                self.assertGreater(lo*b+reserve,ceiling)
+                self.assertLess(hi*a-reserve,release)
+            print("REGULATOR_SCREEN",name,"nominal_window_V",round(lo,6),round(hi,6))
+        self.assertLess(5.1*.985-reserve,release)
+        self.assertGreater(5.1*1.028+reserve,ceiling)
+        # PG falling threshold minima: 87% and 89% of setting.
+        # Even the largest admissible setting cannot guarantee assertion
+        # before CDC328A leaves its 4.75V operating range.
+        for threshold in (.87,.89):
+            self.assertLess(threshold*ceiling,4.75)
+        with self.assertRaises(ValueError):
+            rail_nominal_window(release,ceiling,reserve,0,1)
+        print("BLOCKED: TPSM33615 +/-1% FB at 1V/no load/200kHz is not a complete 5V output bound; neither PG replaces emergency supervision")
+
 if __name__=="__main__": unittest.main(verbosity=2)

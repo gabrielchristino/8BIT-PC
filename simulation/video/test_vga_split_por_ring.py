@@ -710,4 +710,81 @@ class ComplementaryCeTiming(unittest.TestCase):
         self.assertEqual(minima,[119,-9])
         print("CE_RELEASE conditional margin normal FRAME / malformed early FRAME:",minima)
         print("OPEN: POR ring startup, actual output delays, address/OE validity and receiver timing")
+
+def reservoir_budget(source_min,warning_min,warning_max,cutoff,current,
+                     latency_us,esr,efficiency,regulated):
+    """Conditional capacitor sizing, not a supply design.
+    Warning monitors the isolated reservoir, before its load path.
+    25mV input allocation; output of a regulator must stay independently
+    within its specified rail budget. ESR is an additional sag allowance.
+    """
+    if not (0<efficiency<=1 and current>0 and latency_us>0 and esr>=0):
+        raise ValueError("invalid reservoir assumptions")
+    if source_min-.025<=warning_max or warning_min>warning_max:
+        return None
+    t=latency_us+.320+1.0  # logical drain plus illustrative engineering guard
+    if regulated:
+        power=5.151*current/efficiency
+        worst_current=power/cutoff
+        floor=cutoff+worst_current*esr
+        if warning_min<=floor:
+            return None
+        c=2*power*t/(warning_min**2-floor**2)
+    else:
+        floor=cutoff+current*esr
+        if warning_min<=floor:
+            return None
+        c=current*t/(warning_min-floor)
+    return c
+
+class EarlyWarningReservoir(unittest.TestCase):
+    def test_source_architecture(self):
+        # Existing CDC requires 4.75V; 5.1V precision-monitor concept
+        # can assert as high as 4.900156V. Reserve 25mV ABOVE this.
+        _,emergency_max,release=divider_limits(111000,10000,.001)
+        floor=emergency_max+.025
+        self.assertGreater(floor,4.75)
+        self.assertGreater(5.049-.025,release)
+        self.assertLess(5.151+.025,5.25)
+        profiles=(
+            ("USB_5V_CDC",4.75,4.95,4.99,floor,False),
+            ("regulated_5p1_direct",5.049,4.95,4.99,floor,False),
+            ("9V_upstream",8.55,7.5,8.0,6.,True),
+            ("12V_upstream",11.4,10.,10.5,6.,True),
+        )
+        for name,src,lo,hi,cut,reg in profiles:
+            rows=[]
+            for i,t,r in product((.1,.25,.5),(10.,20.,50.),(.02,.05,.1)):
+                c=reservoir_budget(src,lo,hi,cut,i,t,r,.8,reg)
+                rows.append((i,t,r,c))
+                if c is None:
+                    continue
+                if reg:
+                    p=5.151*i/.8
+                    limit=cut+p/cut*r
+                    end=(lo**2-2*p*(t+1.32)/c)**.5
+                    self.assertAlmostEqual(end,limit)
+                    self.assertLess(.9*c*(lo**2-limit**2)/(2*p),t+1.32)
+                else:
+                    limit=cut+i*r
+                    self.assertAlmostEqual(lo-i*(t+1.32)/c,limit)
+                    self.assertLess(.9*c*(lo-limit)/i,t+1.32)
+            finite=[c for _,_,_,c in rows if c is not None]
+            sample=next(c for i,t,r,c in rows if (i,t,r)==(.25,20.,.05))
+            print("RESERVOIR",name,"finite",len(finite),"/27",
+                  "effective_uF_min_max",([round(min(finite),3),round(max(finite),3)] if finite else []),
+                  "example_effective_uF",None if sample is None else round(sample,3),
+                  "example_nominal_uF_at_70pct",None if sample is None else round(sample/.7,3))
+            if name=="USB_5V_CDC":
+                self.assertEqual(len(finite),0)
+            elif reg:
+                self.assertEqual(len(finite),27)
+            else:
+                self.assertTrue(0<len(finite)<27)
+        # Local rail collapse bypasses upstream stored energy.
+        self.assertIsNone(reservoir_budget(8.55,6.,6.1,6.,.25,20.,.05,.8,True))
+        self.assertIsNone(reservoir_budget(8.55,7.5,8.53,6.,.25,20.,.05,.8,True))
+        with self.assertRaises(ValueError):
+            reservoir_budget(8.55,7.5,8.,6.,.25,20.,.05,0,True)
+        print("BLOCKED: regulator input floor, guaranteed warning delay, load, effective capacitance, isolation, and local-rail faults")
 if __name__=="__main__": unittest.main(verbosity=2)

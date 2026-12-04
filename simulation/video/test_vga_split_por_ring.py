@@ -97,4 +97,39 @@ class PhaseReset(unittest.TestCase):
         self.assertLess(envelope(True,reset_route=6)[1],0)
         print("PASS duplicate token, lost token, missed FRAME and late-route negative controls")
 
+
+class ZeroMinimumPOR(unittest.TestCase):
+    def test_zero_minimum_guard(self):
+        # Independent corners, not a statistical model or a physical bound.
+        for name, buffered, route_max, counts in (
+            ('direct', False, 5, (8192, 4825, 3367, 0)),
+            ('split', True, 5, (32768, 24809, 7959, 0)),
+            ('split_short', True, 3, (32768, 21824, 10944, 0)),
+        ):
+            total = safe = early = late = 0
+            delays = (0, 10) if buffered else (0,)
+            for q, ba, bb in product((0, 13), delays, delays):
+                for route in product((0, route_max), repeat=6):
+                    for skew in product((-3, 3), repeat=6):
+                        a = tuple(q+(ba if i<4 else bb)+route[i]-skew[i]
+                                  for i in range(6))
+                        total += 1
+                        e, l = min(a)<2, max(a)>31
+                        early += e
+                        late += l
+                        if not (e or l):
+                            safe += 1
+                            self.assertEqual(trace(a), [expected(k) for k in range(12)])
+            self.assertEqual((total, safe, early, late), counts)
+            self.assertGreater(early, 0)
+            print('ZERO_MIN POR', name, total, safe, early, late)
+        # With a zero launch delay and opposite clock skew, release
+        # may straddle the launch edge itself, not just the next edge.
+        for a, ones in (((3,-3,3,3,3,3),2), ((-3,3,3,3,3,3),0)):
+            got=trace(a)
+            self.assertTrue(all(sum(q[:5])==ones for q in got))
+        self.assertEqual(trace((2,31,2,31,2,31)), [expected(k) for k in range(12)])
+        self.assertNotEqual(trace((33,20,20,20,20,20)), [expected(k) for k in range(12)])
+        print('PASS zero-min aperture boundary and launch-edge token-loss/duplication controls; POR NOT qualified')
+
 if __name__=="__main__": unittest.main(verbosity=2)

@@ -20,3 +20,6 @@ Automação futura opcional: primeiro preservar contexto e critérios de parada;
 1. Especificar e qualificar a fonte chaveada comercial de 5 V, cabo/conector e faixa no ponto de carga; usar fonte de bancada disponível para ensaios.
 2. Fechar proteção DC, supervisor, isolamento/reserva se necessária, partida/desligamento e segurança SRAM/Flash. Manter requisitos de clock e reguladores 3.3 V locais.
 3. Integrar no KiCad, ERC, netlist/BOM, revisão elétrica e plano de ensaios; seguir para PCB após demais gates. Não desenvolver buck principal: TPS543320 e suas simulações ficam como histórico, não requisito da arquitetura vigente. Não liberar fabricação por CI verde.
+
+### Próxima etapa da alimentação ATX/SFX
+Fechar interface PWR_OK/PS_ON#, supervisor local, lógica de inibição/reset e plano de teste da fonte com 5V carregado e 12V/3.3V sem carga. Medir localmente janela PWR_OK até emergência e limites de tensão, ripple, startup/desligamento/reconexão. Só então dispensar reserva/isolamento dedicados. Não assumir que T6 ATX equivale a janela até nosso limiar. Integrar KiCad com ERC/netlist e preservar demais gates.

@@ -1351,4 +1351,80 @@ class DirectInputIsolationScreen(unittest.TestCase):
                            isolation_charge_screen(headroom,3.,.002,1.52,0.,1.))
         print("BLOCKED: actual 5V reverse peak/charge, FET gate and SOA, startup, OVP, fuse and layout not qualified")
 
+
+def atx_local_warning_window(source_at_warning, source_floor, fall_us,
+                             current, path_r, emergency_high, logic_us):
+    """Linear local-voltage screen from PWR_OK low, not a PSU model.
+
+    No local capacitor or reverse isolation credited. A PSU may maintain
+    its own regulation yet cross the local emergency threshold earlier.
+    """
+    if (source_at_warning<source_floor or fall_us<0 or
+            min(current,path_r,logic_us)<0):
+        raise ValueError("invalid ATX trace allocation")
+    local_start=source_at_warning-current*path_r
+    local_end=source_floor-current*path_r
+    if local_start<=emergency_high:
+        available=0.
+    elif local_end>emergency_high:
+        available=fall_us
+    else:
+        available=fall_us*(local_start-emergency_high)/(local_start-local_end)
+    return available, available-(logic_us+1.32)
+
+class AtxSupplyInterfaceScreen(unittest.TestCase):
+    def test_power_good_input_levels(self):
+        # Intel ATX3.0 table4-10; HCT14 SCLS225G table6.5 at endpoints.
+        # HCT14 intermediate VCC and real cable/noise need confirmation.
+        self.assertAlmostEqual(2.4-2.1,.3)
+        self.assertAlmostEqual(.5-.4,.1)
+        # Hypothetical 47k 1% pull-down; <=1uA leakage allocation
+        # (datasheet tested at rails). Not a qualified fail-safe input.
+        load=5./(47000*.99)+1e-6
+        self.assertLess(load,200e-6)
+        self.assertGreater(5./(10000*.99)+1e-6,200e-6)
+        self.assertLess(47000*1.01*1e-6,.5)
+        # Open wire discharge is not the same as driven TTL falling edge.
+        # No cable capacitance, noise or power-off clamp guarantee credited.
+        print("ATX_PG_STATIC",load,"A",
+              "high_margin_V",2.4-2.1,"low_margin_V",.5-.4)
+        print("BLOCKED: actual HCT gate availability, PWR_OK noise/edge, partial-power backfeed and logic integration")
+
+    def test_warning_window_at_local_rail(self):
+        _,emergency_high,_=(
+            min(e[0] for w,e in shared_reference_screen()),
+            max(e[1] for w,e in shared_reference_screen()),
+            min(e[2] for w,e in shared_reference_screen()))
+        count=passing=0
+        for start,fall,path,current,logic_us in product(
+                (4.80,4.95,5.05,5.20),(1.,10.,1000.),
+                (.005,.015,.025),(1.35,2.54120214453125,3.),
+                (.2,2.)):
+            count+=1
+            available,margin=atx_local_warning_window(
+                start,4.75,fall,current,path,emergency_high,logic_us)
+            passing+=margin>=0
+            self.assertGreaterEqual(available,0.)
+            self.assertLessEqual(available,fall)
+            print("ATX_LOCAL_WINDOW",start,fall,path,current,logic_us,
+                  available,margin)
+        self.assertEqual(count,216)
+        self.assertGreater(passing,0)
+        self.assertLess(passing,count)
+        # Counterexample: even 1ms of source regulation is not sufficient
+        # if local emergency threshold has already been crossed.
+        self.assertEqual(atx_local_warning_window(
+            4.80,4.75,1000.,3.,.005,emergency_high,.2)[0],0.)
+        good=atx_local_warning_window(
+            5.05,4.75,1000.,3.,.015,emergency_high,.2)
+        self.assertGreater(good[1],0.)
+        self.assertLess(atx_local_warning_window(
+            5.05,4.75,1.,3.,.015,emergency_high,.2)[1],0.)
+        # Full ATX +/-5% at connector cannot guarantee local floor
+        # after positive resistance; no claim of universal compatibility.
+        self.assertLess(4.75-3*.005,4.75)
+        print("ATX_LOCAL_SUMMARY",passing,count,"reference",good,
+              "emergency_high",emergency_high)
+        print("BLOCKED: measure selected PSU at actual cross-load, local rail and PWR_OK, also startup, short/open, backfeed and Flash program")
+
 if __name__=="__main__": unittest.main(verbosity=2)

@@ -31,3 +31,6 @@ Usuário sugeriu gabinete no estilo Microdigital TK90X ou similares, compacto. R
 
 ## Alimentação (decisão vigente 2026-12-04)
 Fonte chaveada comercial isolada de 5 V regulados, capacidade inicial de triagem >=3 A, entrada DC dedicada na placa. Fonte principal externa à PCB (pode ser instalada no gabinete com proteção apropriada); não projetar buck principal ou conversão CA na placa. Estudos de 12 V/buck são históricos, não caminho ativo. Modelo da fonte e proteção/supervisão ainda não qualificados. Ver DECISIONS.
+
+### Refinamento vigente: fonte ATX/SFX (2026-12-04)
+Fonte chaveada comercial de PC, interface 5V/GND/PWR_OK/PS_ON# prioritária. PS-200SFX candidata, não aprovação. Aviso de fonte combinado com supervisor local independente; não creditar reserva interna sem ensaio real. Consultar decisão ATX/SFX em DECISIONS; substitui investigação de isolamento dedicado como prioridade.

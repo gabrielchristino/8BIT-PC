@@ -787,4 +787,58 @@ class EarlyWarningReservoir(unittest.TestCase):
         with self.assertRaises(ValueError):
             reservoir_budget(8.55,7.5,8.,6.,.25,20.,.05,0,True)
         print("BLOCKED: regulator input floor, guaranteed warning delay, load, effective capacitance, isolation, and local-rail faults")
+
+def ltc2960_limits(top,bottom,tol,hyst):
+    # 2960fa p3: falling threshold .394..406V; tUV test at VTH-40mV.
+    # Leakage sensitivity uses +/-10nA specified at input .420V.
+    trip,release,overdrive=[],[],[]
+    for a,b,v,leak in product((1-tol,1+tol),(1-tol,1+tol),
+                              (.394,.406),(-10e-9,10e-9)):
+        rt=top*a
+        gain=1+rt/(bottom*b)
+        trip.append(v*gain+leak*rt)
+        release.append((v+hyst)*gain+leak*rt)
+        overdrive.append((v-.040)*gain+leak*rt)
+    return min(trip),max(trip),max(release),min(overdrive)
+
+class ActualWarningDetectorScreen(unittest.TestCase):
+    def test_ltc2960_reference_delay(self):
+        count=0
+        for name,src,top in (("9V",8.55,187000),("12V",11.4,249000)):
+            for pin,hyst in (("ADJ",.015),("IN+",.025)):
+                for tol in (.001,.01):
+                    lo,hi,release,od=ltc2960_limits(top,10000,tol,hyst)
+                    self.assertLess(od,lo)
+                    self.assertGreater(release,hi)
+                    rows=[]
+                    for i,esr,cut in product((.1,.25,.5),(.02,.05,.1),(5.8,6.,6.5)):
+                        c=reservoir_budget(src,od,release,cut,i,500.,esr,.8,True)
+                        rows.append((i,esr,cut,c))
+                        if c is not None:
+                            power=5.151*i/.8
+                            floor=cut+power/cut*esr
+                            self.assertAlmostEqual(c*(od**2-floor**2)/(2*power),501.32)
+                        count+=1
+                    vals=[c for _,_,_,c in rows if c is not None]
+                    example=next(c for i,r,cut,c in rows if (i,r,cut)==(.25,.05,6.))
+                    print("LTC2960_SCREEN",name,pin,tol,
+                          "trip",round(lo,6),round(hi,6),"release_max",round(release,6),
+                          "overdrive_floor",round(od,6),"finite",len(vals),"/27",
+                          "effective_uF_range",[round(min(vals),3),round(max(vals),3)] if vals else [],
+                          "example_effective_uF",None if example is None else round(example,3))
+                    if pin=="ADJ" and tol==.001:
+                        self.assertEqual(len(vals),27)
+        self.assertEqual(count,216)
+        # 10k pull-up can exceed 500uA reference sink-current test;
+        # 12k 1% is a candidate only, not a selected R4 value.
+        self.assertGreater(5.176/9900,.0005)
+        self.assertLess(5.176/11880+1e-6,.0005)
+        self.assertIsNone(reservoir_budget(8.55,6.2,8.0,6.5,.25,500,.05,.8,True))
+        self.assertIsNone(reservoir_budget(8.55,7.0,8.53,6.,.25,500,.05,.8,True))
+        # With 40mV overdrive excluded, the required C would be understated.
+        lo,hi,release,od=ltc2960_limits(187000,10000,.001,.015)
+        a=reservoir_budget(8.55,lo,release,6.,.25,500,.05,.8,True)
+        b=reservoir_budget(8.55,od,release,6.,.25,500,.05,.8,True)
+        self.assertGreater(b,a)
+        print("BLOCKED: tUV max at reference VCC=7V and VTH-40mV, not validated over actual ramp, VCC or pull-up")
 if __name__=="__main__": unittest.main(verbosity=2)

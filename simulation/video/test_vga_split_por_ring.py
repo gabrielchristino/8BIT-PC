@@ -1195,4 +1195,98 @@ class CommercialFiveVoltSourceScreen(unittest.TestCase):
                            direct_hold_up_uf(5.04,4.75,3.,.02,20.))
         print("BLOCKED direct input: source loss detection, reverse isolation, fast emergency POR, inrush, short and actual loads; not guaranteed hold-up")
 
+
+def fast_comparator_window(top, reference, tolerance=.001, offset=.010):
+    """Allocated errors, not a qualified comparator/ref circuit.
+    Returns static low/high and low minus 20mV input overdrive.
+    A shared reference is assumed constant during each event.
+    """
+    if min(top,reference)<=0 or not 0<=tolerance<1 or offset<0:
+        raise ValueError("invalid comparator allocation")
+    static,overdrive=[],[]
+    for a,b,err,bias in product((1-tolerance,1+tolerance),
+                                (1-tolerance,1+tolerance),
+                                (-offset,offset),(-5e-9,5e-9)):
+        rt=top*a
+        gain=1+rt/(10000*b)
+        static.append((reference+err)*gain+bias*rt)
+        overdrive.append((reference+err-.020)*gain+bias*rt)
+    return min(static),max(static),min(overdrive)
+
+def shared_reference_screen(warning_top=10100, emergency_top=9530,
+                            tolerance=.001, offset=.010):
+    # REF3325 +/-0.7% total allocation; common error only in this screen.
+    # TLV3202 +/-10mV input allocation includes offset and unqualified
+    # hysteresis/CM/supply/noise and residual reference errors.
+    rows=[(fast_comparator_window(warning_top,ref,tolerance,offset),
+           fast_comparator_window(emergency_top,ref,tolerance,offset))
+          for ref in (2.4825,2.5175)]
+    return rows
+
+class DirectFastSupervisorScreen(unittest.TestCase):
+    def test_comparator_threshold_and_order(self):
+        rows=shared_reference_screen()
+        warn_lo=min(w[0] for w,e in rows)
+        warn_hi=max(w[1] for w,e in rows)
+        em_lo=min(e[0] for w,e in rows)
+        em_hi=max(e[1] for w,e in rows)
+        em_od=min(e[2] for w,e in rows)
+        gap=min(w[2]-e[1] for w,e in rows)
+        self.assertAlmostEqual(warn_lo,4.96468508996054)
+        self.assertAlmostEqual(warn_hi,5.08543621116066)
+        self.assertAlmostEqual(em_lo,4.824037020527124)
+        self.assertAlmostEqual(em_hi,4.941077434887237)
+        self.assertAlmostEqual(em_od-4.75,.03501510244520567)
+        self.assertAlmostEqual(gap,.051869791490439354)
+        # Sense upstream of isolation, not at arbitrary source terminals.
+        # 10mV startup noise allocation; minimum measured sense voltage
+        # must exceed this value and startup must wait for reference.
+        self.assertLess(warn_hi+.010,5.10)
+        self.assertGreater(em_od,4.75)
+        # Independent reference corners lose ordering; common error is
+        # only credited if the reference stays stable during the event.
+        self.assertLess(min(w[2] for w,e in rows)-em_hi,0)
+        self.assertLess(gap-3*.025,0)
+        self.assertLess(min(e[2] for w,e in
+                            shared_reference_screen(tolerance=.01)),4.75)
+        self.assertLess(4.520,4.75) # MAX16020 L threshold minimum
+        print("FAST_SUPERVISOR",warn_lo,warn_hi,em_lo,em_hi,
+              "overdrive_em_margin_V",em_od-4.75,
+              "shared_order_gap_V",gap,"sense_min_V",warn_hi+.010)
+        print("BLOCKED: REF startup/settling, real PVT/hysteresis and ramp/load timing, common-reference failure")
+
+    def test_source_isolation_and_reserve(self):
+        rows=shared_reference_screen()
+        gap=min(w[2]-e[1] for w,e in rows)
+        em_hi=max(e[1] for w,e in rows)
+        em_od=min(e[2] for w,e in rows)
+        # Slow case: source voltage at warning overdrive, subtract path
+        # loss and full capacitor ESR step; no credit for source current
+        # after warning. Capacitor internal voltage at that point is an
+        # allocation, not derived from an actual isolation circuit.
+        count=finite=0
+        for path,esr,current,delay in product((.005,.010,.025),
+                (.002,.005,.010,.020),(1.35,2.54120214453125,3.),
+                (.2,2.,20.)):
+            count+=1
+            headroom=gap-current*(path+esr)
+            c=None if headroom<=0 else current*(delay+1.32)/headroom
+            if c is not None:
+                finite+=1
+                self.assertAlmostEqual(headroom-current*(delay+1.32)/c,0)
+            print("FAST_RESERVE",path,esr,current,delay,c)
+        self.assertEqual((count,finite),(108,66))
+        example=3*1.52/(gap-3*(.010+.002))
+        self.assertAlmostEqual(example,287.33836879628456)
+        self.assertLess(gap-3*(.010+.010),0)
+        abrupt=direct_hold_up_uf(5.04415,em_hi,3.,.020,.2)
+        self.assertAlmostEqual(abrupt,105.86785319290918)
+        # Emergency after full overdrive; .2us complete response is
+        # a target including logic, NOT a datasheet maximum on ramp.
+        emergency=3*.2/(em_od-4.75)
+        self.assertAlmostEqual(emergency,17.135463217305343)
+        print("FAST_RESERVE_SUMMARY",count,finite,"slow_example_uF",example,
+              "abrupt_example_uF",abrupt,"emergency_example_uF",emergency)
+        print("BLOCKED: source loss isolation/inrush, ESR/ESL and discharge waveform; stopped clock or local short cannot guarantee drain")
+
 if __name__=="__main__": unittest.main(verbosity=2)

@@ -169,6 +169,108 @@ def periodic_screen(edges,cap,drive):
                 results.append(item)
     return results
 
+
+def package_values(raw,corner):
+    defaults={}
+    pins={}
+    wanted={"3","6","8","9","11","13","15","16"}
+    for key,value,rows in blocks(raw):
+        if key=="package":
+            for row in rows:
+                f=row.split()
+                k=f[0].lower()
+                if k in ("r_pkg","l_pkg","c_pkg"):
+                    if len(f)!=4:
+                        raise ValueError("invalid package triple")
+                    defaults[k]=numeric(f[1+corner])
+        elif key=="pin":
+            for row in rows:
+                f=row.split()
+                if f[0] in wanted:
+                    if len(f) not in (3,6):
+                        raise ValueError("unsupported pin package format")
+                    pins[f[0]]=f[3:]
+    if set(defaults)!={"r_pkg","l_pkg","c_pkg"} or set(pins)!=wanted:
+        raise ValueError("package or output pins missing")
+    out={}
+    for pin,fields in pins.items():
+        vals=tuple(numeric(fields[i]) if fields and fields[i].upper()!="NA" else defaults[k]
+                   for i,k in enumerate(("r_pkg","l_pkg","c_pkg")))
+        if min(vals)<0 or vals[1]<=0:
+            raise ValueError("invalid package parasitic")
+        out[pin]=vals
+    return out
+
+def rlc_run(coeff,die_cap,load_cap,res,ind,state,drive,step):
+    # Die C -> series package R/L + optional damping R -> receiver C.
+    # Package C is included in load_cap (explicit lumped approximation).
+    if min(die_cap,load_cap,ind,step)<=0 or res<0:
+        raise ValueError("invalid RLC")
+    points=[(coeff[0][0],state[2])]
+    for l,r,ku,kd,_ in coeff:
+        def f(s):
+            v,i,w=s
+            pu,pd,cl=drive(v)
+            return (-(ku*pu+kd*pd+cl+i)/die_cap,(v-w-res*i)/ind,i/load_cap)
+        n=max(1,math.ceil((r-l)/step))
+        h=(r-l)/n
+        for j in range(n):
+            k1=f(state)
+            k2=f(tuple(x+h*y/2 for x,y in zip(state,k1)))
+            k3=f(tuple(x+h*y/2 for x,y in zip(state,k2)))
+            k4=f(tuple(x+h*y for x,y in zip(state,k3)))
+            state=tuple(x+h*(a+2*b+2*c+d)/6 for x,a,b,c,d in zip(state,k1,k2,k3,k4))
+            if not all(math.isfinite(x) for x in state):
+                raise ValueError("unstable RLC integration")
+            points.append((r if j==n-1 else l+(j+1)*h,state[2]))
+    return points,state
+
+def rlc_periodic(edges,die_cap,load_pf,pkg,damping,drive,width,step,policy="ideal"):
+    r,l,c=pkg
+    a=extend(edges["rising waveform"][0],width,1,policy)
+    b=extend(edges["falling waveform"][0],32e-9-width,-1,policy)
+    cap=load_pf*1e-12+c
+    state=(0.,0.,0.)
+    for _ in range(3):
+        start=state
+        p,state=rlc_run(a,die_cap,cap,r+damping,l,state,drive,step)
+        q,state=rlc_run(b,die_cap,cap,r+damping,l,state,drive,step)
+        trace=p+[(t+width,v) for t,v in q[1:]]
+    closure=max(abs(state[0]-start[0]),abs(state[2]-start[2]))
+    if closure>.01 or abs(state[1]-start[1])>1e-4:
+        raise ValueError("RLC periodic state not settled")
+    result=pulse_metrics(trace)
+    result.update(min_v=min(v for _,v in trace),max_v=max(v for _,v in trace),
+                  closure_mv=closure*1000)
+    return result
+
+def package_screen(raw,corner,edges,cap,drive,vdd):
+    pins=package_values(raw,corner)
+    # Use the componentwise maximum as a sensitivity envelope, not
+    # a physically correlated pin or a proof that it is the worst case.
+    envelope=tuple(max(p[i] for p in pins.values()) for i in range(3))
+    rows=[]
+    for load_pf in (34,50,60):
+        for damping in (0,22):
+            for width_ns in (14.4,17.6):
+                item={"load_pf":load_pf,"series_ohm":damping,"input_high_ns":width_ns}
+                try:
+                    args=(edges,cap,load_pf,envelope,damping,drive,width_ns*1e-9)
+                    a=rlc_periodic(*args,4e-12)
+                    b=rlc_periodic(*args,2e-12)
+                    terr=max(abs(a[k]-b[k]) for k in ("high_ns","low_ns","rise_to_2v_ns","fall_to_0p8_ns"))
+                    verr=max(abs(a[k]-b[k]) for k in ("min_v","max_v"))
+                    if terr>.05 or verr>.01:
+                        raise ValueError("RLC step convergence failed")
+                    item.update({k:round(v,6) for k,v in b.items()})
+                    item.update(step_error_ns=round(terr,6),step_error_v=round(verr,6),
+                                status="CONDITIONAL_MARGIN" if b["margin_ns"]>=0 and b["min_v"]>=-.3 and b["max_v"]<=vdd+.3 else "NEGATIVE_SCREEN")
+                except (ValueError,OverflowError) as exc:
+                    item.update(status="BLOCKED",reason=str(exc))
+                rows.append(item)
+    return {"pkg_r_ohm":envelope[0],"pkg_l_nh":envelope[1]*1e9,"pkg_c_pf":envelope[2]*1e12,
+            "unique_package_tuples":len(set(pins.values())),"results":rows}
+
 def model(raw):
     sec=sections(raw)
     vdd=triple(sec,"voltage range")
@@ -198,6 +300,7 @@ def model(raw):
         raise ValueError("missing C_comp or paired fixtures")
     results=[]
     periodic_results=[]
+    package_results=[]
     for i,corner in enumerate(("typ","min","max")):
         edges={}
         for kind,ws in waves.items():
@@ -247,10 +350,15 @@ def model(raw):
             results.append(entry)
         if len(edges)==2:
             periodic_results.append({"corner":corner,"results":periodic_screen(edges,caps[i],drive)})
+            try:
+                package_results.append({"corner":corner,**package_screen(raw,i,edges,caps[i],drive,vdd[i])})
+            except (ValueError,KeyError,OverflowError) as exc:
+                package_results.append({"corner":corner,"status":"BLOCKED","reason":str(exc)})
         else:
             periodic_results.append({"corner":corner,"status":"BLOCKED","reason":"paired replay not available"})
     return {"status":"TWO_FIXTURE_RECONSTRUCTION_SCREEN","results":results,
-            "periodic_conditional":periodic_results,"electrical_qualification":"BLOCKED"}
+            "periodic_conditional":periodic_results,"package_conditional":package_results,
+            "electrical_qualification":"BLOCKED"}
 
 def self_test():
     # Analytic 50-ohm pullup/pulldown and 1k fixtures.
@@ -300,6 +408,22 @@ def self_test():
         else:
             raise AssertionError("periodic negative missed")
     print("PASS periodic analytic RC and three negatives")
+    # DC equilibrium and passive energy sanity check, independent of clock fit.
+    p,s=rlc_run([(0,1e-9,1,0,1)],2e-12,50e-12,22,2e-9,(3.3,0,3.3),drive,2e-12)
+    assert max(abs(v-3.3) for _,v in p)<1e-10
+    assert s==(3.3,0,3.3)
+    off=lambda v:(0,0,0)
+    p,s=rlc_run([(0,4e-9,0,0,1)],2e-12,50e-12,22,2e-9,(3.3,0,0),off,2e-12)
+    assert abs(2e-12*s[0]+50e-12*s[2]-2e-12*3.3)<1e-20
+    assert .5*(2e-12*s[0]**2+2e-9*s[1]**2+50e-12*s[2]**2)<.5*2e-12*3.3**2
+    for bad in (0,-1e-9):
+        try:
+            rlc_run(step,2e-12,50e-12,22,bad,(0,0,0),drive,2e-12)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("bad inductance accepted")
+    print("PASS RLC equilibrium, charge conservation, energy loss and two negatives")
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)

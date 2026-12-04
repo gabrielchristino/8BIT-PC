@@ -8,6 +8,15 @@ module tb_sram_write_window;
  assign dq=cpu; assign dq=ram;
  sram_write_window_monitor dut(run,ce_n,oe_n,we_n,addr,dq,cpu,ram);
  initial begin
+   if(FAULT==7) begin
+     // Previous setup/hold/pulse checks pass, but tWC is 14.5ns.
+     #5;addr=15'h0012;cpu=8'ha5;
+     #1;run=1;
+     #1;we_n=0;
+     #11;we_n=1;
+     #1.5;addr=15'h0013;
+     #10;$fatal(1,"expected address cycle fault not detected");
+   end
    #5;addr=15'h0012;
    #5;run=1;
    #10;we_n=0;

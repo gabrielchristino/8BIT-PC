@@ -233,7 +233,8 @@ jobs:
           python3 simulation/rom_hex.py
       - name: Continuous SRAM write window, reference versus buffered STORE
         run: |
-          for fault in 0 1 2 3 4 5 6; do
+          python3 simulation/test_sram_independent_write_envelope.py | tee reports/we-independent-envelope.txt
+          for fault in 0 1 2 3 4 5 6 7; do
             iverilog -g2012 -s tb_sram_write_window -Ptb_sram_write_window.FAULT=$fault -o reports/we-window-fixture.vvp simulation/{sram_write_window_monitor,tb_sram_write_window}.v
             log="reports/we-window-fixture-$fault.txt"
             if [ "$fault" = 0 ]; then
@@ -250,6 +251,7 @@ jobs:
                 4) reason='data hold';;
                 5) reason='pulse width';;
                 6) reason='driver overlap';;
+                7) reason='address cycle tWC';;
               esac
               grep -F "WE window $reason" "$log"
             fi

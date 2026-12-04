@@ -10,6 +10,9 @@ module sram_write_window_monitor(
 );
  integer writes=0,late_writes=0;
  reg active=0,late=0;
+ reg wrote_at_addr=0;
+ integer address_cycles=0;
+ realtime min_address_cycle=1e9;
  reg [14:0] held_addr;
  realtime start_t=-10000,last_start=-10000,last_end=-10000;
  realtime addr_t=-10000,data_t=-10000,first_valid=-10000;
@@ -21,6 +24,13 @@ module sram_write_window_monitor(
  always @(addr) begin
    if(run && active) $fatal(1,"WE window address changed during write");
    if(run && $realtime-last_end<1) $fatal(1,"WE window address hold");
+   // Figure 5: tWC is the address interval containing a write.
+   if(run && wrote_at_addr) begin
+     if($realtime-addr_t<16) $fatal(1,"WE window address cycle tWC");
+     if($realtime-addr_t<min_address_cycle) min_address_cycle=$realtime-addr_t;
+     address_cycles=address_cycles+1;
+   end
+   wrote_at_addr=0;
    addr_t=$realtime;
  end
  always @(dq or cpu_drive or ram_drive) begin
@@ -57,11 +67,13 @@ module sram_write_window_monitor(
      late_writes=late_writes+1;
      if(first_valid-start_t>max_late) max_late=first_valid-start_t;
    end
-   writes=writes+1;last_end=$realtime;active=0;
+   writes=writes+1;last_end=$realtime;active=0;wrote_at_addr=1;
  end
  task report;
    begin
      if(!writes || active) $fatal(1,"WE window coverage");
+     if(wrote_at_addr && $realtime-addr_t<16) $fatal(1,"WE window final address cycle tWC");
+     $display("WE address cycles completed=%0d min_closed_interval=%0.3fns final_elapsed=%0.3fns",address_cycles,min_address_cycle,$realtime-addr_t);
      $display("PASS WE window writes=%0d late_start=%0d max_invalid_prefix=%0.3fns min_valid_before_end=%0.3fns min_pulse=%0.3fns min_addr_before_start=%0.3fns min_addr_before_end=%0.3fns min_start_spacing=%0.3fns",
        writes,late_writes,max_late,min_setup,min_pulse,min_sa,min_aw,min_cycle);
    end

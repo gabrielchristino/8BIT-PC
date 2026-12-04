@@ -887,4 +887,50 @@ class RegulatorAccuracyScreen(unittest.TestCase):
             rail_nominal_window(release,ceiling,reserve,0,1)
         print("BLOCKED: TPSM33615 +/-1% FB at 1V/no load/200kHz is not a complete 5V output bound; neither PG replaces emergency supervision")
 
+
+class SharedSupervisorWarningScreen(unittest.TestCase):
+    def test_same_rail_warning_window(self):
+        # TPS386000 SBVS105F pp7-8: independently bounded channels;
+        # no matching specification credited. Leakage at VSENSE=.42V.
+        _, emergency_max, _ = divider_limits(111000,10000,.001)
+        floor=emergency_max+.025
+        tol,bottom=.001,10000
+        # Analytic minimum Rtop for the warning falling corner.
+        top_min=(floor-.396)/((1-tol)*(.396/(bottom*(1+tol))-25e-9))
+        lo,hi,release=divider_limits(top_min,bottom,tol)
+        self.assertAlmostEqual(lo,floor)
+        self.assertAlmostEqual(top_min,114674.05680639889)
+        self.assertAlmostEqual(release,5.1738801864764845)
+        # Even an ideal resistor divider with zero leakage cannot satisfy
+        # both independent threshold corners under the total 1% rail budget.
+        ideal_release=floor*.414/.396
+        best_nominal=(5.25-.025)/1.01
+        best_rail_low=best_nominal*.99-.025
+        self.assertGreater(ideal_release,best_rail_low)
+        self.assertGreater(release,best_rail_low)
+        for top in (114500,115000):
+            a,b,c=divider_limits(top,bottom,tol)
+            self.assertFalse(a>floor and c<best_rail_low)
+        self.assertLess(divider_limits(114500,bottom,tol)[0],floor)
+        self.assertGreater(divider_limits(115000,bottom,tol)[0],floor)
+        self.assertGreater(divider_limits(115000,bottom,tol)[2],best_rail_low)
+        print("SHARED_SUPERVISOR same_rail min_R",top_min,
+              "min_worst_release",release,"best_rail_low",best_rail_low)
+
+    def test_upstream_warning_static_only(self):
+        # SVS4 has one output for both comparators. Keep SENSE4H low
+        # in this UV-only concept; RESET4 must not be wired into POR.
+        for name,source_min,top in (("9V",8.55,187000),
+                                    ("12V",11.4,249000)):
+            lo,hi,release=divider_limits(top,10000,.001)
+            self.assertGreater(lo,6.5)  # hypothetical regulator floor
+            self.assertGreater(release,hi)
+            self.assertLess(release,source_min-.025)
+            # An upstream short after the isolation element is not
+            # protected by source-side detection alone.
+            self.assertGreater(lo,divider_limits(111000,10000,.001)[1])
+            print("SHARED_SUPERVISOR upstream",name,"trip",lo,hi,
+                  "release",release,"static_margin",source_min-.025-release)
+        print("BLOCKED: no maximum SENSE assertion latency in SBVS105F; 4us typical input pulse width is not a delay bound; shared VDD/common cause and local faults remain open")
+
 if __name__=="__main__": unittest.main(verbosity=2)

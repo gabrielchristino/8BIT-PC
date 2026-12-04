@@ -203,4 +203,55 @@ class OppositePhasePOR(unittest.TestCase):
         self.assertEqual(64-(18+13+10+5+3.5)-1,13.5)
         print("PASS ideal delayed-start contract and five negative controls; no clock gate implemented")
 
+
+class GatedClockContract(unittest.TestCase):
+    """Screen a common gated source; latency is not a device simulation."""
+    def test_enable_budget(self):
+        # No credited minimum enable latency: TI SNAS791D p6 lists
+        # only a maximum of five cycles for LMK1C110x enable/disable.
+        for name,buf,route_max,counts in (
+            ("direct",0,5,((8192,1,-22.5),(8192,8192,9.5),(8192,8192,41.5))),
+            ("split",10,5,((32768,1,-32.5),(32768,24809,-.5),(32768,32768,31.5))),
+            ("split_short",10,3,((32768,1,-30.5),(32768,32768,1.5),(32768,32768,33.5))),
+        ):
+            delays=(0,buf) if buf else (0,)
+            total=0
+            valid=[0,0,0]
+            worst=[float("inf")]*3
+            for q,ba,bb in product((0,13),delays,delays):
+                for route in product((0,route_max),repeat=6):
+                    for skew in product((-3.5,3.5),repeat=6):
+                        a=tuple(q+(ba if k<4 else bb)+route[k]+skew[k] for k in range(6))
+                        total+=1
+                        for n in range(3):
+                            margin=n*TICK-max(a)-1
+                            valid[n]+=margin>=0
+                            worst[n]=min(worst[n],margin)
+                        self.assertEqual(start_trace(a),[expected(k+1) for k in range(12)])
+            got=tuple((total,valid[n],worst[n]) for n in range(3))
+            self.assertEqual(got,counts)
+            print("GATED POR",name,got)
+        # Same envelope at every one of the ten POR sinks, including
+        # four non-ring inputs, not a proof of their functional reset.
+        self.assertEqual(64-(13+10+5+3.5)-1,31.5)
+        self.assertLess(32-(13+10+5+3.5)-1,0)
+        self.assertLess(32-(13+10+6+3.5)-1,0)
+
+    def test_common_start_schedule(self):
+        # Ideal aligned first edge; sweep zero through five additional
+        # periods, NOT a guaranteed minimum or an exact device latency.
+        for latency,width in product(range(6),(14,16,18)):
+            first=64+latency*TICK
+            transitions=[(first+k*TICK+d,l) for k in range(12) for d,l in ((0,1),(width,0))]
+            clock_schedule(transitions,first=first)
+            self.assertEqual(start_trace((31.5,)*6,first=first),[expected(k+1) for k in range(12)])
+        # If enable is immediate, the ring is not guaranteed one-hot.
+        for a,ones in (((1,-1,-1,-1,-1,-1),2),((-1,1,-1,-1,-1,-1),0)):
+            self.assertEqual(sum(start_trace(a,first=0)[0][:5]),ones)
+        with self.assertRaises(ValueError):
+            clock_schedule([(64,1),(69,0),(96,1)])
+        # Five-cycle disable allowance is not asynchronous write protection.
+        self.assertEqual(5*TICK,160)
+        print("PASS ideal common start; 18 schedules; brownout write inhibit remains OPEN")
+
 if __name__=="__main__": unittest.main(verbosity=2)

@@ -1,0 +1,202 @@
+"""Two-fixture switching reconstruction and lumped-load screen; not IBIS signoff."""
+import argparse
+from bisect import bisect_right
+import json
+import math
+import zipfile
+from pathlib import Path
+from lmk_ibis_iv import load, sections, triple, curve
+from lmk_ibis_vt import blocks, numeric, parse_wave, crossings, TARGET
+
+def solve(a,b,c,d,u,v):
+    det=a*d-b*c
+    norm=math.hypot(a,b)*math.hypot(c,d)
+    if not norm or abs(det)<1e-6*norm:
+        raise ValueError("ill-conditioned two-fixture extraction")
+    return (u*d-b*v)/det,(a*v-u*c)/det,abs(det)/norm
+
+def linear(points):
+    xs,ys=zip(*points)
+    def sample(x):
+        if x<xs[0] or x>xs[-1]:
+            raise ValueError("outside table domain")
+        i=min(len(xs)-2,bisect_right(xs,x)-1)
+        slope=(ys[i+1]-ys[i])/(xs[i+1]-xs[i])
+        return ys[i]+slope*(x-xs[i]),slope
+    return sample
+
+def extract(fixtures,cap,drive):
+    # Positive current enters the device. KCL includes die capacitance.
+    start=max(p[0][0] for _,_,p in fixtures)
+    stop=min(p[-1][0] for _,_,p in fixtures)
+    ts=sorted({start,stop}|{t for _,_,p in fixtures for t,_ in p if start<t<stop})
+    if stop<=start:
+        raise ValueError("no shared waveform time interval")
+    samples=[linear(p) for _,_,p in fixtures]
+    result=[]
+    for l,r in zip(ts,ts[1:]):
+        rows=[]
+        for (res,ref,_),s in zip(fixtures,samples):
+            v,dv=s((l+r)/2)
+            pu,pd,cl=drive(v)
+            rows.append((pu,pd,-(cl+(v-ref)/res+cap*dv)))
+        (a,b,u),(c,d,v)=rows
+        ku,kd,cond=solve(a,b,c,d,u,v)
+        if not all(math.isfinite(x) for x in (ku,kd)):
+            raise ValueError("nonfinite switching coefficient")
+        result.append((l,r,ku,kd,cond))
+    return result
+
+def run(coeff,cap,res,ref,v,drive,step):
+    if cap<=0 or res<=0:
+        raise ValueError("invalid load")
+    points=[(coeff[0][0],v)]
+    for l,r,ku,kd,_ in coeff:
+        def f(x):
+            pu,pd,cl=drive(x)
+            return -(ku*pu+kd*pd+cl+(x-ref)/res)/cap
+        n=max(1,math.ceil((r-l)/step))
+        h=(r-l)/n
+        for j in range(n):
+            k1=f(v); k2=f(v+h*k1/2); k3=f(v+h*k2/2); k4=f(v+h*k3)
+            v+=h*(k1+2*k2+2*k3+k4)/6
+            if not math.isfinite(v):
+                raise ValueError("unstable integration")
+            points.append((l+(j+1)*h,v))
+    return points
+
+def cross_time(p,level,sign):
+    hits=crossings(p,level)
+    if len(hits)!=1 or hits[0][1]!=sign:
+        raise ValueError("no unique threshold crossing")
+    return hits[0][0]
+
+def replay(coeff,cap,fixture,drive,sign):
+    res,ref,original=fixture
+    s=linear(original)
+    initial=s(coeff[0][0])[0]
+    coarse=run(coeff,cap,res,ref,initial,drive,2e-12)
+    fine=run(coeff,cap,res,ref,initial,drive,1e-12)
+    f=linear(fine)
+    err=max(abs(v-s(t)[0]) for t,v in fine)
+    convergence=max(abs(v-f(t)[0]) for t,v in coarse)
+    ct=max(abs(cross_time(fine,x,sign)-cross_time(original,x,sign))*1e9 for x in (.8,2))
+    return {"max_voltage_error_v":round(err,6),"step_error_v":round(convergence,6),
+            "threshold_error_ns":round(ct,6),
+            "within_screen":err<=.05 and convergence<=.01 and ct<=.05}
+
+def model(raw):
+    sec=sections(raw)
+    vdd=triple(sec,"voltage range")
+    refs={"pullup":triple(sec,"pullup reference",vdd),
+          "pulldown":triple(sec,"pulldown reference",[0]*3),
+          "power clamp":triple(sec,"power clamp reference",vdd),
+          "gnd clamp":triple(sec,"gnd clamp reference",[0]*3)}
+    active=False
+    waves={"rising waveform":[],"falling waveform":[]}
+    caps=None
+    for key,value,rows in blocks(raw):
+        if key=="model":
+            active=value.lower()==TARGET
+            if active:
+                for row in rows:
+                    fields=row.replace("="," ").split()
+                    if fields[0].lower()=="c_comp":
+                        if len(fields)!=4:
+                            raise ValueError("invalid C_comp")
+                        caps=[numeric(x) for x in fields[1:]]
+        elif active and key in waves:
+            fx,p=parse_wave(rows)
+            if any(v!=0 for k,v in fx.items() if k not in ("r_fixture","v_fixture","v_fixture_min","v_fixture_max")):
+                raise ValueError("non-resistive fixture needs de-embedding")
+            waves[key].append((fx,p))
+    if caps is None or min(caps)<=0 or any(len(w)!=2 for w in waves.values()):
+        raise ValueError("missing C_comp or paired fixtures")
+    results=[]
+    for i,corner in enumerate(("typ","min","max")):
+        for kind,ws in waves.items():
+            entry={"corner":corner,"edge":kind,"die_cap_pf":caps[i]*1e12}
+            try:
+                iv={k:linear(curve(sec,k,i,refs[k][i],k in ("pullup","power clamp"))) for k in refs if k in sec}
+                def drive(v):
+                    return iv["pullup"](v)[0],iv["pulldown"](v)[0],sum(iv[k](v)[0] for k in ("power clamp","gnd clamp") if k in iv)
+                fixtures=[]
+                for fx,p in ws:
+                    ref=fx.get("v_fixture_"+corner,fx["v_fixture"])
+                    if any(r[i+1] is None for r in p):
+                        raise ValueError("missing V/T corner")
+                    fixtures.append((fx["r_fixture"],ref,[(r[0],r[i+1]) for r in p]))
+                sign=1 if kind=="rising waveform" else -1
+                coeff=extract(fixtures,caps[i],drive)
+                entry.update(coeff_intervals=len(coeff),min_normalized_det=min(c[-1] for c in coeff),
+                             ku_range=[min(c[2] for c in coeff),max(c[2] for c in coeff)],
+                             kd_range=[min(c[3] for c in coeff),max(c[3] for c in coeff)])
+                entry["replay"]=[replay(coeff,caps[i],fx,drive,sign) for fx in fixtures]
+                if not all(r["within_screen"] for r in entry["replay"]):
+                    raise ValueError("fixture replay outside exploratory tolerance")
+                entry["loads"]=[]
+                for load_pf in (18,26,34,50,60):
+                    # Lumped external C only; package/line excluded. No
+                    # invented extension past the tabulated switching interval.
+                    try:
+                        init=0 if sign==1 else vdd[i]
+                        cap=caps[i]+load_pf*1e-12
+                        p=run(coeff,cap,1e12,0,init,drive,2e-12)
+                        q=run(coeff,cap,1e12,0,init,drive,1e-12)
+                        sample=linear(q)
+                        delta=max(abs(v-sample(t)[0]) for t,v in p)
+                        a,b=(.8,2.) if sign==1 else (2.,.8)
+                        t1,t2=cross_time(q,a,sign),cross_time(q,b,sign)
+                        if t2<=t1 or delta>.01:
+                            raise ValueError("load edge or convergence failed")
+                        entry["loads"].append({"load_pf":load_pf,"first_ns":round(t1*1e9,5),
+                            "last_ns":round(t2*1e9,5),"transition_ns":round((t2-t1)*1e9,5),
+                            "step_error_v":round(delta,6)})
+                    except (ValueError,OverflowError) as exc:
+                        entry["loads"].append({"load_pf":load_pf,"status":"BLOCKED","reason":str(exc)})
+                entry["status"]="LUMPED_EDGE_SCREEN"
+            except (ValueError,KeyError,TypeError,OverflowError) as exc:
+                entry.update(status="BLOCKED",reason=str(exc))
+            results.append(entry)
+    return {"status":"TWO_FIXTURE_RECONSTRUCTION_SCREEN","results":results,"electrical_qualification":"BLOCKED"}
+
+def self_test():
+    # Analytic 50-ohm pullup/pulldown and 1k fixtures.
+    def drive(v):
+        return (v-3.3)/50,v/50,0
+    cap=1e-12
+    ku,kd=.25,.75
+    fixtures=[]
+    for ref in (0,3.3):
+        v=(ku*3.3/50+ref/1000)/((ku+kd)/50+1/1000)
+        fixtures.append((1000,ref,[(0,v),(1e-9,v)]))
+    c=extract(fixtures,cap,drive)
+    assert abs(c[0][2]-ku)<1e-12 and abs(c[0][3]-kd)<1e-12
+    for r,ref,p in fixtures:
+        out=run(c,cap,r,ref,p[0][1],drive,2e-12)
+        assert max(abs(v-p[0][1]) for _,v in out)<1e-10
+    step=[(0,2e-9,1,0,1)]
+    p=run(step,10e-12,1e12,0,0,drive,2e-12)
+    assert abs(p[-1][1]-3.3*(1-math.exp(-4)))<1e-8
+    for fn in (lambda:solve(1,2,2,4,1,2),lambda:linear([(0,0),(1,1)])(2),
+               lambda:cross_time([(0,0),(1,1)],2,1),lambda:run(step,0,1e12,0,0,drive,2e-12)):
+        try:
+            fn()
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("negative missed")
+    print("PASS analytic coefficient, replay, RC step and four negatives")
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--archive",type=Path)
+    a=p.parse_args()
+    if not a.archive:
+        self_test()
+    else:
+        try:
+            print(json.dumps(model(load(a.archive)),indent=2,allow_nan=False))
+        except (OSError,ValueError,KeyError,RuntimeError,zipfile.BadZipFile) as e:
+            print(json.dumps({"status":"BLOCKED","reason":str(e),"electrical_qualification":"BLOCKED"}))
+            raise SystemExit(1)

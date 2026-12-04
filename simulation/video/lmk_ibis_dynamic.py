@@ -390,6 +390,123 @@ def line_screen(raw,corner,edges,cap,drive,vdd):
                               "conditional_hold_qmin0_ns":round(0-.5-.055-2-envelope,6)})
     return {"results":rows,"branch_pairs":pairs,"electrical_qualification":"BLOCKED"}
 
+
+# Endpoints from rev10_master_clock_reuse.py (flags70 XML audit).
+RING=("U1.3","U1.11","U2.3","U2.11","U3.3")
+FRAME=("U3.11",)
+CAPTURE=("U5.3","U5.11","U6.3","U6.11","U7.3")
+KSEL=("U9.11",)
+SRAM=("U45.3","U46.3","U46.11","U47.3","U9.3")
+POR_A=("U55.3",)
+POR_B=("U55.11",)
+ALL_SINKS=set(RING+FRAME+CAPTURE+KSEL+SRAM+POR_A+POR_B)
+GROUPINGS={
+    "six_reference":(RING,CAPTURE,SRAM,FRAME+POR_B,KSEL,POR_A),
+    "five_por_pair":(RING,CAPTURE+KSEL,SRAM,FRAME,POR_A+POR_B),
+    "four_frame_pair":(RING+FRAME,CAPTURE+KSEL,SRAM,POR_A+POR_B),
+}
+# Directed subset of same-master-edge dependencies, not a complete STA graph.
+# Ring feedback, PH4 -> FRAME, PH3 -> destination decode/KSEL,
+# PH0/PH4 -> OE, PH1 -> WE, PH4 -> PC_STEP, POR_STAGE -> POR_N.
+DEPENDENCIES=tuple(zip(RING,RING[1:]+RING[:1]))+(
+    ("U3.3","U3.11"),
+    *(("U2.11",dst) for dst in CAPTURE+KSEL),
+    *(("U1.3",dst) for dst in ("U46.3","U46.11")),
+    *(("U3.3",dst) for dst in ("U46.3","U46.11","U9.3")),
+    ("U1.11","U47.3"),("U55.3","U55.11"),
+)
+
+def group_map(groups):
+    flat=[x for group in groups for x in group]
+    if len(flat)!=19 or set(flat)!=ALL_SINKS or len(set(flat))!=19:
+        raise ValueError("master endpoint loss or duplication")
+    m={x:i for i,group in enumerate(groups) for x in group}
+    if len({m[x] for x in RING})!=1:
+        raise ValueError("ring feedback split")
+    return m
+
+def path_budget(launch,capture,same,qmin):
+    # Use directed arrival windows, not unsigned skew. Include threshold
+    # uncertainty even on a shared branch; local allowance is additional.
+    skew=.5+(0 if same else .055)
+    earliest_launch,latest_launch=launch
+    earliest_capture,latest_capture=capture
+    hold=qmin+earliest_launch-latest_capture-skew-2
+    setup=32+earliest_capture-latest_launch-skew-13-5-3.5-1
+    return hold,setup
+
+def group_case(edges,cap,pkg,drive,vdd,load,damping):
+    a=line_periodic(edges,cap,line_parameters(pkg,load,.5,4,damping),drive,17.6e-9,4e-12)
+    b=line_periodic(edges,cap,line_parameters(pkg,load,.5,8,damping),drive,17.6e-9,2e-12)
+    terr=max(abs(a[k]-b[k]) for k in ("high_ns","low_ns","rise_to_0p8_ns","rise_to_2v_ns","fall_to_0p8_ns"))
+    verr=max(abs(a[k]-b[k]) for k in ("min_v","max_v","near_min_v","near_max_v"))
+    if terr>.1 or verr>.1:
+        raise ValueError("line discretization sensitivity exceeds exploratory tolerance")
+    if b["margin_ns"]<0 or min(b["min_v"],b["near_min_v"])<-.3 or max(b["max_v"],b["near_max_v"])>vdd+.3:
+        raise ValueError("pulse or overshoot screen")
+    return b
+
+def grouping_screen(raw,corner,edges,cap,drive,vdd,existing):
+    pins=package_values(raw,corner)
+    pkg=tuple(max(p[i] for p in pins.values()) for i in range(3))
+    drift=max(verify_tail(c,cap,fx,drive,sign,"ideal")
+              for (c,fixtures),sign in ((edges["rising waveform"],1),(edges["falling waveform"],-1))
+              for fx in fixtures)
+    if drift>.05:
+        raise ValueError("terminal fixture drift exceeds 50mV")
+    cache={}
+    for row in existing["results"]:
+        if row["trace_delay_ns"]==.5:
+            key=row["receiver_pf"],row["series_ohm"]
+            cache[key]=row if row["status"]=="CONDITIONAL_MARGIN" else None
+    for load in (8,10,16,20,40,48,50,60):
+        for damping in (0,22):
+            key=load,damping
+            if key not in cache:
+                try:
+                    cache[key]=group_case(edges,cap,pkg,drive,vdd,load,damping)
+                except (ValueError,OverflowError):
+                    cache[key]=None
+    results=[]
+    from itertools import product
+    for name,groups in GROUPINGS.items():
+        mapping=group_map(groups)
+        for input_pf in (8,10):
+            choices=[[(d,cache[len(g)*input_pf,d]) for d in (0,22)
+                      if cache[len(g)*input_pf,d] is not None] for g in groups]
+            item={"grouping":name,"groups":[len(g) for g in groups],"input_pf_proxy":input_pf,
+                  "max_external_pf":max(len(g)*input_pf+10 for g in groups),
+                  "dependencies":len(DEPENDENCIES)}
+            if any(not c for c in choices):
+                item.update(status="BLOCKED",reason="branch lacks valid line profile")
+                results.append(item)
+                continue
+            candidates=[]
+            for choice in product(*choices):
+                windows=[(r["rise_to_0p8_ns"],r["rise_to_2v_ns"]) for d,r in choice]
+                paths=[]
+                for src,dst in DEPENDENCIES:
+                    a,b=mapping[src],mapping[dst]
+                    h,s=path_budget(windows[a],windows[b],a==b,3)
+                    paths.append((h,s,src,dst))
+                worst=min(paths)
+                setup=min(p[1] for p in paths)
+                candidates.append({"resistors_ohm":[d for d,r in choice],
+                                   "hold_qmin3_ns":round(worst[0],6),
+                                   "hold_qmin0_ns":round(worst[0]-3,6),
+                                   "setup_ns":round(setup,6),
+                                   "worst_path":list(worst[2:]),
+                                   "pulse_margin_ns":round(min(r["margin_ns"] for d,r in choice),6)})
+            # Maximize weakest hold; then setup and pulse margin; then simplicity.
+            best=max(candidates,key=lambda x:(x["hold_qmin3_ns"],x["setup_ns"],x["pulse_margin_ns"],-sum(d!=0 for d in x["resistors_ohm"])))
+            item.update(best=best,choices_evaluated=len(candidates),
+                        conditional_qmin3_feasible=sum(x["hold_qmin3_ns"]>=0 and x["setup_ns"]>=0 for x in candidates),
+                        conditional_qmin0_feasible=sum(x["hold_qmin0_ns"]>=0 and x["setup_ns"]>=0 for x in candidates),
+                        status="EXPLORATORY_GROUPING_ONLY")
+            results.append(item)
+    return {"profiles":len(cache),"blocked_profiles":sum(r is None for r in cache.values()),"results":results,
+            "electrical_qualification":"BLOCKED"}
+
 def model(raw):
     sec=sections(raw)
     vdd=triple(sec,"voltage range")
@@ -421,6 +538,7 @@ def model(raw):
     periodic_results=[]
     package_results=[]
     line_results=[]
+    grouping_results=[]
     for i,corner in enumerate(("typ","min","max")):
         edges={}
         for kind,ws in waves.items():
@@ -475,7 +593,12 @@ def model(raw):
             except (ValueError,KeyError,OverflowError) as exc:
                 package_results.append({"corner":corner,"status":"BLOCKED","reason":str(exc)})
             try:
-                line_results.append({"corner":corner,**line_screen(raw,i,edges,caps[i],drive,vdd[i])})
+                line_report=line_screen(raw,i,edges,caps[i],drive,vdd[i])
+                line_results.append({"corner":corner,**line_report})
+                try:
+                    grouping_results.append({"corner":corner,**grouping_screen(raw,i,edges,caps[i],drive,vdd[i],line_report)})
+                except (ValueError,KeyError,OverflowError) as exc:
+                    grouping_results.append({"corner":corner,"status":"BLOCKED","reason":str(exc)})
             except (ValueError,KeyError,OverflowError) as exc:
                 line_results.append({"corner":corner,"status":"BLOCKED","reason":str(exc)})
         else:
@@ -483,6 +606,7 @@ def model(raw):
     return {"status":"TWO_FIXTURE_RECONSTRUCTION_SCREEN","results":results,
             "periodic_conditional":periodic_results,"package_conditional":package_results,
             "line_conditional":line_results,
+            "grouping_conditional":grouping_results,
             "electrical_qualification":"BLOCKED"}
 
 def self_test():
@@ -573,6 +697,26 @@ def self_test():
         else:
             raise AssertionError("line negative missed")
     print("PASS LC line totals, equilibrium, charge, energy and two negatives")
+    for g in GROUPINGS.values():
+        assert len(group_map(g))==19
+    assert len(DEPENDENCIES)==19
+    assert group_map(GROUPINGS["five_por_pair"])["U55.3"]==group_map(GROUPINGS["five_por_pair"])["U55.11"]
+    assert group_map(GROUPINGS["four_frame_pair"])["U3.3"]==group_map(GROUPINGS["four_frame_pair"])["U3.11"]
+    h1,s1=path_budget((4,5),(1,2),False,3)
+    h2,s2=path_budget((1,2),(4,5),False,3)
+    assert h1>h2 and s1<s2
+    assert abs(h1-2.445)<1e-10 and abs(h2+3.555)<1e-10
+    assert path_budget((1,1),(1,1),True,0)[0]==-2.5
+    for bad in (GROUPINGS["six_reference"][:-1],
+                (RING[:-1],(RING[-1],))+GROUPINGS["six_reference"][1:],
+                GROUPINGS["six_reference"]+(RING,)):
+        try:
+            group_map(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("grouping negative missed")
+    print("PASS endpoint conservation, directed timing and three grouping negatives")
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)

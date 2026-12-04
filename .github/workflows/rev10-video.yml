@@ -219,6 +219,15 @@ jobs:
           vvp reports/sram-early-warning.vvp | tee reports/video-sram-early-warning.txt
       - name: ATX retained fault and STORE admission ideal model
         run: python3 simulation/video/test_atx_fault_retention.py | tee reports/video-atx-fault-retention.txt
+      - name: ATX retained fault RTL and delayed admission boundary
+        run: |
+          for profile in 0 1 2; do
+            iverilog -g2012 -s tb_atx_fault_retention -Ptb_atx_fault_retention.PROFILE=$profile -o "reports/atx-retention-$profile.vvp" simulation/{act74,act_datapath,phase_ring,sram_control}.v simulation/video/tb_atx_fault_retention.v
+            vvp "reports/atx-retention-$profile.vvp" | tee "reports/video-atx-retention-rtl-$profile.txt"
+          done
+          for fault in no_latch no_guard; do
+            vvp reports/atx-retention-0.vvp "+$fault" | tee "reports/video-atx-retention-negative-$fault.txt"
+          done
       - name: LMK IBIS metadata probe self-test (offline)
         run: python3 simulation/video/lmk_ibis_probe.py | tee reports/video-lmk-ibis-selftest.txt
       - name: LMK on-state IV screen self-test (offline)

@@ -189,6 +189,20 @@ jobs:
       - name: Split POR phase-ring release envelope
         run: |
           python3 simulation/video/test_vga_split_por_ring.py 2>&1 | tee reports/video-split-por-ring.txt
+      - name: Buck manufacturer model metadata probe self-test (offline)
+        run: python3 simulation/video/buck_model_probe.py | tee reports/video-buck-model-selftest.txt
+      - name: TPS543320 manufacturer model acquisition (explicit opt-in)
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[buck-model-probe]')
+        run: |
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          if curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 25 --max-filesize 1048576 https://www.ti.com/lit/zip/SLUM788 -o "$tmp"; then
+            if ! python3 simulation/video/buck_model_probe.py --archive "$tmp" | tee reports/video-buck-model-acquisition.txt; then
+              echo '::warning::Buck model metadata blocked; no electrical qualification'
+            fi
+          else
+            printf '%s\n' '{"status":"BLOCKED","reason":"manufacturer archive download failed","ngspice_compatibility":"NOT_TESTED","electrical_qualification":"BLOCKED"}' | tee reports/video-buck-model-acquisition.txt
+          fi
       - name: SRAM asynchronous inhibit candidate
         run: |
           iverilog -g2012 -s tb_sram_power_inhibit -o reports/sram-power-inhibit.vvp simulation/{act74,act_datapath,phase_ring,sram_control}.v simulation/video/tb_sram_power_inhibit.v

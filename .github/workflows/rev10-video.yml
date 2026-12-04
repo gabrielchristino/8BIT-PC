@@ -217,6 +217,8 @@ jobs:
         run: |
           iverilog -g2012 -s tb_sram_early_warning -o reports/sram-early-warning.vvp simulation/{act74,act_datapath,phase_ring,sram_control}.v simulation/video/tb_sram_early_warning.v
           vvp reports/sram-early-warning.vvp | tee reports/video-sram-early-warning.txt
+      - name: ATX retained fault and STORE admission ideal model
+        run: python3 simulation/video/test_atx_fault_retention.py | tee reports/video-atx-fault-retention.txt
       - name: LMK IBIS metadata probe self-test (offline)
         run: python3 simulation/video/lmk_ibis_probe.py | tee reports/video-lmk-ibis-selftest.txt
       - name: LMK on-state IV screen self-test (offline)

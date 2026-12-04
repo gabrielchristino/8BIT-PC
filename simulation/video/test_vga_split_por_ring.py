@@ -322,4 +322,82 @@ class SelfStartingRing(unittest.TestCase):
         self.assertLess(32-13-10-5-.5-3.5-1,0)
         print("BLOCKER: 26/32 initial ring states can have PH4 with other phases active; two-gate setup -11.5ns")
 
+
+def qualified(samples, delay):
+    since = None
+    out = []
+    for t, good in enumerate(samples):
+        if not good:
+            since = None
+        elif since is None:
+            since = t
+        out.append(since is not None and t-since >= delay)
+    return out
+
+def supervisory_sequence(rail5, rail3, d5, d3, dg):
+    root = [a and b for a,b in zip(qualified(rail5,d5), qualified(rail3,d3))]
+    return root, qualified(root,dg)
+
+class SupervisorStartupContract(unittest.TestCase):
+    """Contract after rail fault detection, not an analog supervisor model."""
+    def test_detected_rail_faults(self):
+        n = starts = 0
+        for up5,up3,d5,d3,dg,fault,when,duration in product(
+                (0,8),(0,8),(14,24),(14,24),(14,24),
+                (1,2,3),(20,70),(1,5)):
+            rail5 = [t>=up5 and not(fault&1 and when<=t<when+duration) for t in range(160)]
+            rail3 = [t>=up3 and not(fault&2 and when<=t<when+duration) for t in range(160)]
+            root, gate = supervisory_sequence(rail5,rail3,d5,d3,dg)
+            for t in range(160):
+                if not rail5[t] or not rail3[t]:
+                    self.assertFalse(root[t] or gate[t])
+                if gate[t]:
+                    self.assertTrue(t>=dg and all(root[t-dg:t+1]))
+                if gate[t] and (t==0 or not gate[t-1]):
+                    starts+=1
+                    # Abstract first edge, zero credited gate latency.
+                    first = t*1000000
+                    self.assertEqual(start_trace(((t-dg)*1000000+105,)*6,first=first),
+                                     [expected(k+1) for k in range(12)])
+            self.assertTrue(gate[-1])
+            n+=1
+        self.assertEqual((n,starts),(384,576))
+        print("SUPERVISOR detected rail profiles",n,"restart events",starts)
+        # Missing 3.3V reset channel, premature enable and circular startup.
+        a=[True]*100
+        b=[True]*60+[False]*40
+        root,gate=supervisory_sequence(a,b,14,14,14)
+        self.assertFalse(root[60] or gate[60])
+        self.assertTrue(qualified(a,14)[60])
+        self.assertTrue(root[14] and not gate[14] and gate[28])
+        self.assertTrue(qualified(a,14)[14] and not gate[14])
+        self.assertFalse(any(qualified([False]*100,14)))
+
+    def test_reference_budgets(self):
+        # TPS386000 threshold/timing, HCT14 CL50pF reference, LMK1C110x.
+        self.assertEqual([10+4*8,10+4*8,10+2*8],[42,42,26])
+        self.assertEqual(2*40+19+5+1,105)
+        self.assertEqual(14000000-105,13999895)
+        # Optimistic regulator lower limit; no resistor tolerance,
+        # transient or monitor assertion latency credited.
+        lower=3.135/.396
+        upper=(3.3*.985)/(.404+.010)
+        self.assertGreater(lower,upper)
+        self.assertAlmostEqual(lower,7.9166666667)
+        self.assertAlmostEqual(upper,7.8514492754)
+        self.assertLess(.396*upper,3.135)
+        self.assertGreater(.414*lower,3.3*.985)
+        print("BLOCKER exact-divider gain interval",lower,upper)
+        # 3.3V gate enable open drain level screen at 10k (1%).
+        for v,r in product((3.135,3.465),(9900,10100)):
+            self.assertGreater(v-r*50.3e-6,.75*v)
+            self.assertLess(.4,.25*v)
+            self.assertLess(v/r,0.001)
+        # Exploratory SENSE3 monitor of pulled-up 5V POR root.
+        rlo=1+99000/15150
+        rhi=1+101000/14850
+        self.assertGreater(rlo*.396,2.1)
+        self.assertLess(rhi*.414,4.75*113850/(113850+10100)-10100*2e-6)
+        print("PASS static enable screen; power sequencing and brownout timing OPEN")
+
 if __name__=="__main__": unittest.main(verbosity=2)

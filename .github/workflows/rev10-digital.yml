@@ -278,6 +278,8 @@ jobs:
             done
           done
           python3 simulation/rom_hex.py
+      - name: STORE capture zero-minimum delay corner screen
+        run: python3 simulation/test_store_capture_zero_min.py | tee reports/store-capture-zero-min.txt
       - name: Timing envelope screening
         run: python3 simulation/timing_envelope.py | tee reports/timing-envelope.txt
       - name: Event-driven DQ timing fixture

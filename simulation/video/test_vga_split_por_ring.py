@@ -254,4 +254,72 @@ class GatedClockContract(unittest.TestCase):
         self.assertEqual(5*TICK,160)
         print("PASS ideal common start; 18 schedules; brownout write inhibit remains OPEN")
 
+
+class SelfStartingRing(unittest.TestCase):
+    """Ideal binary state screen; no metastability or downstream gating."""
+    @staticmethod
+    def advance(state, mask=15):
+        q, frame = state
+        return ((q << 1) & 31) | int((q & mask) == 0), (q >> 4) & 1
+
+    @staticmethod
+    def valid(state):
+        q, frame = state
+        return q != 0 and (q & (q-1)) == 0 and frame == (q & 1)
+
+    def test_all_initial_states(self):
+        from collections import Counter
+        hist = Counter()
+        for q, frame in product(range(32), range(2)):
+            state = (q, frame)
+            for n in range(6):
+                if self.valid(state):
+                    break
+                state = self.advance(state)
+            else:
+                self.fail("failed recovery")
+            hist[n] += 1
+            for _ in range(10):
+                self.assertTrue(self.valid(state))
+                old = state[0]
+                state = self.advance(state)
+                self.assertEqual(state[0], ((old << 1) & 31) | (old >> 4))
+        self.assertEqual(dict(hist), {0:5, 1:5, 2:10, 3:12, 4:16, 5:16})
+        print("PASS 64 binary initial states; ring and FRAME recovery histogram", dict(sorted(hist.items())))
+
+    def test_feedback_dependencies(self):
+        good = []
+        for mask in range(32):
+            seen = {}
+            for q in (0,1,2,4,8,16):
+                key = q & mask
+                seen.setdefault(key, set()).add(int(q in (0,16)))
+            if all(len(v) == 1 for v in seen.values()):
+                good.append(mask)
+        self.assertEqual(good, [15,31])
+        for mask in (7,11,13,14):
+            omitted = 15 ^ mask
+            self.assertEqual(self.advance((omitted,0), mask)[0], (omitted << 1) | 1)
+        self.assertEqual(self.advance((16,0),31)[0],0)
+        print("PASS all 32 tap subsets; four taps necessary; five feedback mutations detected")
+
+    def test_startup_hazards_and_budget(self):
+        hazards = 0
+        for q in range(32):
+            state = (q,0)
+            bad = False
+            for _ in range(4):
+                q0 = state[0]
+                bad |= bool(q0 & 16 and q0 & (q0-1))
+                state = self.advance(state)
+            hazards += bad
+        self.assertEqual(hazards,26)
+        self.assertEqual(self.advance((31,0)),(30,1))
+        self.assertEqual(self.advance((0,0)),(1,0))
+        # Existing documented reference limits, not measured PCB values.
+        self.assertEqual(32-13-10.5-10-5-.5-3.5-1,-11.5)
+        self.assertEqual(32-13-5-.5-3.5-1,9)
+        self.assertLess(32-13-10-5-.5-3.5-1,0)
+        print("BLOCKER: 26/32 initial ring states can have PH4 with other phases active; two-gate setup -11.5ns")
+
 if __name__=="__main__": unittest.main(verbosity=2)

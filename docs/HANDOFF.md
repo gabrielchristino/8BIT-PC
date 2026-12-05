@@ -1,12 +1,12 @@
-# ISA-1 — checkpoint de retomada
-Atualizado: 2026-12-05 | Branch: rev10/development
-Leia AGENTS.md e CI_STATUS.json/MD; confira HEAD/checks por SHA. Status automático é fonte para contagens e resultados, não decisões.
-
-## Estado e próxima ação
-- #172 auditoria real de gate ownership/fanout aprovada; Q0 entrada NAND fixa VCC 48pF, Q7 36/42/42pF com U48D/U49C. #173 publicação automática confirmada em 287c371, sem alteração de hardware.
-- #175 (8e93ef7, run 47580152479, tentativa 1) aprovada em vídeo; logs confirmam seis perfis e dois negativos. RGB_SEL +44ns, HS/VS +58ns não são janela analógica do monitor.
-- Usuário autorizou materializar candidato experimental 67 separado sobre sixmux70 e avançar testes integrados; 62 somente após aprovação de 67. Preservar referência 70. Auditar pinagem/grade Flash18 bits, U306/HCT14, U221C/D, SRAM e cargas; integrar CPU VSYNC/KSEL sem deslocar oracle, exportar ERC/BOM/XML e executar orçamento real de CIs, equivalência e negativos. Não promover antes dos gates; se falhar investigar sem aumentar CIs automaticamente.
-- Referência 72, candidato 70 validado em regressão; 67 apenas projeção, 62 exploratório. Teto72. Preservar série74, RGB332 contínuo, teclado8x8, ISA, armazenamento e proteção SRAM/ATX.
-
-## Bloqueios
-Fabricação BLOCKED: qualificação elétrica, skew/carga/reset real, supervisor U59/ATX, integração, layout/DRC. Sem validação física. ISA-1 Virtual reservado para integração. Sem API paga ou agente externo.
+# ISA-1 — próxima rodada
+2026-12-05 | rev10/development
+SHA técnico 8e93ef7e274821221020bdb375aaba50ad9963d9; run 47580152479 (#175), vídeo aprovado conforme CI_STATUS. Regressão completa #173; referência 70 auditada. 67 ainda projetado.
+## Próxima alteração
+Integrar VSYNC/KSEL nativo ao raster10 registrado com blanking dividido, em fixture separada.
+Fontes: simulation/video/test_raster10_split_cpu.py, tb_vga_sync_boot.v, gen_vga_sync_boot.py --pre-receiver e test_sixmux_coexist.py. Preservar testes anteriores.
+Aceite: ambos resíduos de polling, latência independente, marcador, retorno teclado 8 bits, KSEL one-hot, guarda SRAM integral, ausência WE, raster contínuo durante reset CPU; perfis temporais e negativos. Não deslocar observadores para esconder falhas.
+Publicar teste e integrar CI; depois materializar netlist 67 separada, ERC/BOM e regressão completa. 62 somente após aprovação 67.
+## Limites
+U208/U209/U222 removíveis apenas após evidência; U221C/D preservados. Auditar Flash18, U306/HCT14, cargas e reset PH0. RGB_SEL +44ns e HS/VS +58ns não são aperturas analógicas.
+Fabricação bloqueada: qualificação elétrica, supervisor U59/ATX, layout/DRC e ensaio físico.
+Protocolo de leitura simplificado por autorização do usuário; histórico anterior preservado em 5f17ad81. Nenhuma alteração de hardware nesta rodada. Conferir checks/logs reais antes de editar código.

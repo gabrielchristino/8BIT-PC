@@ -309,6 +309,9 @@ jobs:
       - name: Six-mux 72 versus 70 IC keyboard and VGA coexistence
         run: |
           PYTHONPATH=. python3 simulation/video/test_sixmux_coexist.py 2>&1 | tee reports/sixmux-coexist-summary.txt
+      - name: Six-mux coexistence with registered flags and PH0 INIT
+        run: |
+          PYTHONPATH=. python3 simulation/video/test_sixmux_flags.py 2>&1 | tee reports/sixmux-flags-summary.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

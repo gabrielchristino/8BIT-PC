@@ -3,11 +3,12 @@ Atualizado: 2026-12-05 | Branch: rev10/development
 Leia AGENTS.md primeiro. Este arquivo é um índice curto substituível, não evidência primária. Confirme o HEAD e o diff antes de agir.
 
 ## Revisão e CI verificadas
-- SHA técnico observado: `f910ca62e85b7891e3fc793c29a2700838e4816b` (raster10 temporizado).
-- Última execução técnica: [#166 — 47559563622](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47559563622), tentativa 1, SHA e branch confirmados; **FAILURE**.
+- SHA técnico observado: `f6eff3c28fe50d2418407699a3bd9062b40366ba` (correção exclusiva do prefixo inválido no testbench raster10, diff remoto conferido).
+- Execução atual: [#167 — 47561969745](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47561969745), tentativa 1, SHA e branch confirmados, **IN_PROGRESS**; resultado ainda não validado nesta sessão.
+- Execução técnica anterior: [#166 — 47559563622](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47559563622), tentativa 1, SHA e branch confirmados; **FAILURE**.
 - Plan aprovado; video e consolidate falharam; inventory, digital, asymmetric, combined, diagnose, reset-timing, skew, refined, keyboard e keyboard-core omitidos.
 - Logs: [video 145797529153](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47559563622/job/145797529153), [consolidate 145803173305](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47559563622/job/145803173305). 187 evidências, nenhuma obrigatória ausente, fabricação BLOCKED. Artefatos identificados 15950083295 (video), 15950043678 (summary); não baixados.
-- Última execução técnica aprovada: [#165 — 47557525977](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47557525977), SHA `044abb13e005bb8ded47d213ba6bf9bbbd0177b3`, validação parcial video. Não atribuir resultado ao HEAD documental. Este checkpoint e a alteração de AGENTS não devem disparar CI.
+- Última execução técnica aprovada: [#165 — 47557525977](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47557525977), SHA `044abb13e005bb8ded47d213ba6bf9bbbd0177b3`, validação parcial video. Não atribuir resultado ao HEAD documental. O checkpoint exclusivamente documental não dispara CI.
 
 ## Estado de engenharia
 - Referência 72 CIs flags72-atx; candidato 70 (dois ACT157 + quatro ACT153) ainda não promovido para fabricação. Meta exploratória 62; teto 72. Sem redução de requisitos nem novos CIs sem autorização.
@@ -16,7 +17,7 @@ Leia AGENTS.md primeiro. Este arquivo é um índice curto substituível, não ev
 - Causa confirmada da falha #166: Icarus reportou `simulation/video/tb_raster10_timed.v:1: syntax error`. Conteúdo remoto da primeira linha tem prefixo literal indevido `function raw() { [native code] }` antes da diretiva timescale. A simulação nova não iniciou; não é falha elétrica demonstrada. Nenhum dos oito perfis novos foi executado.
 
 ## Próxima ação executável
-1. Correção pontual do prefixo espúrio aplicada neste commit técnico; verificar diff/HEAD e localizar nova execução pelo SHA exato. Compilação ainda pendente CI, nenhum resultado novo presumido. O SHA observado acima corresponde à falha anterior; não atribuir esse resultado ao commit corretivo.
+1. Correção pontual publicada no SHA técnico indicado acima; diff remoto confirma alteração exclusiva da primeira linha do Verilog e documentação. Consultar o resultado da execução atual por SHA, sem repetir CI nem presumir aprovação. A falha #166 corresponde ao SHA f910ca6 anterior.
 2. Publicar commit rastreável e consultar check-runs pelo SHA exato. Verificar os oito positivos de 209150 posições cada (1673200 total), 256 cores e resets; três negativos específicos (skew21, Flash70, carry). Corrigir eventuais falhas adicionais com evidência, não presumir sucesso.
 3. Se aprovar, verificar alinhamento de OUT/VSYNC, reset e margens com distribuição existente. Hipótese ainda não testada: reaproveitar U201 ACT244, transferir captura para PH2 e reaproveitar U47B para liberar reset em PH0; comparar carga/rotas e recuperação, sem acrescentar CI. Atenção: modelo atual de reset e atraso é simplificado; não promover 67 até equivalência, timing, netlist/ERC/BOM e coexistência.
 

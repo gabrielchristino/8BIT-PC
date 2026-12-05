@@ -5,7 +5,7 @@ Leia AGENTS.md primeiro. Índice operacional, não evidência primária. Confira
 ## CI confirmada
 - Último SHA técnico aprovado: f6eff3c28fe50d2418407699a3bd9062b40366ba, [#167 47561969745](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47561969745), tentativa1, sucesso parcial video. Plan/video/consolidate success, outros dez módulos omitidos. Logs 145805146418/145811179829; 198 evidências, nenhuma ausente, artefato15950519081 não baixado, fabricação BLOCKED.
 - #167 raster10: 8 positivos x209150=1673200 posições, 16 resets, 256 cores. Negativos skew21/55, skew10/70 detectados por decode setup; carry detectado i16. 55ns/skew10/rota2: setup11ns, feedback24.4ns, hold51ns. Não qualifica hardware.
-- SHA técnico atual: 8aa0c8653065998d1951bce95cef76631f5fc1a6; [#168 47564304219](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47564304219), tentativa 1, status observado in_progress, conclusão pendente. Teste PH0 release; consultar logs/check-runs pelo SHA exato. HEAD documental posterior não dispara CI.
+- #168 SHA 8aa0c8653065998d1951bce95cef76631f5fc1a6, [47564304219](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47564304219), tentativa1, failure video/consolidate, plan success, dez módulos omitidos; 200 evidências, nenhuma ausente; logs 145812548239/145816653117, artefato15951702142 não baixado. Falha no gate de cobertura do primeiro perfil PH0; estímulo repetido em 16 boots de 400 posições cobre apenas216/256 cores visíveis, cálculo independente. Novo estímulo deslocado por 17*resets cobre256 por união, sem alteração de critérios. Commit corretivo nesta rodada, CI pendente.
 
 ## Estado
 - Referência 72 CIs flags72-atx; candidato 70 seis mux (2 ACT157 +4 ACT153) validado parcialmente, não promovido para fabricação. #159 ERC/BOM/65536 bits; #162 CPU, #163 teclado/VGA, #164 flags/PH0 (4126560 posições), #165 ATX/STORE (5120 avisos,11232 escritas). Preservar evidências e candidatos.
@@ -13,7 +13,7 @@ Leia AGENTS.md primeiro. Índice operacional, não evidência primária. Confira
 - #166 erro de sintaxe de testbench corrigido #167. Não repetir investigação antiga sem evidência nova.
 
 ## Próxima ação
-1. Verificar nova CI pelo SHA técnico. test_raster10_reset.py: 32 positivos previstos, 512 resets,204800 posições, 2 negativos PH1 (perda primeira sample/guarda recovery). PH0 nos dois FF existentes, não U47B adicional; atraso comum reset proxy, sem qualificação física. Preservar testes anteriores.
+1. Verificar CI corretiva pelo SHA técnico, sem presumir aprovação. test_raster10_reset.py: 32 positivos previstos, 512 resets,204800 posições, 2 negativos PH1 (perda primeira sample/guarda recovery). PH0 nos dois FF existentes, não U47B adicional; atraso comum reset proxy, sem qualificação física. Preservar testes anteriores.
 2. Se passar, auditar pinagem e cargas U201, H/V/PH2/PH0, manter V_CLK STORE e diagnóstico PH1/PH3; comparar viabilidade com netlist, depois integração OUT/VSYNC e CPU, ATX e ERC/BOM. Se falhar, analisar logs e corrigir com evidência, sem reduzir testes.
 3. Atualizar HANDOFF por substituição após cada etapa; distinguir SHA técnico e HEAD documental.
 

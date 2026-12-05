@@ -51,6 +51,12 @@ def fixture():
    if(resets!=16 || checks!=6400 || colors!=={256{1'b1}})
      $fatal(1,"raster10 reset coverage");
 """)
+    # Short boot traces restart at the same raster position. Shift the
+    # stimulus across boots so blanking cannot hide the same 40 colors.
+    src=once(src,"color=i[7:0]^8'h9b;",
+        "color=(i+17*resets)^8'h9b;")
+    src=once(src,'$fatal(1,"raster10 reset coverage");',
+        '$fatal(1,"raster10 reset coverage: resets=%0d checks=%0d colors=%0d",resets,checks,$countones(colors));')
     out=R/"raster10-reset-generated.v"
     out.write_text(src)
     return out

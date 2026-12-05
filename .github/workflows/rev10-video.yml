@@ -315,6 +315,9 @@ jobs:
       - name: Six-mux data path and ATX retained warning coexistence
         run: |
           PYTHONPATH=. python3 simulation/video/test_sixmux_atx.py 2>&1 | tee reports/sixmux-atx-summary.txt
+      - name: Ten-package raster phase-relocated timing comparison
+        run: |
+          python3 simulation/video/test_raster10_timed.py 2>&1 | tee reports/raster10-summary.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

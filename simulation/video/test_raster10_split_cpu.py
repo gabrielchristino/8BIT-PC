@@ -98,7 +98,8 @@ def main():
     for i,profile in enumerate(profiles):
         run(profile,str(i))
     run(profiles[2],"bad-blank",("+bad_split",),reason="raster10 split RGB mismatch")
-    run(("max",0,15,0,0,0,10,35,10),"late-blank",reason="raster10 split RGB mismatch")
+    # Late branch B can violate visibility before a nonzero RGB bit exposes it.
+    run(("max",0,15,0,0,0,10,35,10),"late-blank",reason="raster10 split blanking mismatch")
     print("PASS RASTER10_SPLIT: six profiles, 1292100 positions, 102 resets, two negatives; RGB_SEL only")
 
 if __name__=="__main__":

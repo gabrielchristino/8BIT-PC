@@ -1,4 +1,4 @@
-function raw() { [native code] }`timescale 1ns/1ps
+`timescale 1ns/1ps
 // Ten-package architecture: 5 ACT161, ACT273, ACT04, ACT74, ACT244, Flash.
  // Event-delay screen; clock skew and routing are explicit hypotheses.
 module tb_raster10_timed;

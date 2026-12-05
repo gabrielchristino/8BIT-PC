@@ -222,6 +222,8 @@ jobs:
           PYTHONPATH=. python3 tools/rev10_atx_ph2_candidate.py --compare reports/flags70-por-ce-netlist.xml reports/flags72-atx-netlist.xml | tee reports/flags72-atx-audit.txt
           kicad-cli sch export bom -o reports/flags72-atx-bom.csv "$schematic"
           tar -czf reports/flags72-atx-kicad.tar.gz -C "$candidate" .
+      - name: Enforce active candidate 72-IC budget
+        run: python3 tools/rev10_ic_budget.py reports/flags72-atx-netlist.xml | tee reports/flags72-atx-ic-budget.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

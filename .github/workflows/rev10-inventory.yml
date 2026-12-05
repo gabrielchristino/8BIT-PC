@@ -211,6 +211,17 @@ jobs:
           kicad-cli sch export bom -o reports/flags70-por-ce-bom.csv "$schematic"
           PYTHONPATH=. python3 tools/rev10_power_inventory.py reports/flags70-por-ce-netlist.xml | tee reports/flags70-por-ce-power-inventory.txt
           tar -czf reports/flags70-por-ce-kicad.tar.gz -C "$candidate" .
+      - name: Separate cumulative 72-IC ATX PH2 and POR distribution candidate
+        shell: bash
+        run: |
+          candidate=$(mktemp -d)
+          PYTHONPATH=. python3 tools/rev10_atx_ph2_candidate.py --generate "$candidate"
+          schematic="$candidate/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/flags72-atx-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/flags72-atx-netlist.xml "$schematic"
+          PYTHONPATH=. python3 tools/rev10_atx_ph2_candidate.py --compare reports/flags70-por-ce-netlist.xml reports/flags72-atx-netlist.xml | tee reports/flags72-atx-audit.txt
+          kicad-cli sch export bom -o reports/flags72-atx-bom.csv "$schematic"
+          tar -czf reports/flags72-atx-kicad.tar.gz -C "$candidate" .
       - uses: actions/upload-artifact@v4
         if: always()
         with:

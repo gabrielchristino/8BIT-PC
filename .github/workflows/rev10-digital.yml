@@ -7,13 +7,17 @@ permissions:
 jobs:
   sram:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Rev10 candidate 72 versus 70 timed mux comparison
+        run: |
+          mkdir -p reports
+          python3 simulation/test_rev10_sixmux_timing.py 2>&1 | tee reports/sixmux-summary.txt
       - name: Functional SRAM regression
         run: |
           mkdir -p reports

@@ -238,6 +238,8 @@ jobs:
           tar -czf reports/flags70-atx-sixmux-kicad.tar.gz -C "$candidate" .
       - name: Ten-package raster clock and reset allocation screen
         run: PYTHONPATH=. python3 tools/rev10_raster10_clock_plan.py reports/flags70-atx-sixmux-netlist.xml | tee reports/raster10-clock-plan.txt
+      - name: Raster10 gate reuse and output fanout screen
+        run: PYTHONPATH=. python3 tools/rev10_raster10_gate_plan.py reports/flags70-atx-sixmux-netlist.xml | tee reports/raster10-gate-plan.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

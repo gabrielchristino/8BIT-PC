@@ -9,7 +9,8 @@ Leia AGENTS.md primeiro. Índice operacional, não evidência primária. Confira
 
 - Último SHA técnico aprovado: 5fd4d502395b4763263077065ae891e86f228238, [#169 47566052036](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47566052036), tentativa1, plan/video/consolidate success, dez módulos omitidos, 233 evidências, nenhuma ausente. Logs145817977908/145823342000, artefato15952219732 não baixado. 32 positivos,512 resets,204800 posições,256 cores; dois negativos PH1 detectados. Fabricação BLOCKED.
 - Último SHA técnico aprovado: ad9e19a3bdede4a260bf00570090c758f72f73d8, [#170 47568133603](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47568133603), tentativa1, 17/17 jobs, 11/11 módulos, 719 evidências, nenhuma ausente. Logs145832533030/145824566505/145824566491/145824566571, artefato15954361734 não baixado. Oito canais e seis negativos passaram. Fabricação BLOCKED.
-- SHA técnico atual: bfb63fb259e4edd76ee0af41e50071fd4fa47b84; [#171 47571200783](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47571200783), tentativa 1, status observado queued, conclusão pendente. test_raster10_reuse.py: testar U221A/B e U105F com polaridade LUT bit2 invertida, mux preservado, 9 perfis/1938150 posições/153 resets/3 negativos previstos. NAND 10ns e HCT14 40ns referência; observação +58ns não é janela CPU. Nenhum novo esquema.
+- Último SHA técnico aprovado: bfb63fb259e4edd76ee0af41e50071fd4fa47b84, [#171 47571200783](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47571200783), tentativa1, plan/video/consolidate success, dez omitidos; 246 evidências, nenhuma ausente. Logs145834266971/145838476479; artefatos15954985939/15955105158 não baixados. Nove positivos,1938150 posições,153 resets,256 cores/mux8; três negativos específicos detectados. Fabricação BLOCKED.
+- Nova etapa: auditoria gate_plan sobre XML sixmux, quatro overlays de carga, oito negativos; CI pendente. Q0 56->48pF com NAND entrada fixa VCC; Q7 84->36pF raiz e 42/42pF ramos com U48D/U49C recuperados. Cargas proxy, sem novo esquema.
 
 ## Estado
 - Referência 72 CIs flags72-atx; candidato 70 seis mux (2 ACT157 +4 ACT153) validado parcialmente, não promovido para fabricação. #159 ERC/BOM/65536 bits; #162 CPU, #163 teclado/VGA, #164 flags/PH0 (4126560 posições), #165 ATX/STORE (5120 avisos,11232 escritas). Preservar evidências e candidatos.
@@ -17,8 +18,8 @@ Leia AGENTS.md primeiro. Índice operacional, não evidência primária. Confira
 - #166 erro de sintaxe de testbench corrigido #167. Não repetir investigação antiga sem evidência nova.
 
 ## Próxima ação
-1. Confirmar nova CI por SHA e logs; exigir nove perfis/1938150 posições/153 resets/256 cores/mux8, três negativos (polaridade, mux, HCT50). Verificar falhas antes de avançar.
-2. Se aprovar, auditar U105F livre e demais endpoints na netlist real, carga e atraso de HS/VS, restaurar U47B/U48/U49, integrar OUT/VSYNC/KSEL, gerar candidato isolado e ERC/BOM. Preservar U221C/D, remover U208/U209/U222 somente se equivalência demonstrada; 67 hipotético, alternativa68 se necessário. Não confundir teste isolado com aprovação física.
+1. Confirmar CI pelo SHA e logs; exigir tools/rev10_raster10_gate_plan.py, disponibilidade U105F, restauração gates, quatro overlays e oito negativos. Verificar se todos os endpoints reais conferem, não mascarar falhas.
+2. Se aprovar, testar temporização split blanking e NAND entrada fixa, OUT/VSYNC/KSEL com CPU, níveis HCT14/U306 e Flash 18 bits pinagem/grade, carga/skew; só depois gerar 67 separado com ERC/BOM/netlist. Se split inviável, comparar alternativa segura; não impor 67/62. Preservar U221C/D e SRAM. Não confundir overlay com netlist67.
 3. Atualizar HANDOFF por substituição após cada etapa; distinguir SHA técnico e HEAD documental.
 
 ## Bloqueios

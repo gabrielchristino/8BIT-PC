@@ -7,7 +7,7 @@ permissions:
 jobs:
   raster:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 25
     defaults:
       run:
         shell: bash
@@ -306,6 +306,9 @@ jobs:
       - name: RGB222 reduced palette and 1.5m cable comparison
         run: |
           python3 simulation/video/test_rgb222_candidate.py 2>&1 | tee reports/video-rgb222-candidate.txt
+      - name: Six-mux 72 versus 70 IC keyboard and VGA coexistence
+        run: |
+          PYTHONPATH=. python3 simulation/video/test_sixmux_coexist.py 2>&1 | tee reports/sixmux-coexist-summary.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

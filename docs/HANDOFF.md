@@ -4,8 +4,8 @@ Leia AGENTS.md e CI_STATUS.json/MD; confira HEAD/checks por SHA. Status automát
 
 ## Estado e próxima ação
 - #172 auditoria real de gate ownership/fanout aprovada; Q0 entrada NAND fixa VCC 48pF, Q7 36/42/42pF com U48D/U49C. #173 publicação automática confirmada em 287c371, sem alteração de hardware.
-- #174 (b9ecda8, run 47577072836): seis perfis positivos aprovados; bad-blank detectado por RGB mismatch; late-blank detectado por blanking mismatch, mas harness esperava RGB mismatch. Correção exclusiva do motivo esperado em 8e93ef7, sem alteração de atrasos, observadores ou hardware. CI pendente; confirmar dois negativos e seis positivos pelo SHA. RGB_SEL +44ns, HS/VS +58ns não são janela analógica do monitor.
-- Se aprovado, integrar CPU VSYNC/KSEL e verificar captura nativa sem deslocar arbitrariamente oracle, níveis HCT14/U306, Flash18 bits/pinagem/grade, carga/skew; gerar 67 separado com ERC/BOM/netlist depois. Preservar U221C/D e SRAM. Se split inviável, comparar alternativa segura.
+- #175 (8e93ef7, run 47580152479, tentativa 1) aprovada em vídeo; logs confirmam seis perfis e dois negativos. RGB_SEL +44ns, HS/VS +58ns não são janela analógica do monitor.
+- Usuário autorizou materializar candidato experimental 67 separado sobre sixmux70 e avançar testes integrados; 62 somente após aprovação de 67. Preservar referência 70. Auditar pinagem/grade Flash18 bits, U306/HCT14, U221C/D, SRAM e cargas; integrar CPU VSYNC/KSEL sem deslocar oracle, exportar ERC/BOM/XML e executar orçamento real de CIs, equivalência e negativos. Não promover antes dos gates; se falhar investigar sem aumentar CIs automaticamente.
 - Referência 72, candidato 70 validado em regressão; 67 apenas projeção, 62 exploratório. Teto72. Preservar série74, RGB332 contínuo, teclado8x8, ISA, armazenamento e proteção SRAM/ATX.
 
 ## Bloqueios

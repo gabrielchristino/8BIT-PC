@@ -96,6 +96,26 @@ class Distribution(unittest.TestCase):
         print('ATX_POR_RELEASE optimistic/zero_min',optimistic,zero_min)
         print('BLOCKED load proxy, zero-min release, physical clock skew and emergency assertion')
 
+    def test_vendor_reference_and_layout_contract(self):
+        # TI SCAS535E p5 ACT08 1..10ns, SCAS520J p6 ACT74
+        # rising Q 4..13ns: only under the reference test conditions.
+        # Do not replace the zero-min counterexample with these numbers.
+        self.assertEqual(ring_profiles(4,1,3),(32768,32768))
+        def margin(skew,route,qmin=4,bmin=1):
+            return qmin+bmin-skew-2,31-(13+10+route+skew)
+        self.assertEqual(margin(3,3),(0,2))
+        self.assertEqual(margin(3,5),(0,0))
+        self.assertEqual(margin(2,5),(1,1))
+        self.assertLess(min(margin(2,5,0,0)),0)
+        self.assertLess(min(margin(4,3)),0)
+        self.assertLess(min(margin(2,7)),0)
+        # Separate conditional feedback hold with engineering guard2ns.
+        self.assertEqual(3-1-2,0)
+        self.assertEqual(3-.5-2,.5)
+        self.assertLess(0-.5-2,0)
+        print('ATX_POR_REFERENCE_MARGIN_NS',margin(3,3),margin(2,5))
+        print('BLOCKED actual min/max, capacitance, skew, feedback hold and non-ring reset')
+
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)

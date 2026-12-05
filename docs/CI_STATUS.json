@@ -2,74 +2,36 @@
   "schema_version": 1,
   "branch": "rev10/development",
   "latest": {
-    "sha": "c0829f1ebf747c66a0897b569ac31947bf07f863",
+    "sha": "b9ecda8c8a514eed1eee285a55adb9cdd6f47826",
     "branch": "rev10/development",
     "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 47574672020,
-    "run_number": 173,
+    "run_id": 47577072836,
+    "run_number": 174,
     "attempt": 1,
-    "validation_status": "success",
+    "validation_status": "failure",
     "plan": "success",
-    "consolidate": "success",
+    "consolidate": "failure",
     "selected": [
-      "inventory",
-      "digital",
-      "asymmetric",
-      "combined",
-      "diagnose",
-      "reset-timing",
-      "skew",
-      "refined",
-      "keyboard",
-      "keyboard-core",
       "video"
     ],
     "results": {
-      "inventory": "success",
-      "digital": "success",
-      "asymmetric": "success",
-      "combined": "success",
-      "diagnose": "success",
-      "reset-timing": "success",
-      "skew": "success",
-      "refined": "success",
-      "keyboard": "success",
-      "keyboard-core": "success",
-      "video": "success"
+      "inventory": "skipped",
+      "digital": "skipped",
+      "asymmetric": "skipped",
+      "combined": "skipped",
+      "diagnose": "skipped",
+      "reset-timing": "skipped",
+      "skew": "skipped",
+      "refined": "skipped",
+      "keyboard": "skipped",
+      "keyboard-core": "skipped",
+      "video": "failure"
     },
-    "full_regression": true,
+    "full_regression": false,
     "report_verified": true,
-    "evidence_files": 733,
+    "evidence_files": 256,
     "missing_required_evidence": [],
-    "fabrication_approved": false,
-    "netlist_counts": {
-      "reference_72": {
-        "netlist": "flags72-atx-netlist.xml",
-        "ics": 72,
-        "types": 23,
-        "other_refs": {
-          "C": 86,
-          "J": 10,
-          "R": 44,
-          "X": 1,
-          "Q": 8,
-          "T": 7
-        }
-      },
-      "candidate_70": {
-        "netlist": "flags70-atx-sixmux-netlist.xml",
-        "ics": 70,
-        "types": 25,
-        "other_refs": {
-          "C": 84,
-          "J": 10,
-          "R": 44,
-          "X": 1,
-          "Q": 8,
-          "T": 7
-        }
-      }
-    }
+    "fabrication_approved": false
   },
   "last_success": {
     "sha": "c0829f1ebf747c66a0897b569ac31947bf07f863",

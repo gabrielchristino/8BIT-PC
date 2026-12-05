@@ -3,11 +3,11 @@
 Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEERING_LOG.
 
 - Branch: rev10/development
-- Execução: [#173](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47574672020) / tentativa 1
-- SHA validado: \`c0829f1ebf747c66a0897b569ac31947bf07f863\`
-- Resultado da validação: **SUCCESS**
-- Escopo: completo
-- Evidências: 733
+- Execução: [#174](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47577072836) / tentativa 1
+- SHA validado: \`b9ecda8c8a514eed1eee285a55adb9cdd6f47826\`
+- Resultado da validação: **FAILURE**
+- Escopo: parcial
+- Evidências: 256
 - Evidências obrigatórias ausentes: []
 - Último sucesso: #173 / tentativa 1 / c0829f1ebf74
 - Última regressão completa aprovada: #173 / tentativa 1 / c0829f1ebf74
@@ -16,18 +16,18 @@ Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEE
 | Módulo | Resultado |
 |---|---|
 | plan | success |
-| inventory | success |
-| digital | success |
-| asymmetric | success |
-| combined | success |
-| diagnose | success |
-| reset-timing | success |
-| skew | success |
-| refined | success |
-| keyboard | success |
-| keyboard-core | success |
-| video | success |
-| consolidate | success |
+| inventory | skipped |
+| digital | skipped |
+| asymmetric | skipped |
+| combined | skipped |
+| diagnose | skipped |
+| reset-timing | skipped |
+| skew | skipped |
+| refined | skipped |
+| keyboard | skipped |
+| keyboard-core | skipped |
+| video | failure |
+| consolidate | failure |
 
 ## Última contagem de CIs observada em XML exportado
 

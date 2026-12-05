@@ -318,6 +318,9 @@ jobs:
       - name: Ten-package raster phase-relocated timing comparison
         run: |
           python3 simulation/video/test_raster10_timed.py 2>&1 | tee reports/raster10-summary.txt
+      - name: Ten-package raster PH0 reset release timing
+        run: |
+          python3 simulation/video/test_raster10_reset.py 2>&1 | tee reports/raster10-reset-summary.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

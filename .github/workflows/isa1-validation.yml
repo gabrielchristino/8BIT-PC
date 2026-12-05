@@ -31,6 +31,7 @@ jobs:
         run: |
           python3 tools/test_ci_select.py
           python3 tools/test_ci_report.py
+          python3 tools/test_ci_status.py
       - id: plan
         env:
           REQUESTED: ${{ inputs.modules || 'auto' }}
@@ -100,3 +101,23 @@ jobs:
         with:
           name: isa1-validation-summary
           path: reports/
+  publish-status:
+    if: ${{ always() && github.ref == 'refs/heads/rev10/development' }}
+    needs: [plan, inventory, digital, asymmetric, combined, diagnose, reset-timing, skew, refined, keyboard, keyboard-core, video, consolidate]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: isa1-validation-summary
+          path: status-input
+      - name: Publish guarded compact validation status
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          SELECTED: ${{ needs.plan.outputs.selected }}
+        run: python3 tools/ci_status.py

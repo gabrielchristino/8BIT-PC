@@ -1,6 +1,7 @@
 """Consolidate current-run evidence without interpreting arbitrary log text as PASS."""
 import json, os
 from pathlib import Path
+from ci_status import inventory
 
 def build(needs, selected, root):
     rows={k:v["result"] for k,v in needs.items() if k!="plan"}
@@ -24,6 +25,8 @@ def main():
     selected=json.loads(os.environ.get("SELECTED") or "[]")
     report=build(needs,selected,Path("evidence"))
     report.update(sha=os.environ["GITHUB_SHA"],run_id=os.environ["GITHUB_RUN_ID"],attempt=os.environ["GITHUB_RUN_ATTEMPT"])
+    # Optional inventory metadata is based on actual exported XML, not log text.
+    report["netlist_counts"]=inventory(Path("evidence"),report["results"])
     out=Path("reports");out.mkdir(exist_ok=True)
     (out/"validation.json").write_text(json.dumps(report,indent=2)+"\n")
     lines=["## ISA-1 validation","SHA: `"+report["sha"]+"`","", "| Module | Result |","|---|---|"]

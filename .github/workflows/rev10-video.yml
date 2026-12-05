@@ -242,6 +242,8 @@ jobs:
         run: python3 simulation/video/test_atx_capture_contract.py 2>&1 | tee reports/video-atx-capture-contract.txt
       - name: ATX POR distribution and reset release screen
         run: python3 simulation/video/test_atx_por_distribution.py 2>&1 | tee reports/video-atx-por-distribution.txt
+      - name: ATX staged reset and common clock start screen
+        run: python3 simulation/video/test_atx_clock_start.py 2>&1 | tee reports/video-atx-clock-start.txt
       - name: LMK IBIS metadata probe self-test (offline)
         run: python3 simulation/video/lmk_ibis_probe.py | tee reports/video-lmk-ibis-selftest.txt
       - name: LMK on-state IV screen self-test (offline)

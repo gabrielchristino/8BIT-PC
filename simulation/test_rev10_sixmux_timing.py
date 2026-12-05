@@ -55,9 +55,9 @@ def fixture(corner):
         tb += [f"reg d{kind}=0,s{kind}=0; wire y{kind};",
                f"timed{kind} u{kind}("+",".join([f"d{kind}","1'b0"]+["1'b0"]*(n-2)+[f"s{kind}"]+["1'b0"]*(k-1)+[f"y{kind}"])+");"]
         for signal,value,edge,delay in ((f"d{kind}",1,"posedge",dr),(f"d{kind}",0,"negedge",df),(f"d{kind}",1,"posedge",dr),(f"s{kind}",1,"negedge",sf),(f"s{kind}",0,"posedge",sr)):
-            checks += [f"#30; t=$realtime; {signal}={value};",
-                       f"@({edge} y{kind}); if($realtime-t != {delay}) $fatal(1,\"ARC {kind} {signal} expected {delay} got %0.3f\",$realtime-t);"]
-    tb += ["realtime t; initial begin"]+checks+["$display(\"PASS independent data/select rise/fall arc fixture\"); $finish; end","initial #2000 $fatal(1,\"ARC timeout\");","endmodule"]
+            checks += [f"#30; t_ps=$rtoi($realtime*1000.0+0.5); {signal}={value};",
+                       f"@({edge} y{kind}); if($rtoi($realtime*1000.0+0.5)-t_ps != {round(delay*1000)}) $fatal(1,\"ARC {kind} {signal} expected {delay} ns got %0d ps\",$rtoi($realtime*1000.0+0.5)-t_ps);"]
+    tb += ["integer t_ps; initial begin"]+checks+["$display(\"PASS independent data/select rise/fall arc fixture\"); $finish; end","initial #2000 $fatal(1,\"ARC timeout\");","endmodule"]
     src=W/"arc.v"
     src.write_text("`timescale 1ns/1ps\n"+models+"\n"+"\n".join(tb))
     exe=str(W/"arc.vvp")
@@ -69,6 +69,17 @@ def fixture(corner):
         log=R/"sixmux-arc-negative.txt"
         run(["vvp",exe],log,expected=1)
         assert "ARC 151 d151 expected" in log.read_text()
+        # One-precision-tick mutation must also be rejected (no widened tolerance).
+        correct=src.read_text()
+        arc=f"(d0 => y)=({TABLE[151]['max'][0]},{TABLE[151]['max'][1]});"
+        bad=f"(d0 => y)=({TABLE[151]['max'][0]+0.001:.3f},{TABLE[151]['max'][1]});"
+        assert arc in correct
+        src.write_text(correct.replace(arc,bad,1))
+        run(["iverilog","-g2012","-gspecify","-s","tb_arc","-o",exe,str(src)])
+        log=R/"sixmux-arc-one-ps-negative.txt"
+        run(["vvp",exe],log,expected=1)
+        assert "ARC 151 d151 expected 14.1 ns got 14101 ps" in log.read_text()
+        src.write_text(correct)
 
 def datapath(arch,corner,extra):
     src=Path("simulation/cpu_bus.v").read_text()

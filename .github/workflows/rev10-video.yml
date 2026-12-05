@@ -244,6 +244,15 @@ jobs:
         run: python3 simulation/video/test_atx_por_distribution.py 2>&1 | tee reports/video-atx-por-distribution.txt
       - name: ATX staged reset and common clock start screen
         run: python3 simulation/video/test_atx_clock_start.py 2>&1 | tee reports/video-atx-clock-start.txt
+      - name: ATX KiCad split POR endpoint RTL comparison
+        shell: bash
+        run: |
+          for a in 1 10; do
+            for b in 1 10; do
+              iverilog -g2012 -s tb_atx_fault_retention -Ptb_atx_fault_retention.PROFILE=2 -Ptb_atx_fault_retention.QUAL_PHASE=2 -Ptb_atx_fault_retention.SPLIT_POR=1 -Ptb_atx_fault_retention.POR_A_NS=$a -Ptb_atx_fault_retention.POR_B_NS=$b -o "reports/atx-split-$a-$b.vvp" simulation/{act74,act_datapath,phase_ring,sram_control}.v simulation/video/tb_atx_fault_retention.v
+              vvp "reports/atx-split-$a-$b.vvp" | tee "reports/video-atx-split-por-$a-$b.txt"
+            done
+          done
       - name: LMK IBIS metadata probe self-test (offline)
         run: python3 simulation/video/lmk_ibis_probe.py | tee reports/video-lmk-ibis-selftest.txt
       - name: LMK on-state IV screen self-test (offline)

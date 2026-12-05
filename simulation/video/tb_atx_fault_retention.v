@@ -6,6 +6,8 @@ module tb_atx_fault_retention;
     parameter integer PROFILE=0;
     // Default preserves the #148 direct fixture. PH1/PH2 are comparisons.
     parameter integer QUAL_PHASE=0;
+    // Exact split POR endpoints of the flags72-atx KiCad candidate.
+    parameter integer SPLIT_POR=0, POR_A_NS=1, POR_B_NS=10;
     localparam integer HCT=(PROFILE==0?0:PROFILE==1?15:40);
     localparam integer FFQ=(PROFILE==0?0:PROFILE==1?8:13);
     localparam integer GATE=(PROFILE==0?0:PROFILE==1?5:10);
@@ -18,7 +20,25 @@ module tb_atx_fault_retention;
     wire [4:0] ph;
     act74 u55a(clk,1'b1,1'b1,local_good,stage,);
     act74 u55b(clk,stage,1'b1,local_good,por,ce_n);
-    phase_ring ring(clk,por,ph,frame);
+    wire por_a,por_b;
+    generate
+        if(SPLIT_POR==0) begin : common_reset
+            assign por_a=por;
+            assign por_b=por;
+            phase_ring ring(clk,por,ph,frame);
+        end else begin : distributed_reset
+            assign #(POR_A_NS) por_a=por;
+            assign #(POR_B_NS) por_b=por;
+            // U231C drives U1/U2; U231D drives U3/U8/U230B.
+            // U230A and CE remain on U55 complementary outputs.
+            act74 u1a(clk,ph[4],por_a,1'b1,ph[0],);
+            act74 u1b(clk,ph[0],1'b1,por_a,ph[1],);
+            act74 u2a(clk,ph[1],1'b1,por_a,ph[2],);
+            act74 u2b(clk,ph[2],1'b1,por_a,ph[3],);
+            act74 u3a(clk,ph[3],1'b1,por_b,ph[4],);
+            act74 u3b(clk,ph[4],1'b1,por_b,frame,);
+        end
+    endgenerate
     // U105D/E candidate, separate retention FF (not an occupied U8 half).
     assign #(HCT) pg_bad=~pg;
     assign #(HCT) pg_clean=~pg_bad;
@@ -32,13 +52,13 @@ module tb_atx_fault_retention;
         end else begin : retimed
             wire sampled_permit;
             // Second half of the same candidate ACT74. POR clears both.
-            act74 qualify(ph[QUAL_PHASE],permit,1'b1,por,sampled_permit,);
+            act74 qualify(ph[QUAL_PHASE],permit,1'b1,por_b,sampled_permit,);
             assign #(FFQ) qualified_permit=sampled_permit;
         end
     endgenerate
     assign #(GATE) req_in=manual_n & qualified_permit;
-    act74 u8a(frame,req_in,1'b1,por,req_sample,);
-    act74 u8b(frame,req_sample,1'b1,por,run,);
+    act74 u8a(frame,req_in,1'b1,por_b,req_sample,);
+    act74 u8b(frame,req_sample,1'b1,por_b,run,);
     assign exec_allow=req_sample & run;
     // Only admission gains the asynchronous permit. Never gate PC or WE.
     assign #(GATE) admit=exec_allow & (no_guard | qualified_permit);
@@ -53,6 +73,14 @@ module tb_atx_fault_retention;
     realtime start_we=-1, warn_at=-1, stop_at=-1, gate_at=-1;
     realtime worst_drain=0, worst_guard=0;
     reg gate_sample;
+    integer ring_checks=0, emergency_checks=0;
+    always @(posedge clk) begin
+        #0.001;
+        if(SPLIT_POR && local_good && por_a && por_b) begin
+            check(ph!=0 && (ph & (ph-5'b00001))==0 && frame==ph[0],"split POR one-hot/FRAME");
+            ring_checks=ring_checks+1;
+        end
+    end
     realtime pc_start=-1;
     integer pc_pulses=0, bus_checks=0;
     // Sample settled zero-delay control outputs, not analog DQ or setup.
@@ -100,6 +128,7 @@ module tb_atx_fault_retention;
             clock_enable=1; manual_n=1; pg=0; local_good=0;
             #200;
             check(ce_n && ram_we_n && !fault && !run,"local emergency at boot");
+            if(SPLIT_POR) check(!por_a && !por_b && ph==5'b00001 && !frame,"split reset seed");
             local_good=1;
             repeat(4) @(posedge frame);
             #1;
@@ -127,6 +156,7 @@ module tb_atx_fault_retention;
         no_latch=$test$plusargs("no_latch");
         no_guard=$test$plusargs("no_guard");
         check(PROFILE>=0 && PROFILE<=2,"invalid delay profile");
+        check(!SPLIT_POR || (QUAL_PHASE==2 && PROFILE==2 && POR_A_NS>=1 && POR_A_NS<=10 && POR_B_NS>=1 && POR_B_NS<=10),"split POR fixture bounds");
         check(QUAL_PHASE>=0 && QUAL_PHASE<=2,"invalid qualifying phase");
         check(QUAL_PHASE==0 || (PROFILE>0 && !no_latch && !no_guard),"retimed comparison uses delayed positive profiles");
         check(PROFILE==0 || !(no_latch||no_guard),"mutation only uses ideal profile");
@@ -217,7 +247,15 @@ module tb_atx_fault_retention;
             @(negedge ram_we_n); #1;
             clock_enable=0;
             check(pg && !ram_we_n && run,"local failure witness");
-            local_good=0; #200;
+            local_good=0;
+            if(SPLIT_POR) begin
+                #0.001;
+                check(ce_n && !por,"CE independent of delayed POR branches");
+                #(POR_B_NS+0.001);
+                check(ce_n && ram_we_n && !run && !pending,"split emergency after branch delay");
+                emergency_checks=emergency_checks+1;
+            end
+            #200;
             check(ce_n && ram_we_n && !run && !pending,"local fault emergency");
             boot; watch=0;
             @(negedge ram_we_n); #1; clock_enable=0;
@@ -230,6 +268,18 @@ module tb_atx_fault_retention;
                 #1; pg=0; #1; pg=1; #800;
                 check(!fault && run,"inertial short-pulse counterexample");
                 $display("PASS negative: illustrative 40ns inertial input can miss 1ns warning");
+            end
+            if(SPLIT_POR) begin
+                check(ring_checks>0 && emergency_checks==1,"split POR coverage");
+                // A separate boot with PWR_OK already high. No manual
+                // authorization is lost if the local supervisor releases later.
+                watch=0; warning=0; clock_enable=1; manual_n=1;
+                local_good=0; pg=1; #200;
+                check(ce_n && !run && !fault,"PG-high reset hold");
+                local_good=1;
+                #800;
+                check(run && !ce_n && !fault && qualified_permit,"PG-high authorized start");
+                $display("PASS ATX_SPLIT_POR A=%0d B=%0d ring_checks=%0d emergency_checks=%0d",POR_A_NS,POR_B_NS,ring_checks,emergency_checks);
             end
             $display("PASS startup/manual reset/retained return/local emergency/stopped clock profile=%0d",PROFILE);
         end

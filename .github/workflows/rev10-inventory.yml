@@ -236,6 +236,8 @@ jobs:
           python3 tools/rev10_ic_budget.py reports/flags70-atx-sixmux-netlist.xml | tee reports/flags70-atx-sixmux-budget.txt
           kicad-cli sch export bom -o reports/flags70-atx-sixmux-bom.csv "$schematic"
           tar -czf reports/flags70-atx-sixmux-kicad.tar.gz -C "$candidate" .
+      - name: Ten-package raster clock and reset allocation screen
+        run: PYTHONPATH=. python3 tools/rev10_raster10_clock_plan.py reports/flags70-atx-sixmux-netlist.xml | tee reports/raster10-clock-plan.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

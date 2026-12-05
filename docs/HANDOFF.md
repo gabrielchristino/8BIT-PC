@@ -7,7 +7,8 @@ Leia AGENTS.md primeiro. Índice operacional, não evidência primária. Confira
 - #167 raster10: 8 positivos x209150=1673200 posições, 16 resets, 256 cores. Negativos skew21/55, skew10/70 detectados por decode setup; carry detectado i16. 55ns/skew10/rota2: setup11ns, feedback24.4ns, hold51ns. Não qualifica hardware.
 - #168 SHA 8aa0c8653065998d1951bce95cef76631f5fc1a6, [47564304219](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47564304219), tentativa1, failure video/consolidate, plan success, dez módulos omitidos; 200 evidências, nenhuma ausente; logs 145812548239/145816653117, artefato15951702142 não baixado. Falha no gate de cobertura do primeiro perfil PH0; estímulo repetido em 16 boots de 400 posições cobre apenas216/256 cores visíveis, cálculo independente. Novo estímulo deslocado por 17*resets cobre256 por união, sem alteração de critérios. Commit corretivo nesta rodada, CI pendente.
 
-- SHA técnico atual: 5fd4d502395b4763263077065ae891e86f228238; [#169 47566052036](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47566052036), tentativa 1, status observado in_progress, conclusão pendente. Correção de estímulo RGB, sem alteração do circuito. Consultar logs/check-runs pelo SHA exato; HEAD documental posterior não dispara CI.
+- Último SHA técnico aprovado: 5fd4d502395b4763263077065ae891e86f228238, [#169 47566052036](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47566052036), tentativa1, plan/video/consolidate success, dez módulos omitidos, 233 evidências, nenhuma ausente. Logs145817977908/145823342000, artefato15952219732 não baixado. 32 positivos,512 resets,204800 posições,256 cores; dois negativos PH1 detectados. Fabricação BLOCKED.
+- Nova etapa: auditoria de alocação U201 em XML real do candidato70, CI pendente. Oito canais preservam PH1/PH3/PH4 diagnóstico, STORE e ATX; agrupam reset em dois ramos, PH0 release e PH2 sample. Sem esquema novo.
 
 ## Estado
 - Referência 72 CIs flags72-atx; candidato 70 seis mux (2 ACT157 +4 ACT153) validado parcialmente, não promovido para fabricação. #159 ERC/BOM/65536 bits; #162 CPU, #163 teclado/VGA, #164 flags/PH0 (4126560 posições), #165 ATX/STORE (5120 avisos,11232 escritas). Preservar evidências e candidatos.
@@ -15,8 +16,8 @@ Leia AGENTS.md primeiro. Índice operacional, não evidência primária. Confira
 - #166 erro de sintaxe de testbench corrigido #167. Não repetir investigação antiga sem evidência nova.
 
 ## Próxima ação
-1. Verificar CI corretiva pelo SHA técnico, sem presumir aprovação. test_raster10_reset.py: 32 positivos previstos, 512 resets,204800 posições, 2 negativos PH1 (perda primeira sample/guarda recovery). PH0 nos dois FF existentes, não U47B adicional; atraso comum reset proxy, sem qualificação física. Preservar testes anteriores.
-2. Se passar, auditar pinagem e cargas U201, H/V/PH2/PH0, manter V_CLK STORE e diagnóstico PH1/PH3; comparar viabilidade com netlist, depois integração OUT/VSYNC e CPU, ATX e ERC/BOM. Se falhar, analisar logs e corrigir com evidência, sem reduzir testes.
+1. Conferir nova CI pelo SHA exato: tools/rev10_raster10_clock_plan.py sobre XML flags70-atx-sixmux. Oito canais, cargas proxy <=50pF, seis negativos; não confundir overlay com netlist 67.
+2. Se passar, verificar pinagem dos demais sinais e liberar U47B/U48/U49 sem afetar CPU/SRAM, Flash e ROM, integração OUT/VSYNC, depois esquema separado, ERC/BOM e coexistência; skew físico e reset continuam pendentes. Se falhar, investigar logs, preservar testes.
 3. Atualizar HANDOFF por substituição após cada etapa; distinguir SHA técnico e HEAD documental.
 
 ## Bloqueios

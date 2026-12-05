@@ -224,6 +224,18 @@ jobs:
           tar -czf reports/flags72-atx-kicad.tar.gz -C "$candidate" .
       - name: Enforce active candidate 72-IC budget
         run: python3 tools/rev10_ic_budget.py reports/flags72-atx-netlist.xml | tee reports/flags72-atx-ic-budget.txt
+      - name: Separate cumulative 70-IC ATX six-mux candidate
+        shell: bash
+        run: |
+          candidate=$(mktemp -d)
+          PYTHONPATH=. python3 tools/rev10_six_mux_candidate.py --generate "$candidate"
+          schematic="$candidate/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/flags70-atx-sixmux-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/flags70-atx-sixmux-netlist.xml "$schematic"
+          PYTHONPATH=. python3 tools/rev10_six_mux_candidate.py --compare reports/flags72-atx-netlist.xml reports/flags70-atx-sixmux-netlist.xml | tee reports/flags70-atx-sixmux-audit.txt
+          python3 tools/rev10_ic_budget.py reports/flags70-atx-sixmux-netlist.xml | tee reports/flags70-atx-sixmux-budget.txt
+          kicad-cli sch export bom -o reports/flags70-atx-sixmux-bom.csv "$schematic"
+          tar -czf reports/flags70-atx-sixmux-kicad.tar.gz -C "$candidate" .
       - uses: actions/upload-artifact@v4
         if: always()
         with:

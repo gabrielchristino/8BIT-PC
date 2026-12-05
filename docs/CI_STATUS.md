@@ -3,13 +3,13 @@
 Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEERING_LOG.
 
 - Branch: rev10/development
-- Execução: [#174](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47577072836) / tentativa 1
-- SHA validado: \`b9ecda8c8a514eed1eee285a55adb9cdd6f47826\`
-- Resultado da validação: **FAILURE**
+- Execução: [#175](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47580152479) / tentativa 1
+- SHA validado: \`8e93ef7e274821221020bdb375aaba50ad9963d9\`
+- Resultado da validação: **SUCCESS**
 - Escopo: parcial
 - Evidências: 256
 - Evidências obrigatórias ausentes: []
-- Último sucesso: #173 / tentativa 1 / c0829f1ebf74
+- Último sucesso: #175 / tentativa 1 / 8e93ef7e2748
 - Última regressão completa aprovada: #173 / tentativa 1 / c0829f1ebf74
 - Fabricação: **BLOCKED**
 
@@ -26,8 +26,8 @@ Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEE
 | refined | skipped |
 | keyboard | skipped |
 | keyboard-core | skipped |
-| video | failure |
-| consolidate | failure |
+| video | success |
+| consolidate | success |
 
 ## Última contagem de CIs observada em XML exportado
 

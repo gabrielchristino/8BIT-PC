@@ -7,7 +7,7 @@ permissions:
 jobs:
   raster:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     defaults:
       run:
         shell: bash
@@ -312,6 +312,9 @@ jobs:
       - name: Six-mux coexistence with registered flags and PH0 INIT
         run: |
           PYTHONPATH=. python3 simulation/video/test_sixmux_flags.py 2>&1 | tee reports/sixmux-flags-summary.txt
+      - name: Six-mux data path and ATX retained warning coexistence
+        run: |
+          PYTHONPATH=. python3 simulation/video/test_sixmux_atx.py 2>&1 | tee reports/sixmux-atx-summary.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

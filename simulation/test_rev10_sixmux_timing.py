@@ -51,13 +51,20 @@ def fixture(corner):
     tb=["module tb_arc;"]
     checks=[]
     for kind,n,k in ((151,8,3),(157,2,1),(153,4,2)):
-        dr,df,sr,sf=TABLE[kind][corner]
+        dr,df,sr,sf=TABLE[kind][corner] if corner!="zero" else (0,0,0,0)
         tb += [f"reg d{kind}=0,s{kind}=0; wire y{kind};",
+               f"integer changes{kind}=0, stamp{kind}=-1;",
+               f"always @(y{kind}) begin changes{kind}=changes{kind}+1; stamp{kind}=$rtoi($realtime*1000.0+0.5); end",
                f"timed{kind} u{kind}("+",".join([f"d{kind}","1'b0"]+["1'b0"]*(n-2)+[f"s{kind}"]+["1'b0"]*(k-1)+[f"y{kind}"])+");"]
         for signal,value,edge,delay in ((f"d{kind}",1,"posedge",dr),(f"d{kind}",0,"negedge",df),(f"d{kind}",1,"posedge",dr),(f"s{kind}",1,"negedge",sf),(f"s{kind}",0,"posedge",sr)):
-            checks += [f"#30; t_ps=$rtoi($realtime*1000.0+0.5); {signal}={value};",
-                       f"@({edge} y{kind}); if($rtoi($realtime*1000.0+0.5)-t_ps != {round(delay*1000)}) $fatal(1,\"ARC {kind} {signal} expected {delay} ns got %0d ps\",$rtoi($realtime*1000.0+0.5)-t_ps);"]
-    tb += ["integer t_ps; initial begin"]+checks+["$display(\"PASS independent data/select rise/fall arc fixture\"); $finish; end","initial #2000 $fatal(1,\"ARC timeout\");","endmodule"]
+            expected_value=1 if edge=="posedge" else 0
+            # A permanent observer is armed before stimulus, including zero-delay
+            # events. The observation window exceeds every tested arc delay;
+            # the timestamp, not the end of the window, is compared exactly.
+            checks += [f"#30; t_ps=$rtoi($realtime*1000.0+0.5); before_count=changes{kind}; {signal}={value};",
+                       f"#25; if(changes{kind} != before_count+1 || y{kind} !== 1'b{expected_value}) $fatal(1,\"ARC {kind} {signal} transition count or polarity\");",
+                       f"if(stamp{kind}-t_ps != {round(delay*1000)}) $fatal(1,\"ARC {kind} {signal} expected {delay} ns got %0d ps\",stamp{kind}-t_ps);"]
+    tb += ["integer t_ps,before_count; initial begin"]+checks+["$display(\"PASS independent data/select rise/fall arc fixture\"); $finish; end","initial #2000 $fatal(1,\"ARC timeout\");","endmodule"]
     src=W/"arc.v"
     src.write_text("`timescale 1ns/1ps\n"+models+"\n"+"\n".join(tb))
     exe=str(W/"arc.vvp")
@@ -68,7 +75,7 @@ def fixture(corner):
         run(["iverilog","-g2012","-gno-specify","-s","tb_arc","-o",exe,str(src)])
         log=R/"sixmux-arc-negative.txt"
         run(["vvp",exe],log,expected=1)
-        assert "ARC 151 d151 expected" in log.read_text()
+        assert "ARC 151 d151 expected 14.1 ns got 0 ps" in log.read_text()
         # One-precision-tick mutation must also be rejected (no widened tolerance).
         correct=src.read_text()
         arc=f"(d0 => y)=({TABLE[151]['max'][0]},{TABLE[151]['max'][1]});"
@@ -131,7 +138,7 @@ def monitor():
     return str(p)
 
 def main():
-    for corner in ("min","max"):
+    for corner in ("zero","min","max"):
         fixture(corner)
     run([sys.executable,"simulation/gen_store_write_window.py"])
     tb=monitor()

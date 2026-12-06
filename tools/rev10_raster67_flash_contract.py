@@ -26,6 +26,31 @@ def package(pads):
     require(sorted(map(int,numbers))==list(range(1,33)),"PLCC32 SMD pad numbers")
     require(len(re.findall(r'\(pad\s+',pads))==32,"unexpected PLCC pad count")
 
+def geometry(text):
+    # Nominal KiCad land pattern, front/top view; not a tolerance stack.
+    # Pin 1 is top centre, numbering runs counterclockwise.
+    pattern = (r'\(pad\s+"?(\d+)"?\s+smd\s+\S+\s*'
+               r'\(at\s+([-\d.]+)\s+([-\d.]+)(?:\s+([-\d.]+))?\)\s*'
+               r'\(size\s+([\d.]+)\s+([\d.]+)\)\s*'
+               r'\(layers\s+([^)]*)\)')
+    records = re.findall(pattern, text)
+    require(len(records) == 32, "PLCC geometry records")
+    expected = {}
+    for i in range(1, 5): expected[i] = (-(i-1)*1.27, -6.8375, .6, 1.475)
+    for i in range(5, 14): expected[i] = (-5.5625, (i-9)*1.27, 1.475, .6)
+    for i in range(14, 21): expected[i] = ((i-17)*1.27, 6.8375, .6, 1.475)
+    for i in range(21, 30): expected[i] = (5.5625, (25-i)*1.27, 1.475, .6)
+    for i in range(30, 33): expected[i] = ((33-i)*1.27, -6.8375, .6, 1.475)
+    require({int(r[0]) for r in records} == set(expected), "PLCC geometry pin set")
+    for number, x, y, angle, width, height, layers in records:
+        i = int(number)
+        require(float(angle or 0) % 180 == 0, f"PLCC pad {i} rotation")
+        require(all(abs(a-b) <= .01 for a,b in zip(map(float,(x,y,width,height)),expected[i])),
+                f"PLCC pad {i} geometry")
+        require(set(layers.replace('"','').split()) == {"F.Cu","F.Paste","F.Mask"},
+                f"PLCC pad {i} layers")
+    return {int(r[0]): tuple(map(float,(r[1],r[2]))) for r in records}
+
 def topology(data):
     parts,pins,drivers=data
     require(sum(r.startswith("U") for r in parts)==67,"IC budget")
@@ -88,6 +113,8 @@ def main():
     lib,name=FOOTPRINT.split(":")
     text=(a.footprints/(lib+".pretty")/(name+".kicad_mod")).read_text(encoding="utf-8")
     package(text)
+    centres=geometry(text)
+    print("PASS PLCC32 nominal front-side pad geometry, pitch and pin-1 position")
     print("PASS PLCC32 footprint exists, 32 numbered SMD pads and Flash pinout")
     image=a.rom.read_bytes()
     digest=readback(image,image)
@@ -103,6 +130,12 @@ def main():
         reject(lambda:readback(image,wrong),f"0x{i:05x}")
     reject(lambda:readback(image,image[:-1]),"length")
     reject(lambda:package(text.replace('(pad "30"','(pad "29"',1)),"pad numbers")
+    swapped=text.replace('(pad "1"','(pad "99"',1).replace('(pad "2"','(pad "1"',1).replace('(pad "99"','(pad "2"',1)
+    reject(lambda:geometry(swapped),"PLCC pad 2 geometry")
+    pad1=r'(\(pad\s+"1"\s+smd\s+\S+\s*\(at\s+)'
+    reject(lambda:geometry(re.sub(pad1+r'[-\d.]+',r'\g<1>0.1',text,count=1)),"PLCC pad 1 geometry")
+    reject(lambda:geometry(re.sub(pad1+r'[-\d.]+\s+[-\d.]+(?:\s+[-\d.]+)?\)',r'\g<1>0 -6.8375 90)',text,count=1)),"PLCC pad 1 rotation")
+    reject(lambda:geometry(re.sub(r'(\(layers\s+[^)]*?)"?F\.Cu"?',r'\g<1>"B.Cu"',text,count=1)),"PLCC pad 1 layers")
     parts,pins,drivers=data
     for key,n,reason in (
         (("U212",30),"GND","address A17"),
@@ -125,11 +158,13 @@ def main():
     require(first_use_margin(100_000,50_000)<0,"POR before valid rail")
     a.manifest.write_text(json.dumps({
         "reference":"U212","model":MODEL,"footprint":FOOTPRINT,
+        "nominal_pad_geometry_checked":True,"pin1_centre_mm":centres[1],
+        "physical_package_fit_verified":False,
         "bytes":len(image),"address_range":"0x00000..0x3ffff",
         "sha256":digest,"physical_readback_verified":False,
         "power_up_to_read_ns":WAIT_NS,"hardware_programming_approved":False,
         "startup_qualified":False},indent=2)+"\n")
-    print("OPEN dimensional fit/pin-1 orientation, supply ramp, supervisor U59, CE/OE during startup, physical program/readback")
+    print("OPEN physical dimensional fit/assembly orientation, supply ramp, supervisor U59, CE/OE during startup, physical program/readback")
     print("PASS raster67 Flash provisioning screen; fabrication BLOCKED")
 
 if __name__=="__main__": main()

@@ -285,6 +285,18 @@ jobs:
         run: python3 tools/rev10_vga_factored_screen.py reports/raster67.bin | tee reports/raster67-factored-vga.txt
       - name: Exploratory DIP OTP VGA alternatives
         run: python3 tools/rev10_vga_otp_screen.py reports/raster67.bin --output reports | tee reports/raster67-otp-audit.txt
+      - name: Separate HCT keyboard stage packaging trial
+        shell: bash
+        run: |
+          candidate=$(mktemp -d)
+          tar -xzf reports/raster67-dip-kicad.tar.gz -C "$candidate"
+          python3 tools/rev10_hct_keyboard_trial.py reports/raster67-dip-netlist.xml --generate "$candidate"
+          schematic="$candidate/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/raster67-hct-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/raster67-hct-netlist.xml "$schematic"
+          kicad-cli sch export bom -o reports/raster67-hct-bom.csv "$schematic"
+          python3 tools/rev10_hct_keyboard_trial.py reports/raster67-dip-netlist.xml --compare reports/raster67-hct-netlist.xml | tee reports/raster67-hct-audit.txt
+          tar -czf reports/raster67-hct-kicad.tar.gz -C "$candidate" .
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -135,6 +135,51 @@ def first_use_margin(rail_valid_ns,por_release_ns):
     # the earliest permitted *use* of its output, not CE/OE sequencing.
     return por_release_ns-rail_valid_ns-WAIT_NS
 
+# Microchip DS11187F pp1,2,8: D bondout TO-92, industrial range.
+# tRPU is specified 150..700 ms, tRPD 10 us is TYPICAL only.
+SUPERVISOR_PINS={1:"POWER_GOOD_N",2:"+5V",3:"GND"}
+SUPERVISOR_TRIP_MV=(4500,4750)
+SUPERVISOR_DELAY_US=(150_000,700_000)
+
+def supervisor_pin_mismatches(pins):
+    return [p for p,n in SUPERVISOR_PINS.items() if pins.get(("U59",p))!=n]
+
+def supervisor_margin_us(rail_lag_us,delay_us):
+    # Credit no synchronizer delay. rail_lag is measured from U59
+    # threshold detection until the local Flash rail is valid/stable.
+    require(rail_lag_us>=0 and delay_us>=0,"startup time domain")
+    return delay_us-rail_lag_us-WAIT_NS//1000
+
+def supervisor_screen(pins):
+    bad=supervisor_pin_mismatches(pins)
+    # A known unresolved physical mismatch must never masquerade as signoff.
+    print("SUPERVISOR physical pin mismatches",bad)
+    if bad:
+        print("BLOCKED U59 D bondout differs from provisional logical pin mapping")
+    cases=0
+    for delay in SUPERVISOR_DELAY_US:
+        limit=delay-WAIT_NS//1000
+        for lag in (0,limit-1,limit,limit+1,delay):
+            margin=supervisor_margin_us(lag,delay)
+            require((margin>=0)==(lag<=limit),"supervisor startup boundary")
+            cases+=1
+            print("SUPERVISOR CONDITIONAL",delay,lag,margin,"us")
+    require(cases==10,"supervisor startup coverage")
+    # Supply must exceed maximum trip level at U59, including drops.
+    # At 4.75 V upstream and zero drop there is no guaranteed headroom.
+    rail_cases=[]
+    for source in (4750,5000,5250):
+        for drop in (0,50,100):
+            rail_cases.append({"source_mv":source,"drop_mv":drop,
+                               "trip_headroom_mv":source-drop-SUPERVISOR_TRIP_MV[1]})
+    require(len(rail_cases)==9,"supervisor supply coverage")
+    return {"physical_pin_mismatches":bad,"physical_pinout_compatible":not bad,
+            "trip_range_mv":SUPERVISOR_TRIP_MV,"release_delay_us":SUPERVISOR_DELAY_US,
+            "conditional_min_delay_margin_us":supervisor_margin_us(0,SUPERVISOR_DELAY_US[0]),
+            "conditional_supply_cases":rail_cases,
+            "ce_oe_startup_qualified":False,"brownout_qualified":False,
+            "startup_qualified":False}
+
 def reject(fn,reason):
     try: fn()
     except ValueError as exc:
@@ -195,6 +240,17 @@ def main():
         (("U202",13),"+5V","raster POR source"),
     ):
         reject(lambda:topology((parts,pins|{key:n},drivers)),reason)
+    supervisor=supervisor_screen(pins)
+    # Exercise the pinout detector independently of the provisional topology.
+    correct=pins|{("U59",p):n for p,n in SUPERVISOR_PINS.items()}
+    require(supervisor_pin_mismatches(correct)==[],"correct D bondout rejected")
+    require(supervisor_pin_mismatches(correct|{("U59",2):"GND",("U59",3):"+5V"})==[2,3],
+            "reversed supervisor rails undetected")
+    require(supervisor_pin_mismatches(correct|{("U59",1):"GND"})==[1],
+            "incorrect reset pin undetected")
+    reject(lambda:supervisor_margin_us(-1,150_000),"startup time domain")
+    require(supervisor_margin_us(149_901,150_000)==-1,"late Flash rail undetected")
+    print("PASS supervisor pinout and startup boundary controls")
     # Synthetic rail-valid and POR timestamps, ns. No selected
     # supervisor minimum delay or rail ramp is inferred from these.
     cases=0
@@ -214,7 +270,7 @@ def main():
         "bytes":len(image),"address_range":"0x00000..0x3ffff",
         "sha256":digest,"physical_readback_verified":False,
         "power_up_to_read_ns":WAIT_NS,"hardware_programming_approved":False,
-        "startup_qualified":False},indent=2)+"\n")
+        "startup_qualified":False,"supervisor_screen":supervisor},indent=2)+"\n")
     print("OPEN physical J-lead contact, full courtyard polygon/assembly tolerances and orientation, supply ramp, supervisor U59, CE/OE during startup, physical program/readback")
     print("PASS raster67 Flash provisioning screen; fabrication BLOCKED")
 

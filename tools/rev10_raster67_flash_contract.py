@@ -141,6 +141,52 @@ SUPERVISOR_PINS={1:"POWER_GOOD_N",2:"+5V",3:"GND"}
 SUPERVISOR_TRIP_MV=(4500,4750)
 SUPERVISOR_DELAY_US=(150_000,700_000)
 
+def supervisor_footprint_screen(text):
+    # DS11187F p8: straight leads 0.050in pitch; B <= 0.022in,
+    # c <= 0.020in. Conservative rectangular cross section.
+    # A circular finished hole must clear the diagonal, not just B.
+    pattern=(r'\(pad\s+"?(\d+)"?\s+thru_hole\s+(\S+)\s*'
+             r'\(at\s+([-\d.]+)\s+([-\d.]+)(?:\s+([-\d.]+))?\)\s*'
+             r'\(size\s+([\d.]+)\s+([\d.]+)\)\s*'
+             r'\(drill\s+([\d.]+)\)\s*\(layers\s+([^)]*)\)')
+    pads=re.findall(pattern,text)
+    require(len(pads)==3 and {int(p[0]) for p in pads}=={1,2,3},
+            "U59 plated pad set")
+    require(len(re.findall(r'\(pad\s+',text))==3,"U59 unexpected pads")
+    diagonal=((.022*25.4)**2+(.020*25.4)**2)**.5
+    results=[]
+    shapes={}
+    for n,shape,x,y,angle,w,h,drill,layers in sorted(pads,key=lambda p:int(p[0])):
+        i=int(n)
+        x,y,w,h,drill=map(float,(x,y,w,h,drill))
+        require(abs(x-(i-1)*1.27)<=.001 and abs(y)<=.001,
+                f"U59 pin {i} pitch/order")
+        require(float(angle or 0)%180==0,f"U59 pin {i} rotation")
+        require(set(layers.replace('"','').split())=={"*.Cu","*.Mask"},
+                f"U59 pin {i} plated layers")
+        require(0<drill<min(w,h),f"U59 pin {i} drill")
+        shapes[i]=shape
+        results.append({"pin":i,"drill_mm":drill,"pad_width_mm":w,
+                        "nominal_diagonal_clearance_mm":round(drill-diagonal,6),
+                        "nominal_annular_ring_mm":round((min(w,h)-drill)/2,6)})
+    require(shapes[1] in ("rect","roundrect") and
+            shapes[2]==shapes[3] and shapes[1]!=shapes[2],"U59 pin1 pad marker")
+    # Candidate values are design sensitivity only. Neither finished-hole
+    # tolerance nor registration/annular ring capability is selected.
+    alternatives=[]
+    for hole in (.75,.80,.85,.90):
+        for tolerance in (0,.05):
+            alternatives.append({"nominal_hole_mm":hole,
+                "hypothetical_negative_tolerance_mm":tolerance,
+                "worst_case_clearance_mm":round(hole-tolerance-diagonal,6),
+                "nominal_ring_at_1_05mm_pad_mm":round((1.05-hole)/2,6)})
+    return {"lead_diagonal_max_mm":round(diagonal,6),"pads":results,
+            "nominal_diagonal_clearance_positive":all(
+                p["nominal_diagonal_clearance_mm"]>0 for p in results),
+            "illustrative_hole_sweep":alternatives,
+            "finished_hole_tolerance_verified":False,
+            "assembly_orientation_verified":False,"physical_fit_verified":False}
+
 def supervisor_pin_mismatches(pins):
     return [p for p,n in SUPERVISOR_PINS.items() if pins.get(("U59",p))!=n]
 
@@ -204,6 +250,20 @@ def main():
                for n in root.findall("./nets/net/node") if n.get("ref")=="U59"}
     require(pin_names=={1:"RESET#",2:"VDD",3:"VSS"},"U59 symbol pin names")
     print("PASS U59 symbol pin names and TO-92 footprint assignment")
+    u59_text=(a.footprints/"Package_TO_SOT_THT.pretty"/"TO-92_Inline.kicad_mod").read_text(encoding="utf-8")
+    u59_mechanical=supervisor_footprint_screen(u59_text)
+    print("PASS U59 installed footprint mechanical screen",json.dumps(u59_mechanical,sort_keys=True))
+    if not u59_mechanical["nominal_diagonal_clearance_positive"]:
+        print("BLOCKED U59 nominal hole smaller than maximum rectangular lead diagonal")
+    reject(lambda:supervisor_footprint_screen(
+        re.sub(r'(\(pad\s+"?2"?\s+thru_hole\s+\S+\s*\(at\s+)1\.27',r'\g<1>1.4',u59_text,count=1)),
+        "U59 pin 2 pitch/order")
+    reject(lambda:supervisor_footprint_screen(
+        re.sub(r'(\(pad\s+"?1"?\s+thru_hole\s+)rect\b',r'\g<1>oval',u59_text,count=1)),
+        "U59 pin1 pad marker")
+    reject(lambda:supervisor_footprint_screen(u59_text.replace("thru_hole","smd",1)),
+        "U59 plated pad set")
+
     comp=next(c for c in root.findall("./components/comp") if c.get("ref")=="U212")
     require(comp.findtext("footprint")==FOOTPRINT,"Flash footprint assignment")
     lib,name=FOOTPRINT.split(":")
@@ -278,7 +338,8 @@ def main():
         "bytes":len(image),"address_range":"0x00000..0x3ffff",
         "sha256":digest,"physical_readback_verified":False,
         "power_up_to_read_ns":WAIT_NS,"hardware_programming_approved":False,
-        "startup_qualified":False,"supervisor_screen":supervisor},indent=2)+"\n")
+        "startup_qualified":False,"supervisor_screen":supervisor,
+        "supervisor_footprint_screen":u59_mechanical},indent=2)+"\n")
     print("OPEN physical J-lead contact, full courtyard polygon/assembly tolerances and orientation, supply ramp, supervisor U59, CE/OE during startup, physical program/readback")
     print("PASS raster67 Flash provisioning screen; fabrication BLOCKED")
 

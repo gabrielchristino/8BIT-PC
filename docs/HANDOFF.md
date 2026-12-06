@@ -1,7 +1,7 @@
 # ISA-1 — próxima rodada
-2026-12-05 | rev10/development
-SHA técnico aprovado 6865c2aadb6ea11d8d5571ec87f4104edc417240; run 47587132794 (#176), vídeo aprovado; regressão completa #173, referência 70.
+2026-12-06 | rev10/development
+SHA técnico c247e9de46cf2da7897a2758a2e1aa15d2e3702f; run 47589238816 (#177), tentativa 1, regressão completa aprovada. Inventory job 145891524775 confirma 67 CIs, ERC zero, BOM, nove negativos. Referência 70 preservada.
 ## Próxima ação
-Validar o commit com tools/rev10_raster10_candidate.py: gera candidato separado 67, Flash18 PLCC32 de 55ns, ERC, XML, BOM, ROM de 256KiB, auditoria e nove negativos. Conferir run e corrigir falhas comprovadas; só considerar 67 materializado se XML/ERC/audit passarem. Depois replay da ROM pela netlist exportada e qualificação de timing/níveis e cargas. Não promover 62 antes de 67.
+Validar commit com tools/rev10_raster67_replay.py. Replay independente do XML/ROM: dois quadros, restart POR, todos endereços de 18 bits, RGB/KSEL input mux e negativos. Conferir log e corrigir falhas reais antes de qualificar timing, níveis e cargas da variante. 67 materializado, ainda não qualificado fisicamente; 62 só depois.
 ## Limites
-U208/U209/U222 retirados apenas no candidato; U221C/D preservados. Flash SST39SF020A-55-4I-NHE (DS20005022C pp4,23-25) e footprint PLCC candidatos; disponibilidade, carga, programação e níveis U306/HCT14 abertos. Observadores +44/+58ns não são aperturas analógicas. Fabricação bloqueada: qualificação elétrica, U59/ATX, layout/DRC e ensaio físico.
+Flash SST39SF020A-55-4I-NHE/PLCC32 candidata: verificar pinout/footprint, disponibilidade, programação e níveis U306/HCT14. Replay ideal, não substitui simulação temporizada ou ensaio físico. Fabricação bloqueada por qualificação elétrica, U59/ATX, layout/DRC e ensaio físico.

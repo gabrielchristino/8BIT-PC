@@ -26,6 +26,7 @@ def build(needs, selected, root):
             ("raster67-flash-contract","PASS raster67 Flash provisioning screen; fabrication BLOCKED"),
             ("raster67-dip-audit","PASS 67 CI package trial, 51 native DIP; electrical and fabrication qualification BLOCKED"),
             ("raster67-factored-vga","PASS raster67 factored VGA logic equivalence; exploratory only"),
+            ("raster67-otp-audit","PASS raster67 OTP alternatives exhaustive comparison; electrical and fabrication qualification BLOCKED"),
         ):
             item=evidence.get(f"rev10-inventory/{name}.txt",{})
             lines=item.get("text","").splitlines()

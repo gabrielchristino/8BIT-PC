@@ -57,6 +57,8 @@ class Report(unittest.TestCase):
             (p.parent/"raster67-dip-audit.txt").write_text("PASS 67 CI package trial, 51 native DIP; electrical and fabrication qualification BLOCKED\n")
             self.assertIn("inventory/raster67-factored-vga",build(needs,["inventory"],root)["missing_required_evidence"])
             (p.parent/"raster67-factored-vga.txt").write_text("PASS raster67 factored VGA logic equivalence; exploratory only\n")
+            self.assertIn("inventory/raster67-otp-audit",build(needs,["inventory"],root)["missing_required_evidence"])
+            (p.parent/"raster67-otp-audit.txt").write_text("PASS raster67 OTP alternatives exhaustive comparison; electrical and fabrication qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

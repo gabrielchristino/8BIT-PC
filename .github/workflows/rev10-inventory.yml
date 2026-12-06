@@ -283,6 +283,8 @@ jobs:
           tar -czf reports/raster67-dip-kicad.tar.gz -C "$candidate" .
       - name: Exploratory factored VGA logic equivalence
         run: python3 tools/rev10_vga_factored_screen.py reports/raster67.bin | tee reports/raster67-factored-vga.txt
+      - name: Exploratory DIP OTP VGA alternatives
+        run: python3 tools/rev10_vga_otp_screen.py reports/raster67.bin --output reports | tee reports/raster67-otp-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,7 +1,7 @@
 # ISA-1 — próxima rodada
 2026-12-06 | rev10/development
-#182 SHA 3e94a490b8f9fe788b1df8318510fb80e6d4f58a, run 47665382948, inventory 146132091974: regressão completa, 67 CIs, replay e 53 redes/oito negativos/18 cenários aprovados. Cargas proxy dentro da referência; fabricação não aprovada.
+#183 SHA 53de71c2081647dd3456a9cf0f0ae8bc0db269a8, run 47668545299, inventory 146142106959: regressão completa, 67 CIs, 53 redes, replay, 54 cantos reset e cinco negativos aprovados.
 ## Próxima ação
-Validar ampliação de reset_path/release_budget no auditor real: cinco mutações, 54 cantos, PH0 sample12ns/count72.7ns condicional no canto 21/5/2.5; PH1 negativo. Confirmar marcador e log. Depois avaliar U202 hold/min-delay e POR assíncrono, níveis Flash/ACT273 e HCT14/U306, OUT e disponibilidade/footprint. Manter 67, 70 referência, 62 exploratório.
+Validar dc_interfaces: seis margens estáticas, cinco negativos, modelos/alimentação/enable e caminhos sync no XML. Verificar log; reserva exploratória200mV não atingida por ACT273->HCT14 e ACT00->U306 nas linhas de carga pesada. Avaliar corrente real, edge-rate HCT14/U306 (condições diferentes), startup Flash100us, hold U202 e OUT. Verificar footprint/disponibilidade Flash. Não adicionar CI sem necessidade comprovada.
 ## Limites
-Guardas de engenharia não são limites garantidos; mínimo real e skew, POR/startup, U59/ATX, PVT, layout/DRC e ensaio físico abertos. Fabricação BLOCKED.
+67 preservado, referência70, 62 exploratório. Nenhum signoff elétrico/físico: U59/ATX, PVT, min-delay, POR, layout/DRC, ensaio. Fabricação BLOCKED.

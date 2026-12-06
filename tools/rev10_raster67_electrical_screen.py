@@ -133,6 +133,72 @@ def release_budget(phase,skew,route,local_skew):
     stage_guard_zero=0-local_skew-1
     return sample,count,stage_setup,stage_guard_ref,stage_guard_zero
 
+def dc_interfaces(cand,verbose=True):
+    """Static interface screen at documented datasheet test conditions.
+
+    Not a proof of rail tracking, current at every input voltage, switching,
+    ringing, simultaneous switching, or PVT on a populated board.
+    Microchip DS20005022C p4/12; TI SCHS298B p7, SCHS249C p5,
+    SCLS225G pp5-6, SCAS523F p6, SLLSE33E p5.
+    """
+    parts,pins,drivers=cand
+    expected={"U212":"SST39SF020A-55-4I-NHE","U213":"CD74ACT273M96",
+              "U105":"SN74HCT14DR","U221":"SN74ACT00DR",
+              "U306":"TPD7S019-15DBQR"}
+    expected.update({f"U{i}":"CD74ACT161M96" for i in range(203,208)})
+    for r,m in expected.items(): require(parts[r]==m,f"DC model {r}")
+    # All interfaces use the same nominal 5V rail; verify actual supply
+    # and enable pins rather than assume logic-family compatibility.
+    supplies={("U212",32):"+5V",("U212",16):"GND",
+              ("U212",22):"GND",("U212",24):"GND",("U212",31):"+5V",
+              ("U213",20):"+5V",("U213",10):"GND",
+              ("U105",14):"+5V",("U105",7):"GND",
+              ("U221",14):"+5V",("U221",7):"GND",
+              ("U306",1):"+5V",("U306",6):"GND"}
+    for i in range(203,208):
+        supplies[f"U{i}",16]="+5V"
+        supplies[f"U{i}",8]="GND"
+    for key,n in supplies.items():
+        require(pins[key]==n,f"DC supply/enable {key}")
+    # Exact endpoint checks are independently performed by audit().
+    for sig,src,sink in (
+        ("Q5_HSYNC",("U213",15),("U105",13)),
+        ("Q6_VSYNC",("U213",16),("U221",4)),
+        ("VGA_HSYNC_N",("U105",12),("U306",15)),
+        ("VGA_VSYNC_N",("U221",6),("U306",13)),
+    ):
+        d,ps,_,_=branch(cand,sig)
+        require(d=={src} and sink in ps,f"DC path {sig}")
+    # mV integers: use 4.5V output test conditions and the receiving
+    # thresholds, not typical values. HCT Schmitt Vt+ max/Vt- min
+    # across 4.5/5.5V. U306 thresholds specified at VCC_SYNC=5V.
+    # Drive-current rows: Flash -0.4/+2.1mA; ACT -24/+24mA;
+    # HCT -4/+4mA. Current/load and rail conditions remain explicit.
+    rows=(
+        ("ACT161 -> Flash A",3800,440,2000,800),
+        ("Flash D -> ACT273",2400,400,2000,800),
+        ("ACT273 -> HCT14",3800,440,2100,500),
+        ("ACT273 -> ACT00",3800,440,2000,800),
+        ("HCT14 -> U306 at 5V",3840,330,2000,600),
+        ("ACT00 -> U306 at 5V",3760,440,2000,600),
+    )
+    margins=[(voh-vih,vil-vol) for _,voh,vol,vih,vil in rows]
+    require(margins==[(1800,360),(400,400),(1700,60),(1800,360),
+                      (1840,270),(1760,160)],"DC reference arithmetic")
+    require(all(min(m)>0 for m in margins),"negative static voltage margin")
+    # 200mV engineering noise reserve is intentionally not a datasheet
+    # requirement. Two paths cannot claim this reserve under heavy-load
+    # output rows; lighter-load bounds need justified current conditions.
+    weak=[name for (name,*_),m in zip(rows,margins,strict=True) if min(m)<200]
+    require(weak==["ACT273 -> HCT14","ACT00 -> U306 at 5V"],"DC reserve sensitivity")
+    if verbose:
+        for (name,*_),m in zip(rows,margins,strict=True):
+            print("DC CONDITIONAL",name,"high/low mV",m)
+        print("OPEN 200mV reserve",weak)
+        print("OPEN HCT14 40ns propagation, 19ns transition at 50pF; U306 12ns propagation assumes input rise/fall <=5ns at 5V, 50pF. Cannot simply add guaranteed delays.")
+        print("OPEN Flash recommended power-up-to-read 100us (DS20005022C table 8); verify actual supervisor/rail startup.")
+        print("PASS six static level screens at stated conditions, no electrical signoff")
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("base",type=Path)
@@ -141,6 +207,7 @@ def main():
     base,cand=map(read,(a.base,a.candidate))
     audit(base,cand)
     reset_path(cand)
+    dc_interfaces(cand)
     parts,pins,drivers=cand
     for key,n in ((("U201",8),"PH3"),(("U213",11),"PH3_AUX"),
                   (("U212",30),"GND"),(("U213",3),"GND"),
@@ -178,7 +245,14 @@ def main():
     require(release_budget(0,40,7,2.5)[0]<0,"late release negative")
     print("PASS reset path, 54 conditional corners and 5 reset mutations")
     print("OPEN: U202 stage-to-stage min-delay/hold and asynchronous POR release; reference guard not a guaranteed violation")
-    print("OPEN: actual skew/route, Flash voltage levels, POR, HSYNC/HCT14, U306, OUT alignment and PVT")
+    for key,n in ((("U212",31),"GND"),(("U213",20),"GND"),
+                  (("U306",1),"GND"),(("U105",13),"GND"),
+                  (("U306",15),"VGA_VSYNC_N")):
+        try: dc_interfaces((parts,pins|{key:n},drivers),False)
+        except ValueError as exc: print("PASS DC negative",key,str(exc))
+        else: raise ValueError(f"missed DC mutation {key}")
+    print("PASS 5 DC interface mutations")
+    print("OPEN: actual skew/route, current/rail conditions, POR, HSYNC edge rates, U306, OUT alignment and PVT")
     print("PASS raster67 screening only; electrical qualification BLOCKED")
 
 if __name__=="__main__": main()

@@ -327,6 +327,9 @@ jobs:
       - name: Raster10 split blanking with actual CPU OUT
         run: |
           PYTHONPATH=. python3 simulation/video/test_raster10_split_cpu.py 2>&1 | tee reports/raster10-split-summary.txt
+      - name: Raster10 native VSYNC KSEL with split blanking
+        run: |
+          PYTHONPATH=. python3 simulation/video/test_raster10_native_sync.py 2>&1 | tee reports/raster10-native-sync-summary.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

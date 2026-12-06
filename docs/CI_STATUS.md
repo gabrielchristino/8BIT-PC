@@ -3,35 +3,35 @@
 Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEERING_LOG.
 
 - Branch: rev10/development
-- Execução: [#176](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47587132794) / tentativa 1
-- SHA validado: \`6865c2aadb6ea11d8d5571ec87f4104edc417240\`
+- Execução: [#177](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47589238816) / tentativa 1
+- SHA validado: \`c247e9de46cf2da7897a2758a2e1aa15d2e3702f\`
 - Resultado da validação: **SUCCESS**
-- Escopo: parcial
-- Evidências: 266
+- Escopo: completo
+- Evidências: 756
 - Evidências obrigatórias ausentes: []
-- Último sucesso: #176 / tentativa 1 / 6865c2aadb6e
-- Última regressão completa aprovada: #173 / tentativa 1 / c0829f1ebf74
+- Último sucesso: #177 / tentativa 1 / c247e9de46cf
+- Última regressão completa aprovada: #177 / tentativa 1 / c247e9de46cf
 - Fabricação: **BLOCKED**
 
 | Módulo | Resultado |
 |---|---|
 | plan | success |
-| inventory | skipped |
-| digital | skipped |
-| asymmetric | skipped |
-| combined | skipped |
-| diagnose | skipped |
-| reset-timing | skipped |
-| skew | skipped |
-| refined | skipped |
-| keyboard | skipped |
-| keyboard-core | skipped |
+| inventory | success |
+| digital | success |
+| asymmetric | success |
+| combined | success |
+| diagnose | success |
+| reset-timing | success |
+| skew | success |
+| refined | success |
+| keyboard | success |
+| keyboard-core | success |
 | video | success |
 | consolidate | success |
 
 ## Última contagem de CIs observada em XML exportado
 
-SHA: \`c0829f1ebf747c66a0897b569ac31947bf07f863\` / execução #173 / tentativa 1.
+SHA: \`c247e9de46cf2da7897a2758a2e1aa15d2e3702f\` / execução #177 / tentativa 1.
 Pode pertencer a revisão anterior; não implica promoção do candidato.
 
 | Projeto | CIs | Tipos |

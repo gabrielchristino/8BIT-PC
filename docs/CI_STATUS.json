@@ -2,75 +2,11 @@
   "schema_version": 1,
   "branch": "rev10/development",
   "latest": {
-    "sha": "6865c2aadb6ea11d8d5571ec87f4104edc417240",
+    "sha": "c247e9de46cf2da7897a2758a2e1aa15d2e3702f",
     "branch": "rev10/development",
     "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 47587132794,
-    "run_number": 176,
-    "attempt": 1,
-    "validation_status": "success",
-    "plan": "success",
-    "consolidate": "success",
-    "selected": [
-      "video"
-    ],
-    "results": {
-      "inventory": "skipped",
-      "digital": "skipped",
-      "asymmetric": "skipped",
-      "combined": "skipped",
-      "diagnose": "skipped",
-      "reset-timing": "skipped",
-      "skew": "skipped",
-      "refined": "skipped",
-      "keyboard": "skipped",
-      "keyboard-core": "skipped",
-      "video": "success"
-    },
-    "full_regression": false,
-    "report_verified": true,
-    "evidence_files": 266,
-    "missing_required_evidence": [],
-    "fabrication_approved": false
-  },
-  "last_success": {
-    "sha": "6865c2aadb6ea11d8d5571ec87f4104edc417240",
-    "branch": "rev10/development",
-    "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 47587132794,
-    "run_number": 176,
-    "attempt": 1,
-    "validation_status": "success",
-    "plan": "success",
-    "consolidate": "success",
-    "selected": [
-      "video"
-    ],
-    "results": {
-      "inventory": "skipped",
-      "digital": "skipped",
-      "asymmetric": "skipped",
-      "combined": "skipped",
-      "diagnose": "skipped",
-      "reset-timing": "skipped",
-      "skew": "skipped",
-      "refined": "skipped",
-      "keyboard": "skipped",
-      "keyboard-core": "skipped",
-      "video": "success"
-    },
-    "full_regression": false,
-    "report_verified": true,
-    "evidence_files": 266,
-    "missing_required_evidence": [],
-    "fabrication_approved": false
-  },
-  "last_full_success": {
-    "sha": "c0829f1ebf747c66a0897b569ac31947bf07f863",
-    "branch": "rev10/development",
-    "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 47574672020,
-    "run_number": 173,
+    "run_id": 47589238816,
+    "run_number": 177,
     "attempt": 1,
     "validation_status": "success",
     "plan": "success",
@@ -103,7 +39,147 @@
     },
     "full_regression": true,
     "report_verified": true,
-    "evidence_files": 733,
+    "evidence_files": 756,
+    "missing_required_evidence": [],
+    "fabrication_approved": false,
+    "netlist_counts": {
+      "reference_72": {
+        "netlist": "flags72-atx-netlist.xml",
+        "ics": 72,
+        "types": 23,
+        "other_refs": {
+          "C": 86,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      },
+      "candidate_70": {
+        "netlist": "flags70-atx-sixmux-netlist.xml",
+        "ics": 70,
+        "types": 25,
+        "other_refs": {
+          "C": 84,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      }
+    }
+  },
+  "last_success": {
+    "sha": "c247e9de46cf2da7897a2758a2e1aa15d2e3702f",
+    "branch": "rev10/development",
+    "repository": "gabrielchristino/8BIT-PC",
+    "run_id": 47589238816,
+    "run_number": 177,
+    "attempt": 1,
+    "validation_status": "success",
+    "plan": "success",
+    "consolidate": "success",
+    "selected": [
+      "inventory",
+      "digital",
+      "asymmetric",
+      "combined",
+      "diagnose",
+      "reset-timing",
+      "skew",
+      "refined",
+      "keyboard",
+      "keyboard-core",
+      "video"
+    ],
+    "results": {
+      "inventory": "success",
+      "digital": "success",
+      "asymmetric": "success",
+      "combined": "success",
+      "diagnose": "success",
+      "reset-timing": "success",
+      "skew": "success",
+      "refined": "success",
+      "keyboard": "success",
+      "keyboard-core": "success",
+      "video": "success"
+    },
+    "full_regression": true,
+    "report_verified": true,
+    "evidence_files": 756,
+    "missing_required_evidence": [],
+    "fabrication_approved": false,
+    "netlist_counts": {
+      "reference_72": {
+        "netlist": "flags72-atx-netlist.xml",
+        "ics": 72,
+        "types": 23,
+        "other_refs": {
+          "C": 86,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      },
+      "candidate_70": {
+        "netlist": "flags70-atx-sixmux-netlist.xml",
+        "ics": 70,
+        "types": 25,
+        "other_refs": {
+          "C": 84,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      }
+    }
+  },
+  "last_full_success": {
+    "sha": "c247e9de46cf2da7897a2758a2e1aa15d2e3702f",
+    "branch": "rev10/development",
+    "repository": "gabrielchristino/8BIT-PC",
+    "run_id": 47589238816,
+    "run_number": 177,
+    "attempt": 1,
+    "validation_status": "success",
+    "plan": "success",
+    "consolidate": "success",
+    "selected": [
+      "inventory",
+      "digital",
+      "asymmetric",
+      "combined",
+      "diagnose",
+      "reset-timing",
+      "skew",
+      "refined",
+      "keyboard",
+      "keyboard-core",
+      "video"
+    ],
+    "results": {
+      "inventory": "success",
+      "digital": "success",
+      "asymmetric": "success",
+      "combined": "success",
+      "diagnose": "success",
+      "reset-timing": "success",
+      "skew": "success",
+      "refined": "success",
+      "keyboard": "success",
+      "keyboard-core": "success",
+      "video": "success"
+    },
+    "full_regression": true,
+    "report_verified": true,
+    "evidence_files": 756,
     "missing_required_evidence": [],
     "fabrication_approved": false,
     "netlist_counts": {
@@ -136,9 +212,9 @@
     }
   },
   "last_inventory": {
-    "sha": "c0829f1ebf747c66a0897b569ac31947bf07f863",
-    "run_id": 47574672020,
-    "run_number": 173,
+    "sha": "c247e9de46cf2da7897a2758a2e1aa15d2e3702f",
+    "run_id": 47589238816,
+    "run_number": 177,
     "attempt": 1,
     "counts": {
       "reference_72": {

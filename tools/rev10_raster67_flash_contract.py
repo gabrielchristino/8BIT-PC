@@ -1,0 +1,135 @@
+"""Raster67 Flash provisioning/footprint and startup contract, NOT signoff.
+
+Source: repository's DS20005022C pinout and 100us power-up-to-read
+requirement. Check the actual exported XML and installed KiCad footprint.
+A successful synthetic readback comparison is not physical programming.
+"""
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+from xml.etree import ElementTree as ET
+from verify_rev9_integrated import read,require
+from rev10_flags_clock_reset_audit import branch
+from rev10_spare_inventory import nc
+
+MODEL="SST39SF020A-55-4I-NHE"
+FOOTPRINT="Package_LCC:PLCC-32_11.4x14.0mm_P1.27mm"
+SIZE=1<<18
+WAIT_NS=100_000
+ADDR=(12,11,10,9,8,7,6,5,27,26,23,25,4,28,29,3,2,30)
+DATA=(13,14,15,17,18,19,20,21)
+
+def package(pads):
+    numbers=re.findall(r'\(pad\s+"(\d+)"\s+smd\s',pads)
+    require(sorted(map(int,numbers))==list(range(1,33)),"PLCC32 SMD pad numbers")
+    require(len(re.findall(r'\(pad\s+',pads))==32,"unexpected PLCC pad count")
+
+def topology(data):
+    parts,pins,drivers=data
+    require(sum(r.startswith("U") for r in parts)==67,"IC budget")
+    require(parts["U212"]==MODEL,"Flash model")
+    for i,p in enumerate(ADDR):
+        sig=f"H{i}" if i<8 else f"V{i-8}"
+        require(pins["U212",p].split("/")[-1]==sig,f"Flash address A{i}")
+    for i,p in enumerate(DATA):
+        require(pins["U212",p].split("/")[-1]==f"LUT_D{i}",f"Flash data D{i}")
+    for p,n in {16:"GND",32:"+5V",22:"GND",24:"GND",31:"+5V"}.items():
+        require(pins["U212",p]==n,f"Flash power/control {p}")
+    require(nc(pins.get(("U212",1))),"Flash NC pin 1")
+    # U59 is a provisional part, not an approved physical supervisor.
+    require(parts["U59"]=="MCP100-475DI/TO","supervisor candidate drift")
+    require(parts["U55"]=="SN74ACT74D","POR synchronizer model")
+    for sig,src,sinks in (
+        ("POWER_GOOD_N",("U59",1),{("U55",1),("U55",13)}),
+        ("POR_STAGE",("U55",5),{("U55",12)}),
+    ):
+        d,ps,_,_=branch(data,sig)
+        require(d=={src} and ps==sinks,f"startup chain {sig}")
+    for p,n in {2:"+5V",3:"CLK_SRAM",4:"+5V",10:"+5V",11:"CLK_CAPTURE"}.items():
+        require(pins["U55",p].split("/")[-1]==n,f"POR pin {p}")
+    require(pins["U59",2]=="GND" and pins["U59",3]=="+5V","supervisor supply")
+    d,ps,_,_=branch(data,"POR_N")
+    require(d=={("U55",9)} and {("U202",1),("U202",13)}<=ps,"raster POR source")
+
+def readback(expected,observed):
+    require(len(expected)==SIZE and len(observed)==SIZE,"Flash image/readback length")
+    for i,(a,b) in enumerate(zip(expected,observed,strict=True)):
+        require(a==b,f"readback mismatch at 0x{i:05x}: {a:02x} != {b:02x}")
+    return hashlib.sha256(expected).hexdigest()
+
+def first_use_margin(rail_valid_ns,por_release_ns):
+    # Conservatively credit zero extra time from POR to first use; the
+    # physical part is read-enabled continuously, so this checks only
+    # the earliest permitted *use* of its output, not CE/OE sequencing.
+    return por_release_ns-rail_valid_ns-WAIT_NS
+
+def reject(fn,reason):
+    try: fn()
+    except ValueError as exc:
+        require(reason in str(exc),f"unexpected negative: {exc}")
+        print("PASS negative",str(exc))
+    else: raise ValueError(f"missed negative {reason}")
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("netlist",type=Path)
+    p.add_argument("rom",type=Path)
+    p.add_argument("footprints",type=Path)
+    p.add_argument("--manifest",required=True,type=Path)
+    p.add_argument("--readback",type=Path)
+    a=p.parse_args()
+    data=read(a.netlist)
+    topology(data)
+    root=ET.parse(a.netlist).getroot()
+    comp=next(c for c in root.findall("./components/comp") if c.get("ref")=="U212")
+    require(comp.findtext("footprint")==FOOTPRINT,"Flash footprint assignment")
+    lib,name=FOOTPRINT.split(":")
+    text=(a.footprints/(lib+".pretty")/(name+".kicad_mod")).read_text(encoding="utf-8")
+    package(text)
+    print("PASS PLCC32 footprint exists, 32 numbered SMD pads and Flash pinout")
+    image=a.rom.read_bytes()
+    digest=readback(image,image)
+    print("ROM",len(image),"bytes SHA256",digest)
+    if a.readback:
+        readback(image,a.readback.read_bytes())
+        print("PASS supplied readback matches exact image; fixture provenance external")
+    else:
+        print("OPEN physical programmer readback; only synthetic comparison")
+    for i in (0,0x20000,0x3ffff):
+        wrong=bytearray(image)
+        wrong[i]^=1
+        reject(lambda:readback(image,wrong),f"0x{i:05x}")
+    reject(lambda:readback(image,image[:-1]),"length")
+    reject(lambda:package(text.replace('(pad "30"','(pad "29"',1)),"pad numbers")
+    parts,pins,drivers=data
+    for key,n,reason in (
+        (("U212",30),"GND","address A17"),
+        (("U212",31),"GND","power/control 31"),
+        (("U55",13),"+5V","startup chain POWER_GOOD_N"),
+        (("U202",13),"+5V","raster POR source"),
+    ):
+        reject(lambda:topology((parts,pins|{key:n},drivers)),reason)
+    # Synthetic rail-valid and POR timestamps, ns. No selected
+    # supervisor minimum delay or rail ramp is inferred from these.
+    cases=0
+    for valid in (0,25_000,100_000):
+        for interval in (0,50_000,99_999,100_000,100_001,200_000):
+            m=first_use_margin(valid,valid+interval)
+            require((m>=0)==(interval>=WAIT_NS),"startup boundary")
+            print("STARTUP CONDITIONAL",valid,valid+interval,m,"ns",
+                  "within first-use screen" if m>=0 else "too early")
+            cases+=1
+    require(cases==18,"startup coverage")
+    require(first_use_margin(100_000,50_000)<0,"POR before valid rail")
+    a.manifest.write_text(json.dumps({
+        "reference":"U212","model":MODEL,"footprint":FOOTPRINT,
+        "bytes":len(image),"address_range":"0x00000..0x3ffff",
+        "sha256":digest,"physical_readback_verified":False,
+        "power_up_to_read_ns":WAIT_NS,"hardware_programming_approved":False,
+        "startup_qualified":False},indent=2)+"\n")
+    print("OPEN dimensional fit/pin-1 orientation, supply ramp, supervisor U59, CE/OE during startup, physical program/readback")
+    print("PASS raster67 Flash provisioning screen; fabrication BLOCKED")
+
+if __name__=="__main__": main()

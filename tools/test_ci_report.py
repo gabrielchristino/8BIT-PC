@@ -46,6 +46,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(report["success"])
                 self.assertIn("inventory/raster67-electrical-screen",report["missing_required_evidence"])
             q.write_text("PASS raster67 screening only; electrical qualification BLOCKED\n")
+            r=p.parent/"raster67-flash-contract.txt"
+            for content in (None,"","ValueError: readback mismatch\n"):
+                if content is not None: r.write_text(content)
+                report=build(needs,["inventory"],root)
+                self.assertFalse(report["success"])
+                self.assertIn("inventory/raster67-flash-contract",report["missing_required_evidence"])
+            r.write_text("PASS raster67 Flash provisioning screen; fabrication BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

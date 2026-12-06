@@ -119,7 +119,7 @@ def topology(data):
         require(d=={src} and ps==sinks,f"startup chain {sig}")
     for p,n in {2:"+5V",3:"CLK_SRAM",4:"+5V",10:"+5V",11:"CLK_CAPTURE"}.items():
         require(pins["U55",p].split("/")[-1]==n,f"POR pin {p}")
-    require(pins["U59",2]=="GND" and pins["U59",3]=="+5V","supervisor supply")
+    require(pins["U59",2]=="+5V" and pins["U59",3]=="GND","supervisor supply")
     d,ps,_,_=branch(data,"POR_N")
     require(d=={("U55",9)} and {("U202",1),("U202",13)}<=ps,"raster POR source")
 
@@ -152,10 +152,9 @@ def supervisor_margin_us(rail_lag_us,delay_us):
 
 def supervisor_screen(pins):
     bad=supervisor_pin_mismatches(pins)
-    # A known unresolved physical mismatch must never masquerade as signoff.
     print("SUPERVISOR physical pin mismatches",bad)
-    if bad:
-        print("BLOCKED U59 D bondout differs from provisional logical pin mapping")
+    require(not bad,"U59 physical pinout mismatch")
+    print("PASS U59 D bondout net connectivity; electrical startup remains OPEN")
     cases=0
     for delay in SUPERVISOR_DELAY_US:
         limit=delay-WAIT_NS//1000
@@ -198,6 +197,13 @@ def main():
     data=read(a.netlist)
     topology(data)
     root=ET.parse(a.netlist).getroot()
+    u59=next(c for c in root.findall("./components/comp") if c.get("ref")=="U59")
+    require(u59.findtext("footprint")=="Package_TO_SOT_THT:TO-92_Inline",
+            "U59 footprint")
+    pin_names={int(n.get("pin")):n.get("pinfunction")
+               for n in root.findall("./nets/net/node") if n.get("ref")=="U59"}
+    require(pin_names=={1:"RESET#",2:"VDD",3:"VSS"},"U59 symbol pin names")
+    print("PASS U59 symbol pin names and TO-92 footprint assignment")
     comp=next(c for c in root.findall("./components/comp") if c.get("ref")=="U212")
     require(comp.findtext("footprint")==FOOTPRINT,"Flash footprint assignment")
     lib,name=FOOTPRINT.split(":")
@@ -236,6 +242,8 @@ def main():
     for key,n,reason in (
         (("U212",30),"GND","address A17"),
         (("U212",31),"GND","power/control 31"),
+        (("U59",2),"GND","supervisor supply"),
+        (("U59",3),"+5V","supervisor supply"),
         (("U55",13),"+5V","startup chain POWER_GOOD_N"),
         (("U202",13),"+5V","raster POR source"),
     ):

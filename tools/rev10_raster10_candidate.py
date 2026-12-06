@@ -36,6 +36,8 @@ GLOBAL={"PH0","PH2","PH1_PROBE","RELEASE_CLK","SAMPLE_CLK","RST_B_N",
         "Q5_HSYNC","VISIBLE_A","VISIBLE_B"}
 # Final maps after all existing cumulative builders have run.
 DELTA={
+ # U59 D bondout (DS11187F pp1,8): reset=1, VDD=2, VSS=3.
+ ("U59",2):V,("U59",3):G,
  ("J2",2):"PH1_PROBE",
  **{("U201",p):n for p,(out,n,dst) in clock.CHANNELS.items()},
  **{("U201",out):dst for p,(out,n,dst) in clock.CHANNELS.items()},
@@ -78,6 +80,7 @@ def generate(dest):
     old_kcomp=keyboard.component
     old_dcomp=divider.component
     old_render=cpu.Sheet.render
+    supervisor="MCP100-475DI/TO"
     old_parts=raster.VIDEO_PARTS
     old_rports=raster.PORTS
     old_kports=keyboard.PORTS
@@ -104,11 +107,23 @@ def generate(dest):
 
     def render(sheet,*args,**kwargs):
         original=sheet.parts
-        sheet.parts=[(r,m,v,updated(r,n)) if r in ("U47","U48","U49") else (r,m,v,n)
+        old_supervisor=cpu.PARTS[supervisor]
+        has_u59=any(r=="U59" for r,m,v,n in original)
+        sheet.parts=[(r,m,v,updated(r,n)) if r in ("U47","U48","U49","U59") else (r,m,v,n)
                      for r,m,v,n in original]
         try:
+            if has_u59:
+                require(any(r=="U59" and m==supervisor for r,m,v,n in original),
+                        "U59 model drift")
+                require({p:name for p,name,*_ in old_supervisor.pins}==
+                        {1:"RESET#",2:"VSS",3:"VDD"},"historical U59 symbol drift")
+                corrected=tuple(({2:3,3:2}.get(p,p),*rest)
+                                for p,*rest in old_supervisor.pins)
+                cpu.PARTS[supervisor]=cpu.Part(corrected,old_supervisor.footprint,
+                                               old_supervisor.height)
             return old_render(sheet,*args,**kwargs)
         finally:
+            cpu.PARTS[supervisor]=old_supervisor
             sheet.parts=original
 
     def odev():
@@ -254,6 +269,11 @@ def main():
             except ValueError as e: print("PASS negative",key,str(e))
             else: raise ValueError(f"missed negative {key}")
         print("PASS 9 connectivity negatives; fabrication BLOCKED")
+        for key,net in ((("U59",2),G),(("U59",3),V)):
+            try: compare(base,(parts,pins|{key:net},drivers),False)
+            except ValueError as e: print("PASS U59 rail negative",key,str(e))
+            else: raise ValueError(f"missed U59 negative {key}")
+        print("PASS candidate67 U59 exact two-pin supply correction")
 
 if __name__=="__main__":
     main()

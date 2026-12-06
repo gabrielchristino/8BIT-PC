@@ -90,6 +90,49 @@ def budget(access,skew,route):
             64-skew-12.3-9.5-route-5.3-1,
             64-skew-2-1)
 
+def reset_path(cand,verbose=True):
+    """Check the real two-stage POR release path independently of replay."""
+    parts,pins,drivers=cand
+    require("ACT74" in parts["U202"],"reset FF model")
+    # Use exact full XML net names, not guessed sheet-local labels.
+    def net(sig,source=None,sinks=None):
+        d,ps,pf,_=branch(cand,sig)
+        if source is not None: require(d=={source},f"reset driver {sig}")
+        if sinks is not None: require(ps==sinks,f"reset sinks {sig}")
+        return pins[next(iter(d))]
+    stage=net("POR_STAGE1_N",("U202",5),{("U202",12)})
+    local=net("LOCAL_POR_N",("U202",9),{("U201",15),("U201",17)})
+    por=net("POR_N")
+    rel=net("RELEASE_CLK",("U201",7),{("U202",3),("U202",11)})
+    a=net("RST_A_N",("U201",5),SINKS["RST_A_N"])
+    b=net("RST_B_N",("U201",3),SINKS["RST_B_N"])
+    expected={
+        ("U202",1):por,("U202",13):por,("U202",2):"+5V",
+        ("U202",4):"+5V",("U202",10):"+5V",
+        ("U202",3):rel,("U202",11):rel,("U202",12):stage,
+        ("U201",13):net("PH0"),("U201",15):local,("U201",17):local,
+        **{k:a for k in SINKS["RST_A_N"]},
+        **{k:b for k in SINKS["RST_B_N"]},
+        ("U213",11):net("SAMPLE_CLK",("U201",12),SINKS["SAMPLE_CLK"]),
+    }
+    for k,v in expected.items():
+        require(pins[k]==v,f"reset endpoint {k}: {pins[k]} != {v}")
+    if verbose: print("PASS actual two-stage PH0 release, both reset groups and PH2 sampling")
+    
+def release_budget(phase,skew,route,local_skew):
+    # PH0 -> PH2/PH4 nominal 64/128 ns; PH1 alternative 32/96.
+    # Existing repository limits/proxies: ACT74 Q max13/min3 at
+    # reference CL, ACT244 max10, ACT273 MR->CP 2ns, ACT161 CLR
+    # recovery 5.3ns. 1ns reserve, 3.5ns FF D setup. The 1ns
+    # same-edge data guard is engineering allowance, not vendor hold.
+    path=13+10+route
+    sample=(2-phase)*32-skew-path-2-1
+    count=(4-phase)*32-skew-path-5.3-1
+    stage_setup=160-13-route-local_skew-3.5-1
+    stage_guard_ref=3-local_skew-1
+    stage_guard_zero=0-local_skew-1
+    return sample,count,stage_setup,stage_guard_ref,stage_guard_zero
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("base",type=Path)
@@ -97,6 +140,7 @@ def main():
     a=p.parse_args()
     base,cand=map(read,(a.base,a.candidate))
     audit(base,cand)
+    reset_path(cand)
     parts,pins,drivers=cand
     for key,n in ((("U201",8),"PH3"),(("U213",11),"PH3_AUX"),
                   (("U212",30),"GND"),(("U213",3),"GND"),
@@ -114,6 +158,26 @@ def main():
     require(budget(55,10,2)[0]==11,"decode budget")
     require(budget(55,21,2)[0]==0,"zero slack boundary")
     require(budget(70,10,2)[0]<0 and budget(55,21,5)[0]<0,"negative timing screens")
+    for key,n in ((("U202",12),"+5V"),(("U202",13),"+5V"),
+                  (("U202",10),"GND"),(("U201",13),"PH1"),
+                  (("U213",1),"POR_N")):
+        try: reset_path((parts,pins|{key:n},drivers),False)
+        except ValueError as exc: print("PASS reset negative",key,str(exc))
+        else: raise ValueError(f"missed reset mutation {key}")
+    for phase in (0,1):
+        for skew in (0,10,21):
+            for route in (2,5,7):
+                for local_skew in (0,1,2.5):
+                    margins=release_budget(phase,skew,route,local_skew)
+                    print("RESET CONDITIONAL",phase,skew,route,local_skew,
+                          tuple(round(x,2) for x in margins))
+    ph0=release_budget(0,21,5,2.5)
+    ph1=release_budget(1,21,5,2.5)
+    require(tuple(round(x,2) for x in ph0)==(12,72.7,135,-0.5,-3.5),"PH0 reference budget")
+    require(ph1[0]==-20,"PH1 negative budget")
+    require(release_budget(0,40,7,2.5)[0]<0,"late release negative")
+    print("PASS reset path, 54 conditional corners and 5 reset mutations")
+    print("OPEN: U202 stage-to-stage min-delay/hold and asynchronous POR release; reference guard not a guaranteed violation")
     print("OPEN: actual skew/route, Flash voltage levels, POR, HSYNC/HCT14, U306, OUT alignment and PVT")
     print("PASS raster67 screening only; electrical qualification BLOCKED")
 

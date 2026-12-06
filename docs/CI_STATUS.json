@@ -2,15 +2,15 @@
   "schema_version": 1,
   "branch": "rev10/development",
   "latest": {
-    "sha": "90faa6b2e6aadf295e30a0cb19120550773a5ecf",
+    "sha": "25f0432d8fd3c782f6786ce44b8c585fe54c1c15",
     "branch": "rev10/development",
     "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 47638706270,
-    "run_number": 178,
+    "run_id": 47641863189,
+    "run_number": 179,
     "attempt": 1,
-    "validation_status": "success",
+    "validation_status": "failure",
     "plan": "success",
-    "consolidate": "success",
+    "consolidate": "failure",
     "selected": [
       "inventory",
       "digital",
@@ -25,7 +25,7 @@
       "video"
     ],
     "results": {
-      "inventory": "success",
+      "inventory": "failure",
       "digital": "success",
       "asymmetric": "success",
       "combined": "success",
@@ -40,36 +40,10 @@
     "full_regression": true,
     "report_verified": true,
     "evidence_files": 757,
-    "missing_required_evidence": [],
-    "fabrication_approved": false,
-    "netlist_counts": {
-      "reference_72": {
-        "netlist": "flags72-atx-netlist.xml",
-        "ics": 72,
-        "types": 23,
-        "other_refs": {
-          "C": 86,
-          "J": 10,
-          "R": 44,
-          "X": 1,
-          "Q": 8,
-          "T": 7
-        }
-      },
-      "candidate_70": {
-        "netlist": "flags70-atx-sixmux-netlist.xml",
-        "ics": 70,
-        "types": 25,
-        "other_refs": {
-          "C": 84,
-          "J": 10,
-          "R": 44,
-          "X": 1,
-          "Q": 8,
-          "T": 7
-        }
-      }
-    }
+    "missing_required_evidence": [
+      "inventory/raster67-replay"
+    ],
+    "fabrication_approved": false
   },
   "last_success": {
     "sha": "90faa6b2e6aadf295e30a0cb19120550773a5ecf",

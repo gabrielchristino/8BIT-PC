@@ -3,12 +3,12 @@
 Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEERING_LOG.
 
 - Branch: rev10/development
-- Execução: [#178](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47638706270) / tentativa 1
-- SHA validado: \`90faa6b2e6aadf295e30a0cb19120550773a5ecf\`
-- Resultado da validação: **SUCCESS**
+- Execução: [#179](https://github.com/gabrielchristino/8BIT-PC/actions/runs/47641863189) / tentativa 1
+- SHA validado: \`25f0432d8fd3c782f6786ce44b8c585fe54c1c15\`
+- Resultado da validação: **FAILURE**
 - Escopo: completo
 - Evidências: 757
-- Evidências obrigatórias ausentes: []
+- Evidências obrigatórias ausentes: ['inventory/raster67-replay']
 - Último sucesso: #178 / tentativa 1 / 90faa6b2e6aa
 - Última regressão completa aprovada: #178 / tentativa 1 / 90faa6b2e6aa
 - Fabricação: **BLOCKED**
@@ -16,7 +16,7 @@ Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEE
 | Módulo | Resultado |
 |---|---|
 | plan | success |
-| inventory | success |
+| inventory | failure |
 | digital | success |
 | asymmetric | success |
 | combined | success |
@@ -27,7 +27,7 @@ Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEE
 | keyboard | success |
 | keyboard-core | success |
 | video | success |
-| consolidate | success |
+| consolidate | failure |
 
 ## Última contagem de CIs observada em XML exportado
 

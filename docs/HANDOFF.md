@@ -1,7 +1,7 @@
 # ISA-1 — próxima rodada
 2026-12-06 | rev10/development
-#177 confirma 67 CIs/ERC zero. #179 SHA 25f0432d8fd3c782f6786ce44b8c585fe54c1c15, run 47641863189, inventory 146057892577: positivos do replay 67 passaram (209350 posições, 262144 transições, 3072 RGB/mux). Cinco negativos passaram; sexto detectou POR antes da expectativa. Pipefail funcionou.
+#180 SHA 7af3f04dd4b264e2752912af089fc4aa6f9abde3, run 47644899806, inventory 146067528878: regressão completa; XML 67 CIs, ERC0, replay positivo e dez negativos aprovados, 67 no CI_STATUS. Referência70 preservada.
 ## Próxima ação
-Validar correção do diagnóstico POR e dois negativos adicionais de blanking em operação, mantendo oito negativos anteriores. Conferir dez negativos e conclusão no log; verificar candidate_67 em CI_STATUS. Depois qualificação temporal/elétrica de U212/ACT273 e caminhos de clock, reset e saídas; só depois investigar 62.
+Validar novo tools/rev10_raster67_electrical_screen.py no XML real. Conferir 53 redes, seis negativos, cargas proxy e margens condicionais. Depois fechar orçamento de U212/ACT273 e reset, níveis HCT14/U306, OUT alinhado e disponibilidade/footprint da Flash; não promover 62 antes de qualificar 67.
 ## Limites
-67 materializado, referência 70 preservada; Flash SST39SF020A PLCC32 candidata, disponibilidade/footprint/programação e níveis U306/HCT14 pendentes. Replay ideal não qualifica eletricamente. Fabricação BLOCKED: U59/ATX, timing, layout/DRC e ensaio físico.
+55ns/10ns skew/2ns rota dá 11ns setup condicional, 21ns skew dá zero; não é signoff. Cargas proxy não são capacitâncias medidas. Fabricação BLOCKED: U59/ATX, temporização, níveis, layout/DRC e ensaio físico.

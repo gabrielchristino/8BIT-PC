@@ -265,6 +265,8 @@ jobs:
           tar -czf reports/raster67-kicad.tar.gz -C "$candidate" .
       - name: Independent raster67 XML and binary ROM replay
         run: PYTHONPATH=. python3 tools/rev10_raster67_replay.py reports/raster67-netlist.xml reports/raster67.bin 2>&1 | tee reports/raster67-replay.txt
+      - name: Actual raster67 XML fanout and conditional timing screen
+        run: PYTHONPATH=. python3 tools/rev10_raster67_electrical_screen.py reports/flags70-atx-sixmux-netlist.xml reports/raster67-netlist.xml 2>&1 | tee reports/raster67-electrical-screen.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

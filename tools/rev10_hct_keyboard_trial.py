@@ -58,7 +58,60 @@ def check_baseline(base):
     # Each Q net has one ACT273 sink (10pF) + 10pF trace proxy.
     print("U102 stage Q fanout: eight independent 20pF proxies")
     print("U102 input capacitance: 10pF data-sheet reference per input; physical loading open")
+    input_paths(pins)
     return {REF:NEW}
+
+
+def input_paths(pins):
+    # Shared keyboard/VSYNC mux in rev10_sync_mux_allocation.py and
+    # rev10_raster10_candidate.py. Inspect real XML, not just final D driver.
+    paths = {
+        "MAR_H7": (("U34","12"), (("U13","6"),("U16","12"),("U105","5"))),
+        "SYNC_MODE_N": (("U105","6"), (("U221","10"),)),
+        "KEY_RAW7": (("U105","4"), (("U221","9"),)),
+        "KEY_TERM_N": (("U221","8"), (("U221","12"),)),
+        "SYNC_TERM_N": (("U16","11"), (("U221","13"),)),
+        "KEY_MUX7": (("U221","11"), ((REF,"18"),)),
+        "KBD_INPUT_RUN_N": (("U7","9"), ((REF,"1"),("U103","1"))),
+    }
+    for name,(driver,sinks) in paths.items():
+        n=pins[driver][0]
+        require(local(n)==name,f"input path name {name}")
+        require(endpoints(pins,n)=={driver,*sinks},f"input path endpoints {name}")
+        require(pins[driver][2]=="output",f"input path driver {name}")
+        require(all(pins[s][2]=="input" for s in sinks),f"input path sinks {name}")
+    n=pins["U16","13"][0]
+    require(local(n)=="VGA_VSYNC_N" and
+            ("U221","6") in endpoints(pins,n) and
+            pins["U221","6"][2]=="output","VSYNC input source")
+    print("U102 MAR_H7 source clock",local(pins["U34","11"][0]))
+    print("U102 reset source clock",local(pins["U7","11"][0]))
+    print("PASS U102 input mux and reset path topology")
+
+def input_budget():
+    # TI SN74HCT14 SCLS225G p6: 40ns propagation / 19ns transition
+    # at 4.5V, -40..85C, 50pF. SN74ACT00 SCAS523F p6: 9.5ns
+    # max. HCT273 SCHS174D: setup 15ns, hold 3ns, removal 13ns.
+    # Fixture/slew differ: do NOT call these physical path guarantees.
+    # Interval is from stable source pin, NOT from source clock.
+    # 5ns total route and 3ns relative uncertainty are proxies only.
+    arcs={"COL0..6":40, "COL7":40+2*9.5,
+          "MAR_H7":max(40+2*9.5,2*9.5), "VGA_VSYNC_N":2*9.5}
+    required={n:d+15+5+3 for n,d in arcs.items()}
+    require(required=={"COL0..6":63,"COL7":82,"MAR_H7":82,
+                       "VGA_VSYNC_N":42},"input budget regression")
+    for n,d in required.items():
+        print("CONDITIONAL source-pin stable before PH1",n,d,"ns",
+              "phase window margins",[(p,p*32-d) for p in (1,2,3,4,5)])
+    require(64-required["MAR_H7"]==-18 and 96-required["MAR_H7"]==14,
+            "MAR phase sensitivity")
+    require(32-required["VGA_VSYNC_N"]==-10,"VSYNC short aperture")
+    # Reset-pin release must precede PH1 by removal time; include
+    # ACT74 source max13ns only if actual source clock/conditions match.
+    require(13+13+5+3==34,"reset interval screen")
+    print("OPEN actual MAR launch phase/clock-to-Q, asynchronous COL aperture,"
+          " minimum delays/hold, reset release, physical slew/PVT;"
+          " HCT14 19ns transition bound is not the HCT273 6ns fixture")
 
 def generate(base,dest):
     changes=check_baseline(base)
@@ -116,7 +169,13 @@ def main():
             try: compare(base,wrong)
             except ValueError as e: print("PASS negative",str(e))
             else: raise ValueError("missed HCT mutation")
+        for key in (("U105","5"),("U221","13"),("U16","13"),("U7","9")):
+            bad=bp|{key:("BAD_PATH",*bp[key][1:])}
+            try: input_paths(bad)
+            except ValueError as e: print("PASS negative input/reset path",str(e))
+            else: raise ValueError(f"missed input/reset mutation {key}")
         screen()
+        input_budget()
         print(MARKER)
 
 if __name__=="__main__": main()

@@ -50,11 +50,16 @@ def audit(base,cand,verbose=True):
         if limit is not None: require(pf<=limit,f"screening load {sig}: {pf} > {limit}")
         loads[sig]=pf
         if verbose: print(sig,source,sorted(sinks),pf,"pF proxy",[(r,p,m,k) for r,p,m,_,k in actual[3]])
+    root_nets={}
     for sig,ps in roots.items():
         src=next(iter(branch(base,sig)[0]))
         check(sig,src,ps,limit=50)
+        # Unique ownership and exact sinks already established.
+        # Resolve the complete XML net name at the physical driver.
+        root_nets[sig]=pins[src]
     for p,(q,src,dst) in CHANNELS.items():
-        require(pins["U201",p]==src,f"buffer input {dst}")
+        require(pins["U201",p]==root_nets[src],
+                f"buffer input {dst}: {pins['U201',p]} != {root_nets[src]}")
         check(dst,("U201",q),SINKS[dst],limit=50)
     for sig,(src,ps) in OUT.items():
         name={"V_LOAD_N":"Q2_V_LOAD_N","VGA_VISIBLE":"Q7_VISIBLE"}.get(sig,sig)
@@ -95,7 +100,9 @@ def main():
     parts,pins,drivers=cand
     for key,n in ((("U201",8),"PH3"),(("U213",11),"PH3_AUX"),
                   (("U212",30),"GND"),(("U213",3),"GND"),
-                  (("U301",2),"VGA_VISIBLE"),(("U42",11),"PH4")):
+                  (("U301",2),"VGA_VISIBLE"),(("U42",11),"PH4"),
+                  (("U201",15),"GND"),
+                  (("U201",17),"/wrong_scope/LOCAL_POR_N")):
         try: audit(base,(parts,pins|{key:n},drivers),False)
         except ValueError as exc: print("PASS load negative",key,str(exc))
         else: raise ValueError(f"missed load mutation {key}")

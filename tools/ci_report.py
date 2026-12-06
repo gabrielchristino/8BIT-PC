@@ -19,12 +19,15 @@ def build(needs, selected, root):
         if module in selected and not any(k.startswith(artifact+"/") for k in evidence):
             missing.append(module)
     if "inventory" in selected:
-        replay=evidence.get("rev10-inventory/raster67-replay.txt",{})
-        lines=replay.get("text","").splitlines()
-        # Additional completeness gate; job success is still mandatory.
-        if (replay.get("truncated",True) or not lines or
-                lines[-1]!="PASS raster67 independent XML replay; electrical qualification BLOCKED"):
-            missing.append("inventory/raster67-replay")
+        # Additional completeness gates; job success is still mandatory.
+        for name,marker in (
+            ("raster67-replay","PASS raster67 independent XML replay; electrical qualification BLOCKED"),
+            ("raster67-electrical-screen","PASS raster67 screening only; electrical qualification BLOCKED"),
+        ):
+            item=evidence.get(f"rev10-inventory/{name}.txt",{})
+            lines=item.get("text","").splitlines()
+            if item.get("truncated",True) or not lines or lines[-1]!=marker:
+                missing.append(f"inventory/{name}")
     return dict(selected=selected,results=rows,success=bool(ok and not missing),full_regression=valid and set(selected)==set(rows),missing_required_evidence=missing,evidence=evidence,fabrication_approved=False)
 
 def main():

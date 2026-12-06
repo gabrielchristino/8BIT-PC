@@ -38,6 +38,14 @@ class Report(unittest.TestCase):
                 self.assertFalse(report["success"])
                 self.assertIn("inventory/raster67-replay",report["missing_required_evidence"])
             p.write_text("PASS raster67 independent XML replay; electrical qualification BLOCKED\n")
+            q=p.parent/"raster67-electrical-screen.txt"
+            for content in (None,"","ValueError: buffer input RST_A_N\n",
+                            "PASS 53 actual raster/clock/Flash nets; capacitances are proxies\n"):
+                if content is not None: q.write_text(content)
+                report=build(needs,["inventory"],root)
+                self.assertFalse(report["success"])
+                self.assertIn("inventory/raster67-electrical-screen",report["missing_required_evidence"])
+            q.write_text("PASS raster67 screening only; electrical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

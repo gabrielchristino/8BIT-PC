@@ -230,19 +230,26 @@ def supervisor_smd_screen(text):
     records=re.findall(pattern,text)
     require(len(records)==3 and {int(r[0]) for r in records}=={1,2,3}
             and len(re.findall(r'\(pad\s+',text))==3,"U59 SMD pad set")
+    # KiCad 5 legacy and current library geometries, not a widened tolerance.
+    # Current source: https://gitlab.com/kicad/libraries/kicad-footprints/-/blob/master/Package_TO_SOT_SMD.pretty/SOT-23.kicad_mod
+    profiles=((1.0,.9,.8),(.9375,1.475,.6))
     expected={1:(-1,-.95),2:(-1,.95),3:(1,0)}
     pads={}
     for n,x,y,angle,w,h,layers in records:
         i=int(n)
         x,y,w,h=map(float,(x,y,w,h))
-        require(abs(x-expected[i][0])<=.05 and abs(y-expected[i][1])<=.02,
+        require(x*expected[i][0]>0 and abs(y-expected[i][1])<=.001 and
+                any(abs(abs(x)-cx)<=.001 for cx,_,_ in profiles),
                 f"U59 SMD pin {i} position")
+        require(any(all(abs(a-b)<=.001 for a,b in zip((abs(x),w,h),p))
+                    for p in profiles),f"U59 SMD pin {i} pad profile")
         require(float(angle or 0)%180==0,f"U59 SMD pin {i} rotation")
         require(set(layers.replace('"','').split())=={"F.Cu","F.Paste","F.Mask"},
                 f"U59 SMD pin {i} layers")
         require(w>0 and h>.020*25.4,f"U59 SMD pin {i} land width")
         require(abs(x)+w/2>.104*25.4/2,f"U59 SMD pin {i} radial reach")
         pads[i]=(x,y,w,h)
+    require(len({(abs(x),w,h) for x,y,w,h in pads.values()})==1,"U59 mixed SMD pad profiles")
     gap=pads[2][1]-pads[1][1]-(pads[1][3]+pads[2][3])/2
     require(gap>=.15,"U59 SMD copper gap")
     return {"pad_centres_mm":{i:p[:2] for i,p in pads.items()},
@@ -314,11 +321,14 @@ def main():
     require(pin_names=={1:"RESET#",2:"VDD",3:"VSS"},"U59 symbol pin names")
     print("PASS U59 symbol pin names and SOT-23 footprint assignment")
     smd_text=(a.footprints/"Package_TO_SOT_SMD.pretty"/"SOT-23.kicad_mod").read_text(encoding="utf-8")
+    print("U59 installed pad records",re.findall(r'\(pad\s+[^\n]*\s*\(at\s+[^)]*\)\s*\(size\s+[^)]*\)',smd_text))
     smd=supervisor_smd_screen(smd_text)
     print("PASS U59 active SOT-23 mechanical screen",json.dumps(smd,sort_keys=True))
     swapped_smd=re.sub(r'(\(pad\s+)"?1"?(\s+smd)',r'\g<1>"99"\2',smd_text,count=1)
     reject(lambda:supervisor_smd_screen(swapped_smd),"U59 SMD pad set")
     reject(lambda:supervisor_smd_screen(re.sub(r'(\(pad\s+"?\d+"?\s+)smd',r'\g<1>thru_hole',smd_text,count=1)),"U59 SMD pad set")
+    moved=re.sub(r'(\(pad\s+"?1"?\s+smd\s+\S+\s*\(at\s+)-[\d.]+',r'\g<1>0.1',smd_text,count=1)
+    reject(lambda:supervisor_smd_screen(moved),"U59 SMD pin 1 position")
     # Preserve historical TO-92 comparison; it is not the active footprint.
     u59_text=(a.footprints/"Package_TO_SOT_THT.pretty"/"TO-92_Inline.kicad_mod").read_text(encoding="utf-8")
     u59_mechanical=supervisor_footprint_screen(u59_text)

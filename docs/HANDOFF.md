@@ -8,3 +8,6 @@ Diretriz do usuário: protoboard primeiro, PCB final DIP/PTH com reaproveitament
 
 ## Ensaio DIP preparado durante #193
 Próximo SHA acrescenta candidato separado raster67-dip: 46 substituições de embalagem de mesma família/fabricante, 51 DIP previstos, 16 SMD conservados. CI deve conferir ERC/XML/BOM, 3 negativos e marcador no consolidador. Lista completa e fontes em REV10_DIP_MIGRATION.md. Validar #193 e novo run por SHA. Não promover antes de qualificar MPNs, timing/estoque, demais 16 CIs e passivos.
+
+## Fornecimento e VGA (8117575)
+MX29F040PI/PC-55 DIP confirmada em datasheet, estoque confiável não confirmado. Não trocar U212 até validar. Teste local de 262144 endereços mostra D2 depende de 15 entradas, mínimo 14 NAND2; três ACT00 insuficientes sem sinais auxiliares. SST39SF010A DIP e CY7C199CN-15PXC obsoletas. Antes de congelar BOM DIP, auditar todos os MPNs por estoque nacional/importado, quantidade, autenticidade e custo entregue. Considerar PLCC em adaptador reutilizável somente como exceção aprovada. Resultados e fontes em REV10_DIP_MIGRATION.md. Sem alterações elétricas nesta rodada; conferir #193/#194 por SHA antes de prosseguir.

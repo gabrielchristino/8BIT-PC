@@ -8,7 +8,7 @@
 5. Qualificar clock, alimentação, reset, barramentos, SRAM/Flash, fanout, desacoplamento, pinagem e disponibilidade real.
 6. Esquemático integrado DIP para protótipo; ERC e revisão de conectividade, plano de montagem e medições.
 7. Validação física em etapas, osciloscópio/analisador lógico quando disponível; não substituir por simulação.
-8. PCB única SOIC, roteamento, extração de carga/skew, DRC e paridade esquemática; revisão final antes de encomendar.
+8. PCB única prioritariamente DIP/PTH, reutilizando os CIs qualificados do protótipo, roteamento, extração de carga/skew, DRC e paridade esquemática; revisão final antes de encomendar.
 Automação futura opcional: primeiro preservar contexto e critérios de parada; nenhuma execução autônoma ou API paga autorizada por este documento.
 
 **Gate prioritário antes de novos blocos ou roteamento:** executar comparação de simplicidade em REV10_SIMPLICITY_AUDIT.md; começar pelo raster, depois barramento, teclado e DAC. Preservar baseline e funcionalidades.
@@ -29,3 +29,6 @@ Não aumentar a quantidade de CIs do candidato ativo acima de 72 sem autorizaç�
 
 ## Retomada da redução — decisão do usuário 2026-12-05
 O teto vigente de 72 CIs permanece; o usuário autoriza retomar a redução rumo a 62 CIs como objetivo de investigação, não requisito obrigatório ou BOM aprovada. Buscar reduções verificáveis de encapsulamentos sem sacrificar qualidade, confiabilidade, segurança, recursos, desempenho, sincronismo VGA contínuo, teclado, proteção de SRAM e requisitos da ISA. Não reverter economias aprovadas, não aumentar CIs sem autorização, não afrouxar testes. Comparar soluções comprovadas de computadores de referência antes de criar lógica auxiliar; aproveitar componentes existentes. Validar separadamente cada economia, depois sua coexistência, com equivalência funcional, margem temporal/elétrica, reset, integração, ERC e netlist/BOM; manter bloqueada fabricação até os gates físicos. Não repetir candidato anteriormente rejeitado sem evidência nova que enfrente a causa da rejeição.
+
+## Montagem prioritária — 2026-12-06
+Diretriz vigente confirmada pelo usuário em 2026-12-06: construir e testar primeiro em protoboard, depois migrar à PCB principal única reutilizando os mesmos componentes físicos; priorizar DIP/PTH em ambas. Substitui a orientação anterior de PCB final SOIC/SMD. Investigar equivalentes DIP por MPN, pinagem, alimentação, PVT, setup/hold, atrasos, fanout e disponibilidade; SMD apenas se não existir solução DIP qualificada, usando adaptador reutilizável mediante avaliação e decisão explícita. Não sacrificar funcionalidades, segurança, clock nominal, nem aumentar a contagem; reduzir clock apenas para bring-up, não como aprovação do VGA. Não comprar nem fabricar antes de aprovação. Preservar candidato67 anterior como referência; consultar docs/REV10_DIP_MIGRATION.md.

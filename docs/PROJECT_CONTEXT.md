@@ -34,3 +34,6 @@ Fonte chaveada comercial isolada de 5 V regulados, capacidade inicial de triagem
 
 ### Refinamento vigente: fonte ATX/SFX (2026-12-04)
 Fonte chaveada comercial de PC, interface 5V/GND/PWR_OK/PS_ON# prioritária. PS-200SFX candidata, não aprovação. Aviso de fonte combinado com supervisor local independente; não creditar reserva interna sem ensaio real. Consultar decisão ATX/SFX em DECISIONS; substitui investigação de isolamento dedicado como prioridade.
+
+## Diretriz vigente de construção — 2026-12-06
+Diretriz vigente confirmada pelo usuário em 2026-12-06: construir e testar primeiro em protoboard, depois migrar à PCB principal única reutilizando os mesmos componentes físicos; priorizar DIP/PTH em ambas. Substitui a orientação anterior de PCB final SOIC/SMD. Investigar equivalentes DIP por MPN, pinagem, alimentação, PVT, setup/hold, atrasos, fanout e disponibilidade; SMD apenas se não existir solução DIP qualificada, usando adaptador reutilizável mediante avaliação e decisão explícita. Não sacrificar funcionalidades, segurança, clock nominal, nem aumentar a contagem; reduzir clock apenas para bring-up, não como aprovação do VGA. Não comprar nem fabricar antes de aprovação. Preservar candidato67 anterior como referência; consultar docs/REV10_DIP_MIGRATION.md.

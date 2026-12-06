@@ -51,6 +51,51 @@ def geometry(text):
                 f"PLCC pad {i} layers")
     return {int(r[0]): tuple(map(float,(r[1],r[2]))) for r in records}
 
+def courtyard_points(text):
+    points=[]
+    for chunk in re.split(r'(?=\(fp_[a-z_]+\b|\(pad\s)',text):
+        if not chunk.startswith('(fp_line') or not re.search(r'\(layer\s+"?F\.CrtYd"?\s*\)',chunk):
+            continue
+        for kind in ('start','end'):
+            m=re.search(r'\('+kind+r'\s+([-\d.]+)\s+([-\d.]+)\s*\)',chunk)
+            require(m is not None,'PLCC courtyard endpoint')
+            points.append(tuple(map(float,m.groups())))
+    require(len(points)>=8,'PLCC courtyard lines')
+    return points
+
+def mechanical_screen(centres,points):
+    # DS20005022C p25 Fig20 NH: dimensions in inches, top view.
+    # This is an axis-projection screen, NOT a J-lead solder joint model.
+    inch=25.4
+    overall_min=(.485*inch,.585*inch)
+    overall_max=(.495*inch,.595*inch)
+    body_max=(.453*inch,.553*inch)
+    mold_flash=.008*inch
+    lead_width_max=.032*inch
+    pitch=.050*inch
+    require(abs(pitch-1.27)<1e-9,'PLCC datasheet pitch')
+    axes=[]
+    for axis,pair in enumerate(((9,25),(1,17))):
+        lo,hi=sorted(centres[p][axis] for p in pair)
+        radius=min(-lo,hi)
+        c_lo=min(p[axis] for p in points)
+        c_hi=max(p[axis] for p in points)
+        envelope=max(overall_max[axis]/2,body_max[axis]/2+mold_flash)
+        clearance=min(-c_lo,c_hi)-envelope
+        require(clearance>0,'PLCC courtyard axis clearance')
+        # Prior geometry screen allows 0.01 mm pad-size deviation.
+        half_pad=1.475/2
+        reach=overall_min[axis]/2-(max(-lo,hi)-half_pad+.005)
+        require(reach>0,'PLCC pad radial projection')
+        toe=radius+half_pad-overall_max[axis]/2
+        axes.append({'courtyard_axis_clearance_mm':round(clearance,6),
+                     'nominal_outer_pad_extension_mm':round(toe,6),
+                     'outer_pad_extension_with_size_screen_mm':round(toe-.005,6),
+                     'radial_projection_mm':round(reach,6)})
+    return {'axes_xy':axes,'pitch_mm':pitch,'lead_width_max_mm':lead_width_max,
+            'nominal_pad_tangential_width_mm':.6,'coplanarity_max_mm':.004*inch,
+            'physical_solder_joint_verified':False}
+
 def topology(data):
     parts,pins,drivers=data
     require(sum(r.startswith("U") for r in parts)==67,"IC budget")
@@ -114,6 +159,9 @@ def main():
     text=(a.footprints/(lib+".pretty")/(name+".kicad_mod")).read_text(encoding="utf-8")
     package(text)
     centres=geometry(text)
+    points=courtyard_points(text)
+    mechanical=mechanical_screen(centres,points)
+    print("PASS PLCC32 datasheet dimensional axis screen",json.dumps(mechanical,sort_keys=True))
     print("PASS PLCC32 nominal front-side pad geometry, pitch and pin-1 position")
     print("PASS PLCC32 footprint exists, 32 numbered SMD pads and Flash pinout")
     image=a.rom.read_bytes()
@@ -136,6 +184,9 @@ def main():
     reject(lambda:geometry(re.sub(pad1+r'[-\d.]+',r'\g<1>0.1',text,count=1)),"PLCC pad 1 geometry")
     reject(lambda:geometry(re.sub(pad1+r'[-\d.]+\s+[-\d.]+(?:\s+[-\d.]+)?\)',r'\g<1>0 -6.8375 90)',text,count=1)),"PLCC pad 1 rotation")
     reject(lambda:geometry(re.sub(r'(\(layers\s+[^)]*?)"?F\.Cu"?',r'\g<1>"B.Cu"',text,count=1)),"PLCC pad 1 layers")
+    reject(lambda:courtyard_points(""),"PLCC courtyard lines")
+    reject(lambda:mechanical_screen(centres,[(x*.9,y*.9) for x,y in points]),"PLCC courtyard axis clearance")
+    reject(lambda:mechanical_screen(centres|{9:(-8,0),25:(8,0)},points),"PLCC pad radial projection")
     parts,pins,drivers=data
     for key,n,reason in (
         (("U212",30),"GND","address A17"),
@@ -159,12 +210,12 @@ def main():
     a.manifest.write_text(json.dumps({
         "reference":"U212","model":MODEL,"footprint":FOOTPRINT,
         "nominal_pad_geometry_checked":True,"pin1_centre_mm":centres[1],
-        "physical_package_fit_verified":False,
+        "physical_package_fit_verified":False,"mechanical_axis_screen":mechanical,
         "bytes":len(image),"address_range":"0x00000..0x3ffff",
         "sha256":digest,"physical_readback_verified":False,
         "power_up_to_read_ns":WAIT_NS,"hardware_programming_approved":False,
         "startup_qualified":False},indent=2)+"\n")
-    print("OPEN physical dimensional fit/assembly orientation, supply ramp, supervisor U59, CE/OE during startup, physical program/readback")
+    print("OPEN physical J-lead contact, full courtyard polygon/assembly tolerances and orientation, supply ramp, supervisor U59, CE/OE during startup, physical program/readback")
     print("PASS raster67 Flash provisioning screen; fabrication BLOCKED")
 
 if __name__=="__main__": main()

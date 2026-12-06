@@ -269,6 +269,18 @@ jobs:
         run: PYTHONPATH=. python3 tools/rev10_raster67_electrical_screen.py reports/flags70-atx-sixmux-netlist.xml reports/raster67-netlist.xml 2>&1 | tee reports/raster67-electrical-screen.txt
       - name: Raster67 Flash provisioning and startup contract
         run: PYTHONPATH=. python3 tools/rev10_raster67_flash_contract.py reports/raster67-netlist.xml reports/raster67.bin /usr/share/kicad/footprints --manifest reports/raster67-flash-manifest.json 2>&1 | tee reports/raster67-flash-contract.txt
+      - name: Separate 67-IC DIP packaging trial
+        shell: bash
+        run: |
+          candidate=$(mktemp -d)
+          tar -xzf reports/raster67-kicad.tar.gz -C "$candidate"
+          python3 tools/rev10_dip_trial.py reports/raster67-netlist.xml --generate "$candidate"
+          schematic="$candidate/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/raster67-dip-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/raster67-dip-netlist.xml "$schematic"
+          kicad-cli sch export bom -o reports/raster67-dip-bom.csv "$schematic"
+          python3 tools/rev10_dip_trial.py reports/raster67-netlist.xml --compare reports/raster67-dip-netlist.xml | tee reports/raster67-dip-audit.txt
+          tar -czf reports/raster67-dip-kicad.tar.gz -C "$candidate" .
       - uses: actions/upload-artifact@v4
         if: always()
         with:

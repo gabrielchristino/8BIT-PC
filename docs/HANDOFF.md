@@ -5,3 +5,6 @@
 Diretriz do usuário: protoboard primeiro, PCB final DIP/PTH com reaproveitamento de CIs; SMD somente exceção explícita. Consultar docs/REV10_DIP_MIGRATION.md e conferir #193 por SHA, depois qualificar equivalentes DIP começando pelos grupos 74ACT74/161, U59 TO-92 e demais modelos. Não substituir ACT por HC sem provas. Integrar variantes em candidato separado, manter pinagem/clock/recursos e testes. Depois fechar rail/trip/PWR_OK/brownout/CE-OE, hold/recovery/OUT/edge-rate, teclado/firmware, plano de protoboard e PCB/DRC.
 ## Limites
 67 referência funcional, 62 exploratório; sem signoff elétrico/mecânico/físico. Fabricação BLOCKED.
+
+## Ensaio DIP preparado durante #193
+Próximo SHA acrescenta candidato separado raster67-dip: 46 substituições de embalagem de mesma família/fabricante, 51 DIP previstos, 16 SMD conservados. CI deve conferir ERC/XML/BOM, 3 negativos e marcador no consolidador. Lista completa e fontes em REV10_DIP_MIGRATION.md. Validar #193 e novo run por SHA. Não promover antes de qualificar MPNs, timing/estoque, demais 16 CIs e passivos.

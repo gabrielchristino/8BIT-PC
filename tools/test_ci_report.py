@@ -53,6 +53,8 @@ class Report(unittest.TestCase):
                 self.assertFalse(report["success"])
                 self.assertIn("inventory/raster67-flash-contract",report["missing_required_evidence"])
             r.write_text("PASS raster67 Flash provisioning screen; fabrication BLOCKED\n")
+            self.assertIn("inventory/raster67-dip-audit",build(needs,["inventory"],root)["missing_required_evidence"])
+            (p.parent/"raster67-dip-audit.txt").write_text("PASS 67 CI package trial, 51 native DIP; electrical and fabrication qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

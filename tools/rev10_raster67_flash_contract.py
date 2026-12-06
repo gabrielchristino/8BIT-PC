@@ -187,6 +187,38 @@ def supervisor_footprint_screen(text):
             "finished_hole_tolerance_verified":False,
             "assembly_orientation_verified":False,"physical_fit_verified":False}
 
+def supervisor_dfm_screen():
+    # Example rigid FR4 1oz manufacturing profile, NOT selected fab.
+    # https://jlcpcb.com/capabilities/Capabilities (2026-12-06):
+    # PTH finished hole +0.13/-0.08mm, nominal pad hole spacing 0.45mm,
+    # minimum annular ring 0.18mm (2-layer) / 0.15mm (multilayer).
+    # Treat hole spacing as edge-to-edge for conservative screening.
+    # Additional assembly clearance 0.10mm and copper gap 0.15mm
+    # are engineering targets, not datasheet/factory guarantees.
+    lead=((.022*25.4)**2+(.020*25.4)**2)**.5
+    profiles=[]
+    for pitch in (1.27,2.54):
+        for ring in (.18,.15):
+            for clearance in (0,.10):
+                minimum=lead+.08+clearance
+                maximum=min(pitch-.45,pitch-.15-2*ring)
+                profiles.append({"pitch_mm":pitch,"nominal_ring_mm":ring,
+                    "assembly_clearance_target_mm":clearance,
+                    "min_nominal_hole_mm":round(minimum,6),
+                    "max_nominal_hole_mm":round(maximum,6),
+                    "interval_margin_mm":round(maximum-minimum,6),
+                    "nominal_interval_exists":maximum>minimum})
+    require(len(profiles)==8,"U59 DFM profile count")
+    require(not any(p["nominal_interval_exists"] for p in profiles if p["pitch_mm"]==1.27),
+            "U59 straight-lead DFM conflict missed")
+    require(all(p["nominal_interval_exists"] for p in profiles if p["pitch_mm"]==2.54),
+            "U59 formed-lead nominal alternative missed")
+    # The wider option is geometry only: lead forming must be qualified.
+    # No actual pad stack, registration, body standoff, solder mask,
+    # insertion tolerance or board vendor is approved by this screen.
+    return {"profiles":profiles,"selected_footprint":False,
+            "lead_forming_qualified":False,"fabrication_approved":False}
+
 def supervisor_pin_mismatches(pins):
     return [p for p,n in SUPERVISOR_PINS.items() if pins.get(("U59",p))!=n]
 
@@ -252,6 +284,8 @@ def main():
     print("PASS U59 symbol pin names and TO-92 footprint assignment")
     u59_text=(a.footprints/"Package_TO_SOT_THT.pretty"/"TO-92_Inline.kicad_mod").read_text(encoding="utf-8")
     u59_mechanical=supervisor_footprint_screen(u59_text)
+    u59_dfm=supervisor_dfm_screen()
+    print("PASS U59 illustrative DFM interval screen",json.dumps(u59_dfm,sort_keys=True))
     print("PASS U59 installed footprint mechanical screen",json.dumps(u59_mechanical,sort_keys=True))
     if not u59_mechanical["nominal_diagonal_clearance_positive"]:
         print("BLOCKED U59 nominal hole smaller than maximum rectangular lead diagonal")
@@ -339,7 +373,7 @@ def main():
         "sha256":digest,"physical_readback_verified":False,
         "power_up_to_read_ns":WAIT_NS,"hardware_programming_approved":False,
         "startup_qualified":False,"supervisor_screen":supervisor,
-        "supervisor_footprint_screen":u59_mechanical},indent=2)+"\n")
+        "supervisor_footprint_screen":u59_mechanical,"supervisor_dfm_screen":u59_dfm},indent=2)+"\n")
     print("OPEN physical J-lead contact, full courtyard polygon/assembly tolerances and orientation, supply ramp, supervisor U59, CE/OE during startup, physical program/readback")
     print("PASS raster67 Flash provisioning screen; fabrication BLOCKED")
 

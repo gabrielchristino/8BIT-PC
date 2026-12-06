@@ -1,7 +1,7 @@
 # ISA-1 — próxima rodada
 2026-12-06 | rev10/development
-#177 SHA c247e9de46cf2da7897a2758a2e1aa15d2e3702f confirma 67 CIs e ERC zero. #178 SHA 90faa6b2e6aadf295e30a0cb19120550773a5ecf, run 47638706270, falso verde: log inventory 146047969064 mostra replay abortado por RGB_SEL0 local; tee mascarou falha.
+#177 confirma 67 CIs/ERC zero. #179 SHA 25f0432d8fd3c782f6786ce44b8c585fe54c1c15, run 47641863189, inventory 146057892577: positivos do replay 67 passaram (209350 posições, 262144 transições, 3072 RGB/mux). Cinco negativos passaram; sexto detectou POR antes da expectativa. Pipefail funcionou.
 ## Próxima ação
-Validar commit de correção do replay/pipefail/consolidador. Ler log integral do replay e exigir dois quadros, restart, 262144 transições, 3072 RGB/mux, oito negativos e conclusão, não apenas status. Conferir candidate_67 no CI_STATUS. Corrigir outras falhas reais antes de avançar ao timing/níveis/cargas.
+Validar correção do diagnóstico POR e dois negativos adicionais de blanking em operação, mantendo oito negativos anteriores. Conferir dez negativos e conclusão no log; verificar candidate_67 em CI_STATUS. Depois qualificação temporal/elétrica de U212/ACT273 e caminhos de clock, reset e saídas; só depois investigar 62.
 ## Limites
-67 materializado; referência 70 preservada; 62 exploratório. Flash SST39SF020A PLCC32, disponibilidade, programação e níveis U306/HCT14 abertos. Fabricação BLOCKED: qualificação elétrica, U59/ATX, layout/DRC e ensaio físico.
+67 materializado, referência 70 preservada; Flash SST39SF020A PLCC32 candidata, disponibilidade/footprint/programação e níveis U306/HCT14 pendentes. Replay ideal não qualifica eletricamente. Fabricação BLOCKED: U59/ATX, timing, layout/DRC e ensaio físico.

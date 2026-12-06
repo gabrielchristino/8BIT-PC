@@ -122,7 +122,9 @@ class Replay:
         self.ext["POR_N"]=0
         self.clear()
         self.reset()
-        require(self.xy()==(0,0) and self.sync()==(1,1) and self.rgb(255)==0,"POR output")
+        require(self.xy()==(0,0),"POR counters")
+        require(self.sync()==(1,1),"POR sync")
+        require(self.rgb(255)==0,"POR RGB blanking")
         self.ext["POR_N"]=1
         self.clear()
         # PH0 already high at POR exit; first active edge is next cycle.
@@ -191,7 +193,7 @@ def main():
         (("U202",3),"PH1",rom,2,"PH0 reset release"),
         (("U204",7),"GND",rom,20,"count mismatch"),
         (("U221",13),pins["U221",9],rom,8,"IN7 mux mismatch"),
-        (("U301",2),"+5V",rom,160,"RGB mismatch"),
+        (("U301",2),"+5V",rom,160,"POR RGB blanking"),
         (("U212",30),"GND",rom,199*512+2,"RGB mismatch"),
         (None,None,bytes(bad),164,"sync mismatch"),
     ):
@@ -201,5 +203,22 @@ def main():
             require(reason in str(exc),f"unexpected negative {key}: {exc}")
             print("PASS negative",key,str(exc))
         else: raise ValueError(f"missed negative {key}")
+    # Inject after successful POR to test operational blanking independently
+    # of the earlier reset check; do not suppress either assertion.
+    for key in (("U301",2),("U302",2)):
+        live=Replay(pins,drivers,rom)
+        live.start()
+        live.state(159,0)
+        live.edge("PH2")
+        live.check_outputs(159,0,255,0,0)
+        live.p=pins|{key:"+5V"}
+        live.clear()
+        try:
+            live.check_outputs(159,0,255,0,0)
+        except ValueError as exc:
+            require(str(exc)=="RGB mismatch 159,0",f"unexpected active blanking failure {key}: {exc}")
+            print("PASS negative active blanking",key,str(exc))
+        else:
+            raise ValueError(f"missed active blanking mutation {key}")
     print("PASS raster67 independent XML replay; electrical qualification BLOCKED")
 if __name__=="__main__": main()

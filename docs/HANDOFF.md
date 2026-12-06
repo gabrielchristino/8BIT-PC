@@ -1,7 +1,7 @@
 # ISA-1 — próxima rodada
 2026-12-05 | rev10/development
-Base técnica aprovada 8e93ef7e274821221020bdb375aaba50ad9963d9 (#175); regressão completa #173; referência 70 auditada.
+SHA técnico aprovado 6865c2aadb6ea11d8d5571ec87f4104edc417240; run 47587132794 (#176), vídeo aprovado; regressão completa #173, referência 70.
 ## Próxima ação
-Conferir run do commit que introduz simulation/video/test_raster10_native_sync.py. Fixture separada, seis perfis e três negativos programados; CI ainda não executada nesta rodada. Corrigir somente falhas comprovadas antes de materializar netlist 67 separada, ERC/BOM e regressão completa. 62 somente após aprovação 67.
+Validar o commit com tools/rev10_raster10_candidate.py: gera candidato separado 67, Flash18 PLCC32 de 55ns, ERC, XML, BOM, ROM de 256KiB, auditoria e nove negativos. Conferir run e corrigir falhas comprovadas; só considerar 67 materializado se XML/ERC/audit passarem. Depois replay da ROM pela netlist exportada e qualificação de timing/níveis e cargas. Não promover 62 antes de 67.
 ## Limites
-U208/U209/U222 removíveis apenas após evidência; U221C/D preservados. Auditar Flash18, U306/HCT14, cargas e reset PH0. RGB_SEL +44ns e HS/VS +58ns não são aperturas analógicas. OUT inicial indefinido até primeira escrita. Fabricação bloqueada: qualificação elétrica, supervisor U59/ATX, layout/DRC e ensaio físico.
+U208/U209/U222 retirados apenas no candidato; U221C/D preservados. Flash SST39SF020A-55-4I-NHE (DS20005022C pp4,23-25) e footprint PLCC candidatos; disponibilidade, carga, programação e níveis U306/HCT14 abertos. Observadores +44/+58ns não são aperturas analógicas. Fabricação bloqueada: qualificação elétrica, U59/ATX, layout/DRC e ensaio físico.

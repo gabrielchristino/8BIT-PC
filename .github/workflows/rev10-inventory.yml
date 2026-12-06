@@ -240,6 +240,18 @@ jobs:
         run: PYTHONPATH=. python3 tools/rev10_raster10_clock_plan.py reports/flags70-atx-sixmux-netlist.xml | tee reports/raster10-clock-plan.txt
       - name: Raster10 gate reuse and output fanout screen
         run: PYTHONPATH=. python3 tools/rev10_raster10_gate_plan.py reports/flags70-atx-sixmux-netlist.xml | tee reports/raster10-gate-plan.txt
+      - name: Separate 67-IC registered raster10 candidate
+        shell: bash
+        run: |
+          candidate=$(mktemp -d)
+          PYTHONPATH=. python3 tools/rev10_raster10_candidate.py --generate "$candidate" --rom reports/raster67.bin
+          schematic="$candidate/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/raster67-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/raster67-netlist.xml "$schematic"
+          PYTHONPATH=. python3 tools/rev10_raster10_candidate.py --compare reports/flags70-atx-sixmux-netlist.xml reports/raster67-netlist.xml | tee reports/raster67-audit.txt
+          python3 tools/rev10_ic_budget.py reports/raster67-netlist.xml | tee reports/raster67-budget.txt
+          kicad-cli sch export bom -o reports/raster67-bom.csv "$schematic"
+          tar -czf reports/raster67-kicad.tar.gz -C "$candidate" .
       - uses: actions/upload-artifact@v4
         if: always()
         with:

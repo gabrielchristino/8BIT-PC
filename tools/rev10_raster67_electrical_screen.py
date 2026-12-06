@@ -199,6 +199,54 @@ def dc_interfaces(cand,verbose=True):
         print("OPEN Flash recommended power-up-to-read 100us (DS20005022C table 8); verify actual supervisor/rail startup.")
         print("PASS six static level screens at stated conditions, no electrical signoff")
 
+def light_load_screen(cand,verbose=True):
+    """Screen DC load-row applicability; no invented U306 input current.
+
+    TI SCHS249C p5, SCLS225G p5, SCAS523F p6, SLLSE33E p5.
+    Input leakage rows apply at rails, not every intermediate voltage.
+    Probe and board leakage values below are engineering hypotheses.
+    """
+    parts,pins,drivers=cand
+    expected={
+        "Q5_HSYNC":(("U213",15),{("U105",13)}),
+        "VGA_HSYNC_N":(("U105",12),{("TP201",1),("U306",15)}),
+        "VGA_VSYNC_N":(("U221",6),{("TP202",1),("U306",13),("U16",13)}),
+    }
+    for sig,(src,sinks) in expected.items():
+        d,ps,_,_=branch(cand,sig)
+        require(d=={src} and ps==sinks,f"light-load endpoints {sig}")
+    # Max 1uA at rails for each HCT14 or ACT00 input. U306 SYNC
+    # input current is NOT specified in the cited DC table: neither
+    # ICC_SYNC nor VIDEO leakage may substitute for it.
+    # Use worst rail 5.5V for a grounded probe, and 5uA allocated
+    # board leakage (not a measured PCB property).
+    # For outputs with a probe, compute remaining current allowance
+    # for the unknown SYNC input, rather than assuming its leakage.
+    for mohm in (10,1,0.00005):  # 50 ohm is deliberately unsuitable
+        probe_ua=5.5/mohm
+        hs_left=20-5-probe_ua
+        vs_left=50-1-5-probe_ua
+        if verbose: print("PROBE",mohm,"Mohm",probe_ua,"uA; U306 current budgets HS/VS",hs_left,vs_left)
+        if mohm==0.00005:
+            require(hs_left<0 and vs_left<0,"50 ohm probe must fail")
+        else:
+            require(hs_left>0 and vs_left>0,"high-impedance probe budget")
+    # Conditional output levels at VCC=4.5V and light-load table
+    # currents. No claim for intermediate input levels or actual loads.
+    rows=(("ACT273 -> HCT14",50,2100,500),
+          ("HCT14 -> U306 at 5V",20,2000,600),
+          ("ACT00 -> U306 at 5V",50,2000,600))
+    margins=[(4400-vih,vil-100) for _,_,vih,vil in rows]
+    require(margins==[(2300,400),(2400,500),(2400,500)],"light-load margin arithmetic")
+    require(1+5<=50,"HCT14 rail leakage budget")
+    for _,limit,_,_ in rows:
+        require(limit in (20,50),"light-load row current")
+    if verbose:
+        for (name,limit,*_),m in zip(rows,margins,strict=True):
+            print("LIGHT LOAD CONDITIONAL",name,limit,"uA",m,"mV")
+        print("OPEN U306 SYNC input current and actual probe/board leakage; do not promote light-load margins to guaranteed")
+        print("PASS conditional current-row screen; 50 ohm probe rejected")
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("base",type=Path)
@@ -208,6 +256,7 @@ def main():
     audit(base,cand)
     reset_path(cand)
     dc_interfaces(cand)
+    light_load_screen(cand)
     parts,pins,drivers=cand
     for key,n in ((("U201",8),"PH3"),(("U213",11),"PH3_AUX"),
                   (("U212",30),"GND"),(("U213",3),"GND"),
@@ -252,6 +301,12 @@ def main():
         except ValueError as exc: print("PASS DC negative",key,str(exc))
         else: raise ValueError(f"missed DC mutation {key}")
     print("PASS 5 DC interface mutations")
+    for key,n in ((("U105",13),"GND"),(("U306",15),"VGA_VSYNC_N"),
+                  (("TP201",1),"GND"),(("U16",13),"GND")):
+        try: light_load_screen((parts,pins|{key:n},drivers),False)
+        except ValueError as exc: print("PASS light-load negative",key,str(exc))
+        else: raise ValueError(f"missed light-load mutation {key}")
+    print("PASS 4 light-load topology mutations")
     print("OPEN: actual skew/route, current/rail conditions, POR, HSYNC edge rates, U306, OUT alignment and PVT")
     print("PASS raster67 screening only; electrical qualification BLOCKED")
 

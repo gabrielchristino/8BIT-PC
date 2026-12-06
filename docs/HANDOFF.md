@@ -1,7 +1,7 @@
 # ISA-1 — próxima rodada
 2026-12-06 | rev10/development
-#183 SHA 53de71c2081647dd3456a9cf0f0ae8bc0db269a8, run 47668545299, inventory 146142106959: regressão completa, 67 CIs, 53 redes, replay, 54 cantos reset e cinco negativos aprovados.
+#184 SHA 857b0b31dc556729941a363f212077da8ac0f6f2, run 47671149674, inventory 146150369999: regressão completa, 67 CIs, seis DC e cinco negativos aprovados.
 ## Próxima ação
-Validar dc_interfaces: seis margens estáticas, cinco negativos, modelos/alimentação/enable e caminhos sync no XML. Verificar log; reserva exploratória200mV não atingida por ACT273->HCT14 e ACT00->U306 nas linhas de carga pesada. Avaliar corrente real, edge-rate HCT14/U306 (condições diferentes), startup Flash100us, hold U202 e OUT. Verificar footprint/disponibilidade Flash. Não adicionar CI sem necessidade comprovada.
+Validar light_load_screen: três caminhos, quatro mutações e três cenários de probe. Margens condicionais de carga leve; U306 corrente SYNC não especificada, 50ohm rejeitado. Não promover margens sem condições reais. Depois verificar startup/footprint Flash (100us), OUT e edge-rate, U202 hold/POR; avançar para 62 somente após gates de 67.
 ## Limites
-67 preservado, referência70, 62 exploratório. Nenhum signoff elétrico/físico: U59/ATX, PVT, min-delay, POR, layout/DRC, ensaio. Fabricação BLOCKED.
+67 preservado, 70 referência, 62 exploratório. U306 níveis/corrente, PVT, min-delay, POR, U59/ATX, layout/DRC e ensaio físico abertos. Fabricação BLOCKED.

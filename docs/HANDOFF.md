@@ -1,8 +1,8 @@
 # ISA-1 — próxima rodada
 2026-12-06 | rev10/development
-#188 SHA 140a6078378c27817e97eb4783d71596d076f5cc, run 47685920104, inventory 146197372543: regressão completa, triagem dimensional e três negativos aprovados.
-SHA técnico 63d8f6906516b24f6d68bcc42ccfba178fed30f7: auditor U59 pinout/startup adicionado, CI pendente.
+#189 SHA 63d8f6906516b24f6d68bcc42ccfba178fed30f7, run 47688555132, inventory 146205644218: regressão completa, detector U59 confirmou p2/p3 invertidos.
+SHA técnico f7a39e200f8e548c840f8e4ae54bb7957105984e: gerador e auditorias corrigidos exclusivamente no candidato67; CI pendente, revisão estática.
 ## Próxima ação
-Conferir inventory e manifesto: incompatibilidade física D bondout U59 p2/p3 (DS11187F pp1,2,8); não montar. Corrigir mapeamento 1:1 no gerador/símbolo/footprint e auditorias dependentes, preservando POR/ATX e referências anteriores. Validar trip e rail local, CE/OE na rampa, hold/OUT/edge-rate. Margem de primeira utilização Flash condicional 149.9ms, não prova startup/brownout.
+Conferir inventory por SHA: ERC/netlist 67, delta U59.2 VDD/+5V e U59.3 VSS/GND, RESET# p1, footprint TO-92, quatro novos negativos, manifesto sem divergência. Depois qualificar orientação/footprint U59, trip/rail, brownout e CE/OE; hold/OUT/edge-rate. Referências históricas 70/72 mantêm pinout provisório; não montar.
 ## Limites
-67 mantido, referência70, 62 exploratório. U59 incompatível, PVT, montagem/readback Flash, layout/DRC e ensaio físico abertos. Fabricação BLOCKED.
+67 mantido, 62 exploratório; sem signoff elétrico/mecânico, U59/ATX, PVT, Flash física, layout/DRC e ensaio físico abertos. Fabricação BLOCKED.

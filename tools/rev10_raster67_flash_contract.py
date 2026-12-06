@@ -109,7 +109,7 @@ def topology(data):
         require(pins["U212",p]==n,f"Flash power/control {p}")
     require(nc(pins.get(("U212",1))),"Flash NC pin 1")
     # U59 is a provisional part, not an approved physical supervisor.
-    require(parts["U59"]=="MCP100-475DI/TO","supervisor candidate drift")
+    require(parts["U59"]=="MCP100T-475I/TT","supervisor candidate drift")
     require(parts["U55"]=="SN74ACT74D","POR synchronizer model")
     for sig,src,sinks in (
         ("POWER_GOOD_N",("U59",1),{("U55",1),("U55",13)}),
@@ -135,7 +135,8 @@ def first_use_margin(rail_valid_ns,por_release_ns):
     # the earliest permitted *use* of its output, not CE/OE sequencing.
     return por_release_ns-rail_valid_ns-WAIT_NS
 
-# Microchip DS11187F pp1,2,8: D bondout TO-92, industrial range.
+# Microchip DS11187F pp1,2,7,9: SOT-23, industrial range.
+# Same numbered pins as the historical corrected D bondout.
 # tRPU is specified 150..700 ms, tRPD 10 us is TYPICAL only.
 SUPERVISOR_PINS={1:"POWER_GOOD_N",2:"+5V",3:"GND"}
 SUPERVISOR_TRIP_MV=(4500,4750)
@@ -219,6 +220,36 @@ def supervisor_dfm_screen():
     return {"profiles":profiles,"selected_footprint":False,
             "lead_forming_qualified":False,"fabrication_approved":False}
 
+def supervisor_smd_screen(text):
+    # DS11187F p9: 0.038in pitch, width E max .104in,
+    # lead width B max .020in. KiCad standard SOT-23 top view.
+    pattern=(r'\(pad\s+"?(\d+)"?\s+smd\s+\S+\s*'
+             r'\(at\s+([-\d.]+)\s+([-\d.]+)(?:\s+([-\d.]+))?\)\s*'
+             r'\(size\s+([\d.]+)\s+([\d.]+)\)\s*'
+             r'\(layers\s+([^)]*)\)')
+    records=re.findall(pattern,text)
+    require(len(records)==3 and {int(r[0]) for r in records}=={1,2,3}
+            and len(re.findall(r'\(pad\s+',text))==3,"U59 SMD pad set")
+    expected={1:(-1,-.95),2:(-1,.95),3:(1,0)}
+    pads={}
+    for n,x,y,angle,w,h,layers in records:
+        i=int(n)
+        x,y,w,h=map(float,(x,y,w,h))
+        require(abs(x-expected[i][0])<=.05 and abs(y-expected[i][1])<=.02,
+                f"U59 SMD pin {i} position")
+        require(float(angle or 0)%180==0,f"U59 SMD pin {i} rotation")
+        require(set(layers.replace('"','').split())=={"F.Cu","F.Paste","F.Mask"},
+                f"U59 SMD pin {i} layers")
+        require(w>0 and h>.020*25.4,f"U59 SMD pin {i} land width")
+        require(abs(x)+w/2>.104*25.4/2,f"U59 SMD pin {i} radial reach")
+        pads[i]=(x,y,w,h)
+    gap=pads[2][1]-pads[1][1]-(pads[1][3]+pads[2][3])/2
+    require(gap>=.15,"U59 SMD copper gap")
+    return {"pad_centres_mm":{i:p[:2] for i,p in pads.items()},
+            "pair_copper_gap_mm":round(gap,6),"lead_pitch_mm":.038*25.4,
+            "marking_prefix":"QO","physical_solder_joint_verified":False,
+            "assembly_orientation_verified":False}
+
 def supervisor_pin_mismatches(pins):
     return [p for p,n in SUPERVISOR_PINS.items() if pins.get(("U59",p))!=n]
 
@@ -232,7 +263,7 @@ def supervisor_screen(pins):
     bad=supervisor_pin_mismatches(pins)
     print("SUPERVISOR physical pin mismatches",bad)
     require(not bad,"U59 physical pinout mismatch")
-    print("PASS U59 D bondout net connectivity; electrical startup remains OPEN")
+    print("PASS U59 SOT-23 net connectivity; electrical startup remains OPEN")
     cases=0
     for delay in SUPERVISOR_DELAY_US:
         limit=delay-WAIT_NS//1000
@@ -276,19 +307,26 @@ def main():
     topology(data)
     root=ET.parse(a.netlist).getroot()
     u59=next(c for c in root.findall("./components/comp") if c.get("ref")=="U59")
-    require(u59.findtext("footprint")=="Package_TO_SOT_THT:TO-92_Inline",
+    require(u59.findtext("footprint")=="Package_TO_SOT_SMD:SOT-23",
             "U59 footprint")
     pin_names={int(n.get("pin")):n.get("pinfunction")
                for n in root.findall("./nets/net/node") if n.get("ref")=="U59"}
     require(pin_names=={1:"RESET#",2:"VDD",3:"VSS"},"U59 symbol pin names")
-    print("PASS U59 symbol pin names and TO-92 footprint assignment")
+    print("PASS U59 symbol pin names and SOT-23 footprint assignment")
+    smd_text=(a.footprints/"Package_TO_SOT_SMD.pretty"/"SOT-23.kicad_mod").read_text(encoding="utf-8")
+    smd=supervisor_smd_screen(smd_text)
+    print("PASS U59 active SOT-23 mechanical screen",json.dumps(smd,sort_keys=True))
+    swapped_smd=re.sub(r'(\(pad\s+)"?1"?(\s+smd)',r'\g<1>"99"\2',smd_text,count=1)
+    reject(lambda:supervisor_smd_screen(swapped_smd),"U59 SMD pad set")
+    reject(lambda:supervisor_smd_screen(re.sub(r'(\(pad\s+"?\d+"?\s+)smd',r'\g<1>thru_hole',smd_text,count=1)),"U59 SMD pad set")
+    # Preserve historical TO-92 comparison; it is not the active footprint.
     u59_text=(a.footprints/"Package_TO_SOT_THT.pretty"/"TO-92_Inline.kicad_mod").read_text(encoding="utf-8")
     u59_mechanical=supervisor_footprint_screen(u59_text)
     u59_dfm=supervisor_dfm_screen()
     print("PASS U59 illustrative DFM interval screen",json.dumps(u59_dfm,sort_keys=True))
     print("PASS U59 installed footprint mechanical screen",json.dumps(u59_mechanical,sort_keys=True))
     if not u59_mechanical["nominal_diagonal_clearance_positive"]:
-        print("BLOCKED U59 nominal hole smaller than maximum rectangular lead diagonal")
+        print("HISTORICAL TO-92 rejected: nominal hole smaller than maximum rectangular lead diagonal")
     reject(lambda:supervisor_footprint_screen(
         re.sub(r'(\(pad\s+"?2"?\s+thru_hole\s+\S+\s*\(at\s+)1\.27',r'\g<1>1.4',u59_text,count=1)),
         "U59 pin 2 pitch/order")
@@ -373,7 +411,8 @@ def main():
         "sha256":digest,"physical_readback_verified":False,
         "power_up_to_read_ns":WAIT_NS,"hardware_programming_approved":False,
         "startup_qualified":False,"supervisor_screen":supervisor,
-        "supervisor_footprint_screen":u59_mechanical,"supervisor_dfm_screen":u59_dfm},indent=2)+"\n")
+        "supervisor_active_smd_screen":smd,"supervisor_footprint_screen":u59_mechanical,
+        "supervisor_dfm_screen":u59_dfm,"legacy_to92_fields_historical":True},indent=2)+"\n")
     print("OPEN physical J-lead contact, full courtyard polygon/assembly tolerances and orientation, supply ramp, supervisor U59, CE/OE during startup, physical program/readback")
     print("PASS raster67 Flash provisioning screen; fabrication BLOCKED")
 

@@ -24,6 +24,8 @@ from verify_rev9_integrated import read,require
 G,V="GND","+5V"
 FLASH="SST39SF020A-55-4I-NHE"
 FP="Package_LCC:PLCC-32_11.4x14.0mm_P1.27mm"
+SUPERVISOR="MCP100T-475I/TT"
+SUPERVISOR_FP="Package_TO_SOT_SMD:SOT-23"
 REMOVE={"U208","U209","U222","C208","C209","C222"}
 A=(*cpu.FLASH_A,30)
 D=cpu.FLASH_D
@@ -109,7 +111,8 @@ def generate(dest):
         original=sheet.parts
         old_supervisor=cpu.PARTS[supervisor]
         has_u59=any(r=="U59" for r,m,v,n in original)
-        sheet.parts=[(r,m,v,updated(r,n)) if r in ("U47","U48","U49","U59") else (r,m,v,n)
+        sheet.parts=[(r,SUPERVISOR,SUPERVISOR,updated(r,n)) if r=="U59"
+                     else (r,m,v,updated(r,n)) if r in ("U47","U48","U49") else (r,m,v,n)
                      for r,m,v,n in original]
         try:
             if has_u59:
@@ -119,10 +122,13 @@ def generate(dest):
                         {1:"RESET#",2:"VSS",3:"VDD"},"historical U59 symbol drift")
                 corrected=tuple(({2:3,3:2}.get(p,p),*rest)
                                 for p,*rest in old_supervisor.pins)
-                cpu.PARTS[supervisor]=cpu.Part(corrected,old_supervisor.footprint,
+                require(SUPERVISOR not in cpu.PARTS,"candidate supervisor symbol collision")
+                cpu.PARTS[SUPERVISOR]=cpu.Part(corrected,SUPERVISOR_FP,
                                                old_supervisor.height)
             return old_render(sheet,*args,**kwargs)
         finally:
+            if has_u59:
+                cpu.PARTS.pop(SUPERVISOR,None)
             cpu.PARTS[supervisor]=old_supervisor
             sheet.parts=original
 
@@ -176,6 +182,7 @@ def compare(base,cand,verbose=True):
     cp,cn,cd=cand
     want={r:v for r,v in bp.items() if r not in REMOVE}
     want["U212"]=FLASH
+    want["U59"]=SUPERVISOR
     require(cp==want and len(cp)==218 and sum(r.startswith("U") for r in cp)==67
             and sum(r.startswith("C") for r in cp)==81,"component delta 70 -> 67")
     for key in set(bn)|set(cn)|set(DELTA):
@@ -259,6 +266,8 @@ def main():
         require(sum(chips.values())==67,"strict 67 IC budget")
         flash=next(c for c in root.findall("./components/comp") if c.get("ref")=="U212")
         require(flash.findtext("footprint")==FP,"Flash footprint")
+        u59=next(c for c in root.findall("./components/comp") if c.get("ref")=="U59")
+        require(u59.findtext("footprint")==SUPERVISOR_FP,"U59 SOT-23 footprint")
         parts,pins,drivers=cand
         for key,net in (
             (("U212",30),"GND"),(("U213",11),"PH3"),(("U213",1),"RUN_N"),
@@ -274,6 +283,9 @@ def main():
             except ValueError as e: print("PASS U59 rail negative",key,str(e))
             else: raise ValueError(f"missed U59 negative {key}")
         print("PASS candidate67 U59 exact two-pin supply correction")
+        try: compare(base,(parts|{"U59":"MCP100-475DI/TO"},pins,drivers),False)
+        except ValueError as e: print("PASS U59 historical model negative",str(e))
+        else: raise ValueError("missed historical U59 model")
 
 if __name__=="__main__":
     main()

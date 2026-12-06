@@ -103,7 +103,19 @@ class Replay:
     def rgb(self,c):
         self.ext.update({f"OUT{i}":c>>i&1 for i in range(8)})
         self.clear()
-        return sum(self.get(f"RGB_SEL{i}")<<i for i in range(8))
+        # RGB_SEL is sheet-local in the exported XML. Resolve the exact
+        # net at the TMUX1134 physical select pin, not a bare label.
+        result=0
+        for i in range(8):
+            group,channel=divmod(i,4)
+            ref=f"U{303+group}"
+            pin=(1,10,11,20)[channel]
+            net=self.p[ref,pin]
+            require(net.split("/")[-1]==f"RGB_SEL{i}",f"RGB select endpoint {ref}.{pin}: {net}")
+            require(self.drivers.get(net)==(f"U{301+group}",GATES[channel][2]),
+                    f"RGB select driver {ref}.{pin}: {net}")
+            result|=self.get(net)<<i
+        return result
     def sync(self):
         return self.inp("U306",15),self.inp("U306",13)
     def start(self):

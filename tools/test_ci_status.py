@@ -73,6 +73,10 @@ class Status(unittest.TestCase):
             (p/"flags70-atx-sixmux-netlist.xml").write_text(
                 '<export><components><comp ref="U1"><value>ACT74</value>'
                 '<footprint>Package_SO:SOIC</footprint></comp></components></export>')
+            (p/"raster67-netlist.xml").write_text(
+                '<export><components><comp ref="U1"><value>ACT74</value>'
+                '<footprint>Package_SO:SOIC</footprint></comp></components></export>')
+            self.assertEqual(inventory(Path(d),{"inventory":"success"})["candidate_67"]["ics"],1)
             self.assertIsNone(inventory(Path(d),{"inventory":"skipped"}))
             self.assertEqual(inventory(Path(d),{"inventory":"success"})["candidate_70"]["ics"],1)
     def test_branch_and_metadata(self):

@@ -19,6 +19,7 @@ MD_PATH = "docs/CI_STATUS.md"
 NETLISTS = {
     "reference_72": "flags72-atx-netlist.xml",
     "candidate_70": "flags70-atx-sixmux-netlist.xml",
+    "candidate_67": "raster67-netlist.xml",
 }
 RESULTS = {"success", "failure", "cancelled", "skipped"}
 

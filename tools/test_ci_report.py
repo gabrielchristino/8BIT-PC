@@ -25,4 +25,21 @@ class Report(unittest.TestCase):
             (root / "rev10-video" / "video-raster.txt").write_text("raster evidence")
             self.assertTrue(build(needs, ["video"], root)["success"])
 
+    def test_raster67_replay_must_complete(self):
+        with TemporaryDirectory() as d:
+            root=Path(d)
+            needs={"plan":{"result":"success"},"inventory":{"result":"success"}}
+            p=root/"rev10-inventory"/"raster67-replay.txt"
+            p.parent.mkdir()
+            for content in (None,"","Traceback (most recent call last):\nValueError: missing unique driver RGB_SEL0\n",
+                            "PASS raster67 XML two frames and POR restart: 209350 positions\n"):
+                if content is not None: p.write_text(content)
+                report=build(needs,["inventory"],root)
+                self.assertFalse(report["success"])
+                self.assertIn("inventory/raster67-replay",report["missing_required_evidence"])
+            p.write_text("PASS raster67 independent XML replay; electrical qualification BLOCKED\n")
+            self.assertTrue(build(needs,["inventory"],root)["success"])
+            needs["inventory"]["result"]="failure"
+            self.assertFalse(build(needs,["inventory"],root)["success"])
+
 if __name__=="__main__": unittest.main()

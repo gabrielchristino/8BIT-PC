@@ -8,10 +8,21 @@ jobs:
   inventory:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - name: Compile candidate audit scripts
         run: python3 -m py_compile tools/rev10_{and_consolidation,single_store_candidate,direct_store_candidate,keyboard_reset_candidate}.py
+      - name: Verify pipeline failure propagation
+        run: |
+          if bash -e -o pipefail -c 'exit 7 | tee /dev/null'; then
+            echo "pipeline failure was masked" >&2
+            exit 1
+          else
+            test "$?" -eq 7
+          fi
       - name: Install KiCad 9
         run: |
           sudo add-apt-repository --yes ppa:kicad/kicad-9.0-releases
@@ -253,7 +264,7 @@ jobs:
           kicad-cli sch export bom -o reports/raster67-bom.csv "$schematic"
           tar -czf reports/raster67-kicad.tar.gz -C "$candidate" .
       - name: Independent raster67 XML and binary ROM replay
-        run: PYTHONPATH=. python3 tools/rev10_raster67_replay.py reports/raster67-netlist.xml reports/raster67.bin | tee reports/raster67-replay.txt
+        run: PYTHONPATH=. python3 tools/rev10_raster67_replay.py reports/raster67-netlist.xml reports/raster67.bin 2>&1 | tee reports/raster67-replay.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

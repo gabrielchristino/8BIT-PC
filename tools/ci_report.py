@@ -18,6 +18,13 @@ def build(needs, selected, root):
     for module,artifact in {"keyboard":"keyboard-matrix","keyboard-core":"keyboard-core","video":"rev10-video"}.items():
         if module in selected and not any(k.startswith(artifact+"/") for k in evidence):
             missing.append(module)
+    if "inventory" in selected:
+        replay=evidence.get("rev10-inventory/raster67-replay.txt",{})
+        lines=replay.get("text","").splitlines()
+        # Additional completeness gate; job success is still mandatory.
+        if (replay.get("truncated",True) or not lines or
+                lines[-1]!="PASS raster67 independent XML replay; electrical qualification BLOCKED"):
+            missing.append("inventory/raster67-replay")
     return dict(selected=selected,results=rows,success=bool(ok and not missing),full_regression=valid and set(selected)==set(rows),missing_required_evidence=missing,evidence=evidence,fabrication_approved=False)
 
 def main():

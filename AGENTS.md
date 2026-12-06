@@ -17,6 +17,8 @@ As regras e decisões anteriores permanecem vigentes, salvo o protocolo de leitu
 - Valide equivalência, positivos/negativos, integração, temporização, ERC, BOM e netlist. Diferencie simulação, qualificação elétrica, DRC e ensaio físico. Fabricação bloqueada até gates físicos.
 - Use isa1-validation.yml; mantenha catálogo, jobs, consolidador e evidências sincronizados. Parcial não equivale a regressão completa. CI_STATUS.json/md são exclusivos do publisher automático.
 
+- Compras: priorizar HC/HCT DIP/PTH qualificados e fornecedores nacionais confiáveis. Consolidar o menor número viável de lojas, comparando custo total entregue (peças, fretes, mínimos, tributos) e estoque suficiente por MPN. Substituições por disponibilidade só após equivalência funcional, elétrica e temporal; não reduzir segurança/recursos/desempenho. Na BOM de compras separar quantidade instalada de reserva: 1–2 extras de cada MPN aprovado, preferir 2 em lógica barata/difícil de repor, 1 em peças caras; kits podem gerar sobras adicionais se vantajosos. Não confundir reservas com contagem de CIs na netlist. Não autoriza compras.
+
 ## Encerramento
 - Registre decisões, hipóteses, falhas e resultados em CURRENT_STATE e ENGINEERING_LOG; HANDOFF curto com SHA/run, estado, próxima ação concreta e bloqueios. Não duplique contagens automáticas. Commits exclusivamente documentais não exigem CI.
 - Pare somente por objetivo alcançado, decisão essencial, conflito, impedimento real ou limite de sessão/CI. Informe erro concreto ou limite e checkpoint; não invente resultados.

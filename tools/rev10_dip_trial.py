@@ -630,6 +630,119 @@ def write153_compare(base,cand):
     print(WRITE153_MARKER)
 
 
+
+# Digital regulator PTH trial. Keep the dedicated low-noise VGA LDO.
+# Microchip DS20002056C pp2,7-10,41: MCP1825S-3302E/AB.
+REG_MODEL="MCP1825S-3302E/AB"
+REG_FP="Package_TO_SOT_THT:TO-220-3_Vertical"
+REG_MARKER="PASS 67 CI digital LDO TO-220 trial, 60 PTH; electrical and fabrication BLOCKED"
+
+def regulator_paths(comps,pins,new=False):
+    old=("AP2112K-3.3TRG1","Package_TO_SOT_SMD:SOT-23-5")
+    require(comps["U57"]==((REG_MODEL,REG_FP) if new else old),"U57 model")
+    def expect(r,p,n):
+        require(pins[r,str(p)][0].rsplit("/",1)[-1]==n,f"regulator pin {r}.{p} {n}")
+    for p,n in ((1,"+5V"),(2,"GND"),(3,"+3V3" if new else "+5V")):
+        expect("U57",p,n)
+    out="3" if new else "5"
+    expect("U57",out,"+3V3")
+    require(pins["U57",out][2]=="power_out","U57 output type")
+    if new: require(("U57","5") not in pins,"obsolete U57 pad")
+    for r,p in (("U51",20),("X56",1),("X56",4),("C61",1),("C67",1)):
+        expect(r,p,"+3V3")
+    for r in ("C60","C61","C67"):
+        require(comps[r][0]=="4.7uF",f"regulator capacitor {r}")
+        expect(r,2,"GND")
+    expect("C60",1,"+5V")
+    require(comps["U305"][0]=="LP5907MFX-3.3/NOPB","preserve low-noise VGA LDO")
+    expect("U305",5,"RGB_VREF")
+    for r in ("U303","U304"): expect(r,16,"RGB_VREF")
+    n=pins["U57",out][0]
+    require(pins["U305","5"][0]!=n,"separate analog/digital rail")
+    require({k for k,v in pins.items() if v[0]==n and v[2]=="power_out"}=={("U57",out)},
+            "unique digital regulator")
+    print("U57 DIGITAL LOADS",sorted((r,p,comps[r][0]) for (r,p),v in pins.items()
+                                    if v[0]==n and (r,p)!=("U57",out)))
+
+def regulator_budget():
+    # Datasheet bounds and explicit conservative engineering allocations.
+    # Fixed tolerance 2.5%, load regulation 1%, line regulation .16%/V.
+    # Use a conservative 2.3V input span for line allowance.
+    tol=.025+.01+.0016*2.3
+    lo,hi=3.3*(1-tol),3.3*(1+tol)
+    headroom=4.75-hi-.350
+    require(lo>3.0 and hi<3.6 and headroom>0,"static rail/dropout screen")
+    print("U57 CONDITIONAL rail min/max/headroom V",*(round(v,4) for v in (lo,hi,headroom)))
+    # Thermal reference 29.4 C/W on four-layer JEDEC board, not
+    # breadboard. Sweep assumed 60/100 C/W as well; no load assigned.
+    for ma in (50,100,250,500):
+        power=(5.25-lo)*ma/1000+5.25*.00022
+        for theta in (29.4,60,100):
+            tj=60+theta*power
+            print("U57 CONDITIONAL thermal",ma,theta,round(power,4),round(tj,2),tj<=125)
+    require(60+100*((5.25-lo)*.5+5.25*.00022)>125,"thermal stress negative")
+    # A nominal 4.7uF ceramic is not a guarantee after DC bias,
+    # temperature and tolerances. Use explicit effective fractions.
+    for fraction in (.1,.25,.5,1):
+        print("U57 CONDITIONAL capacitor fraction",fraction,
+              "one/two effective uF",4.7*fraction,9.4*fraction,
+              "one meets 1uF",4.7*fraction>=1)
+    require(4.7*.1<1 and 4.7*.25>=1,"capacitance stress")
+    # LP5907 noise 6.5uVrms is an integrated measure, unlike the
+    # MCP1825S 2uV/sqrtHz typical at 1kHz: not interchangeable.
+    print("OPEN actual digital load/transients, effective C/ESR, thermal, oscillator startup, "
+          "reverse current and rail sequencing; retain U305 LP5907 and separate RGB_VREF")
+
+def regulator_generate(base,raw,dest):
+    import build_rev9_integrated as cpu
+    changes=plan(raw[0])
+    mid=(raw[0]|changes,raw[1])
+    pre=(mid[0]|mux_plan(mid),raw[1])
+    prev=(pre[0]|pth_plan(pre),raw[1])
+    require(base[0]==prev[0]|{"U44":(WRITE153,"Package_DIP:DIP-16_W7.62mm")},
+            "59 PTH base inventory")
+    regulator_paths(*base)
+    original=cpu.Sheet.render
+    old_parts=cpu.PARTS.copy()
+    seen=[]
+    def render(sheet,*args,**kwargs):
+        old=sheet.parts
+        sheet.parts=[(r,REG_MODEL,REG_MODEL,{1:"+5V",2:"GND",3:"+3V3"})
+                     if r=="U57" else (r,m,v,n) for r,m,v,n in old]
+        seen.extend(r for r,m,v,n in old if r=="U57")
+        try: return original(sheet,*args,**kwargs)
+        finally: sheet.parts=old
+    try:
+        cpu.PARTS[REG_MODEL]=cpu.Part(cpu.small_pins({}, {}, {1:"VIN",2:"GND"}, {3:"VOUT"}),
+                                     REG_FP,12.7)
+        cpu.Sheet.render=render
+        write153_generate(prev,raw,dest)
+    finally:
+        cpu.Sheet.render=original
+        cpu.PARTS.clear()
+        cpu.PARTS.update(old_parts)
+    require(seen==["U57"],"digital regulator generation")
+
+def regulator_compare(base,cand):
+    b,bp=base
+    c,cp=cand
+    regulator_paths(b,bp)
+    regulator_paths(c,cp,True)
+    require(c==b|{"U57":(REG_MODEL,REG_FP)},"U57 component delta")
+    require({k:v for k,v in cp.items() if k[0]!="U57"}==
+            {k:v for k,v in bp.items() if k[0]!="U57"},"non-U57 pin delta")
+    require(sum(r.startswith("U") for r in c)==67 and
+            sum(r.startswith("U") and fp.startswith("Package_DIP:") for r,(m,fp) in c.items())==58 and
+            c["U59"]==PTH_NEW,"60 PTH inventory")
+    for k in (("U57","3"),("U57","2"),("U305","5"),("C61","1")):
+        bad=cp|{k:("BAD_REGULATOR",*cp[k][1:])}
+        try: regulator_paths(c,bad,True)
+        except ValueError as e: print("PASS negative U57 regulator",str(e))
+        else: raise ValueError(f"missed regulator mutation {k}")
+    regulator_budget()
+    print(REG_MARKER)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference",type=Path)
@@ -640,10 +753,18 @@ def main():
     group.add_argument("--mux157",action="store_true")
     group.add_argument("--pth",action="store_true")
     group.add_argument("--write153",action="store_true")
+    group.add_argument("--regulator",action="store_true")
     p.add_argument("--original",type=Path)
     p.add_argument("--footprint",type=Path)
     a=p.parse_args()
     base=read(a.reference)
+    if a.regulator:
+        require(a.generate or a.compare,"select action")
+        if a.generate:
+            require(a.original is not None,"original XML required")
+            regulator_generate(base,read(a.original),a.generate)
+        if a.compare: regulator_compare(base,read(a.compare))
+        return
     if a.write153:
         require(a.generate or a.compare,"select action")
         if a.generate:

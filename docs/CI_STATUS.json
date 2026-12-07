@@ -2,41 +2,11 @@
   "schema_version": 1,
   "branch": "rev10/development",
   "latest": {
-    "sha": "68c4d9f5ba8c2a4e449ad3c8f08305315f9a0311",
+    "sha": "2473e7f929e4d763e3162ca578a255555f52931e",
     "branch": "rev10/development",
     "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 47883182832,
-    "run_number": 204,
-    "attempt": 1,
-    "validation_status": "failure",
-    "plan": "failure",
-    "consolidate": "failure",
-    "selected": [],
-    "results": {
-      "inventory": "skipped",
-      "digital": "skipped",
-      "asymmetric": "skipped",
-      "combined": "skipped",
-      "diagnose": "skipped",
-      "reset-timing": "skipped",
-      "skew": "skipped",
-      "refined": "skipped",
-      "keyboard": "skipped",
-      "keyboard-core": "skipped",
-      "video": "skipped"
-    },
-    "full_regression": false,
-    "report_verified": true,
-    "evidence_files": 0,
-    "missing_required_evidence": [],
-    "fabrication_approved": false
-  },
-  "last_success": {
-    "sha": "69dc878999cd7c0d51d80151bcd527071f89aa98",
-    "branch": "rev10/development",
-    "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 47875746109,
-    "run_number": 203,
+    "run_id": 47883490361,
+    "run_number": 205,
     "attempt": 1,
     "validation_status": "success",
     "plan": "success",
@@ -69,7 +39,90 @@
     },
     "full_regression": true,
     "report_verified": true,
-    "evidence_files": 766,
+    "evidence_files": 768,
+    "missing_required_evidence": [],
+    "fabrication_approved": false,
+    "netlist_counts": {
+      "reference_72": {
+        "netlist": "flags72-atx-netlist.xml",
+        "ics": 72,
+        "types": 23,
+        "other_refs": {
+          "C": 86,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      },
+      "candidate_70": {
+        "netlist": "flags70-atx-sixmux-netlist.xml",
+        "ics": 70,
+        "types": 25,
+        "other_refs": {
+          "C": 84,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      },
+      "candidate_67": {
+        "netlist": "raster67-netlist.xml",
+        "ics": 67,
+        "types": 26,
+        "other_refs": {
+          "C": 81,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      }
+    }
+  },
+  "last_success": {
+    "sha": "2473e7f929e4d763e3162ca578a255555f52931e",
+    "branch": "rev10/development",
+    "repository": "gabrielchristino/8BIT-PC",
+    "run_id": 47883490361,
+    "run_number": 205,
+    "attempt": 1,
+    "validation_status": "success",
+    "plan": "success",
+    "consolidate": "success",
+    "selected": [
+      "inventory",
+      "digital",
+      "asymmetric",
+      "combined",
+      "diagnose",
+      "reset-timing",
+      "skew",
+      "refined",
+      "keyboard",
+      "keyboard-core",
+      "video"
+    ],
+    "results": {
+      "inventory": "success",
+      "digital": "success",
+      "asymmetric": "success",
+      "combined": "success",
+      "diagnose": "success",
+      "reset-timing": "success",
+      "skew": "success",
+      "refined": "success",
+      "keyboard": "success",
+      "keyboard-core": "success",
+      "video": "success"
+    },
+    "full_regression": true,
+    "report_verified": true,
+    "evidence_files": 768,
     "missing_required_evidence": [],
     "fabrication_approved": false,
     "netlist_counts": {
@@ -115,11 +168,11 @@
     }
   },
   "last_full_success": {
-    "sha": "69dc878999cd7c0d51d80151bcd527071f89aa98",
+    "sha": "2473e7f929e4d763e3162ca578a255555f52931e",
     "branch": "rev10/development",
     "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 47875746109,
-    "run_number": 203,
+    "run_id": 47883490361,
+    "run_number": 205,
     "attempt": 1,
     "validation_status": "success",
     "plan": "success",
@@ -152,7 +205,7 @@
     },
     "full_regression": true,
     "report_verified": true,
-    "evidence_files": 766,
+    "evidence_files": 768,
     "missing_required_evidence": [],
     "fabrication_approved": false,
     "netlist_counts": {
@@ -198,9 +251,9 @@
     }
   },
   "last_inventory": {
-    "sha": "69dc878999cd7c0d51d80151bcd527071f89aa98",
-    "run_id": 47875746109,
-    "run_number": 203,
+    "sha": "2473e7f929e4d763e3162ca578a255555f52931e",
+    "run_id": 47883490361,
+    "run_number": 205,
     "attempt": 1,
     "counts": {
       "reference_72": {

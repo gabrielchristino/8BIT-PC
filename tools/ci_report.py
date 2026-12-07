@@ -27,6 +27,7 @@ def build(needs, selected, root):
             ("raster67-dip-audit","PASS 67 CI package trial, 51 native DIP; electrical and fabrication qualification BLOCKED"),
             ("raster67-factored-vga","PASS raster67 factored VGA logic equivalence; exploratory only"),
             ("raster67-otp-audit","PASS raster67 OTP alternatives exhaustive comparison; electrical and fabrication qualification BLOCKED"),
+            ("raster67-muxdip-audit","PASS 67 CI six-mux package trial, 57 DIP; timing and fabrication BLOCKED"),
             ("raster67-hct-audit","PASS raster67 HCT keyboard stage trial; electrical and fabrication qualification BLOCKED"),
         ):
             item=evidence.get(f"rev10-inventory/{name}.txt",{})

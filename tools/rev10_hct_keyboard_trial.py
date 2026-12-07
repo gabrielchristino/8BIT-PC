@@ -115,6 +115,21 @@ def input_budget():
           " HCT14 19ns transition bound is not the HCT273 6ns fixture")
 
 
+def launch_driver(pins,a,z):
+    # build_rev9_integrated.py explicitly defines ACT244 outputs
+    # as tri_state. Accept these only with both active-low OEs grounded.
+    kind="tri_state" if a[0]=="U201" else "output"
+    require(pins[a][0]==pins[z][0] and pins[a][2]==kind
+            and pins[z][2]=="input",f"launch connectivity {a} {z}")
+    if kind=="tri_state":
+        for p in ("1","19"):
+            require(local(pins["U201",p][0])=="GND"
+                    and pins["U201",p][2]=="input",f"clock buffer enable {p}")
+    drivers={k for k in endpoints(pins,pins[a][0])
+             if pins[k][2] in ("output","tri_state","bidirectional",
+                               "open_collector","open_emitter","power_out")}
+    require(drivers=={a},f"launch driver ownership {a}: {drivers}")
+
 def launch_paths(pins):
     # build_rev9_divider.capture_components: decoder samples PH3,
     # registered /Q clocks destination on PH4. U7B is separately
@@ -138,8 +153,7 @@ def launch_paths(pins):
                 (("U201","14"),("U7","11")),
                 (("U201","12"),("U213","11")),
                 (("U213","16"),("U221","4"))):
-        require(pins[a][0]==pins[z][0] and pins[a][2]=="output"
-                and pins[z][2]=="input",f"launch connectivity {a} {z}")
+        launch_driver(pins,a,z)
     print("PASS U102 registered MAR and buffered reset launch topology")
 
 def launch_budget():
@@ -291,6 +305,14 @@ def main():
             try: launch_paths(bad)
             except ValueError as e: print("PASS negative launch path",str(e))
             else: raise ValueError(f"missed launch mutation {key}")
+        for key,value in ((("U201","1"),("+5V",*bp["U201","1"][1:])),
+                          (("U201","19"),("+5V",*bp["U201","19"][1:])),
+                          (("U201","14"),(*bp["U201","14"][:2],"output")),
+                          (("U201","12"),(*bp["U201","12"][:2],"input")),
+                          (("U999","1"),(bp["U201","14"][0],"Y","tri_state"))):
+            try: launch_paths(bp|{key:value})
+            except ValueError as e: print("PASS negative buffer ownership",str(e))
+            else: raise ValueError(f"missed buffer mutation {key}")
         print(MARKER)
 
 if __name__=="__main__": main()

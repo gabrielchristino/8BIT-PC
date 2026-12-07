@@ -1,8 +1,8 @@
 # ISA-1 — próxima rodada
 2026-12-07 | rev10/development
-#212 SHA 64afaae91ce777b9348fe6c8522ddbd2b1bfabe0 run 47932746150: regressão completa 18/18, 778 evidências, Alliance SRAM 32768 endereços e oito negativos aprovados; CI_STATUS 7528537. 60 PTH candidato, sem promoção elétrica.
-SHA técnico 44ae2d73b245dba31a8190e89775682434e56f9f #213 run 47938190484 in_progress: variante 5 Flash SST39SF020A-55-4I-NHE em soquete PLCC32 PTH, A16/A17 low em CPU/ULA, U212 preserva 18 bits. ERC/XML/BOM/gate/fixture, seis negativos, 54 DIP+2 PTH+5 soquetes=61 posições PTH propostas, 6 SMD; 67 CIs. Não é DIP nativo nem aprovação de soquete/adaptador. Metaltex/GSV oferecem soquete, Flash sem estoque nacional confirmado.
+#213 SHA 44ae2d73b245dba31a8190e89775682434e56f9f run 47938190484: regressão integral 18/18, 780 evidências, cinco Flash idênticas/seis negativos aprovados; CI_STATUS fa2acf3. 61 posições PTH propostas (54 DIP+2 TO+5 soquetes); sem promoção elétrica/física.
+SHA técnico 1095f5accd82bd98a44aed0a4c63d0c4a6a0e35c #214 run 47944888150 in_progress: U201 CD74ACT244E ativo DIP20, substitui SN74ACT244N Last Time Buy em variante independente, cinco negativos; 8 ramos/6 raízes, CD tpd 2.5..8.7ns vs SN 1.5..10ns, Ci10pF máximo -> PH4 54pF proxy, margem VGA condicional +11.8ns com extra5. Não promover. Proesi HC244 DIP R$4.19/18 anunciados, não equivalente; CD sem estoque nacional confirmado.
 ## Próxima ação
-Conferir CI pelo SHA e raster67-flash5-audit; corrigir se necessário. Validar ROMs reais/programação/readback, socket e adaptador, timing/hold, depois CD74ACT244E ativo e demais EOL; priorizar Proesi e fornecedores nacionais. Preservar referências anteriores, clock, RGB332, Flash55ns, segurança e reservas.
+Conferir CI pelo SHA e raster67-clock244-audit. Qualificar PH4 carga/skew/hold/reset, ROMs reais/programação/readback e socket/adaptadores; investigar MPN ativos e estoque nacional (Proesi primeiro), sem perda de clock, RGB332, segurança ou recursos. Preservar referências anteriores e 1–2 reservas por MPN.
 ## Limites
 67 referência funcional, teto72, 62 exploratório; fabricação BLOCKED.

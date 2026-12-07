@@ -375,6 +375,115 @@ def ksel_budget():
           " +/-4mA DC characterization; resistor change alone does not"
           " cover 3nF gate stress. No component or firmware change.")
 
+
+def counter_paths(comps,pins):
+    """Independently verify actual nine-counter clock, carry and ROM paths."""
+    pc=("U10","U11","U12","U13")
+    video=("U203","U204","U205","U206","U207")
+    def expect(r,p,n):
+        require(local(pins[r,str(p)][0])==n,f"counter pin {r}.{p}: {n}")
+    def unused(r,p):
+        require((r,str(p)) not in pins or
+                local(pins[r,str(p)][0]).startswith("unconnected-"),
+                f"counter unused {r}.{p}")
+    for r in (*pc,*video):
+        require(comps[r]==("CD74ACT161E","Package_DIP:DIP-16_W7.62mm"),
+                f"counter model {r}")
+        expect(r,8,"GND")
+        expect(r,16,"+5V")
+    for i,r in enumerate(pc):
+        for p,n in ((1,"RUN_N"),(2,"PC_CLK"),(7,"+5V"),(9,"PC_LOAD_N"),
+                    (10,"+5V" if i==0 else f"RCO{i-1}")):
+            expect(r,p,n)
+        for j,p in enumerate((3,4,5,6)):
+            expect(r,p,("IMM" if i<2 else "MAR_H")+str((i%2)*4+j))
+        for j,p in enumerate((14,13,12,11)):
+            expect(r,p,f"PC{4*i+j}")
+            net=pins[r,str(p)][0]
+            sinks=endpoints(pins,net)-{(r,str(p))}
+            require({x[0] for x in sinks}>={"U14","U15"},
+                    f"PC ROM fanout {r}.{p}")
+            print("HC161 PC address",local(net),sorted(sinks))
+        if i<3:
+            expect(r,15,f"RCO{i}")
+            launch_driver(pins,(r,"15"),(pc[i+1],"10"))
+        else: unused(r,15)
+    controls=(
+        ("H_CLK","RST_A_N","H_LOAD_N","+5V","+5V"),
+        ("H_CLK","RST_B_N","H_LOAD_N","Q1_H_CARRY","+5V"),
+        ("V_CLK","RST_A_N","V_LOAD_N","Q0_LINE","+5V"),
+        ("V_CLK","RST_A_N","V_LOAD_N","Q0_LINE","Q3_V_CARRY"),
+        ("V_CLK","RST_B_N","V_LOAD_N","Q0_LINE","Q4_V_CARRY"))
+    flash=(12,11,10,9,8,7,6,5,27,26,23,25,4,28,29,3,2,30)
+    for i,(r,ns) in enumerate(zip(video,controls)):
+        for p,n in zip((2,1,9,7,10),ns): expect(r,p,n)
+        for p in (3,4,5,6): expect(r,p,"GND")
+        unused(r,15)
+        for j,p in enumerate((14,13,12,11)):
+            bit=i*4+j
+            if bit>=18:
+                unused(r,p)
+                continue
+            n=f"H{bit}" if bit<8 else f"V{bit-8}"
+            expect(r,p,n)
+            src=(r,str(p))
+            dst=("U212",str(flash[bit]))
+            launch_driver(pins,src,dst)
+            require(endpoints(pins,pins[src][0])=={src,dst},
+                    f"VGA address load {n}")
+    require(comps["U212"][0]=="SST39SF020A-55-4I-NHE","VGA Flash grade")
+    require(comps["U14"][0]==comps["U15"][0]=="SST39SF010A-70-4C-PHE",
+            "PC Flash grade")
+    expect("U201",2,"PH4")
+    expect("U201",4,"PH4")
+    expect("U201",18,"H_CLK")
+    expect("U201",16,"V_CLK")
+    expect("U201",8,"PH2")
+    expect("U213",11,"SAMPLE_CLK")
+    print("PASS HC161 topology: 16 PC bits, 18 VGA address bits, three PC carry links; VGA carry registered")
+
+def counter_budget():
+    # TI SCHS154D pp6-8, 4.5V, -40..85C, CL50pF, input edges 6ns.
+    # fmax noncascaded 24MHz both; CP->Q, CP->TC, TE->TC,
+    # enable setup, enable hold, LOAD setup, reset recovery.
+    families={"HC161":(46,46,30,13,0,15,19),
+              "HCT161":(49,53,40,16,3,15,19)}
+    def vga(q,load,skew,route,access=55,window=96):
+        return (window-q-access-2-1-skew-route,
+                160-window-12.3-9.5-load-1-skew-route)
+    for name,(q,tc,te,su,hold,load,rec) in families.items():
+        for skew in (0,3,21):
+            for route in (2,5):
+                now=vga(q,load,skew,route)
+                later=vga(q,load,skew,route,window=128)
+                # Three PC carry links: first CP->TC plus two TE->TC.
+                # One lumped route budget; additional real interconnect
+                # on three links must be independently qualified.
+                cascade=160-tc-2*te-su-hold-skew-route
+                pcrom=128-13-q-70-11-2.5-1-skew-route
+                print("HC161 CONDITIONAL",name,skew,route,
+                      "VGA PH2 addr/load",tuple(round(x,1) for x in now),
+                      "PH3 addr/load",tuple(round(x,1) for x in later),
+                      "PC cascade/ROM direct",round(cascade,1),round(pcrom,1))
+        require(24>6.25 and vga(q,load,0,2)[0]<0,
+                "frequency alone insufficient")
+        require(vga(q,load,3,5,window=128)[1]<0,
+                "later sample feedback negative")
+        print("HC161 maximum permitted VGA clock-to-Q at skew3 route5",
+              96-55-2-1-3-5,"ns; actual specified",q)
+    require(vga(46,15,3,5)==(-16,18.2) or
+            tuple(round(x,1) for x in vga(46,15,3,5))==(-16,18.2),
+            "HC VGA budget")
+    require(tuple(round(x,1) for x in vga(49,15,3,5))==(-19,18.2),
+            "HCT VGA budget")
+    require(160-53-2*40-16-3-3-5==0,"HCT cascade boundary")
+    require(160-46-2*30-13-0-3-5==33,"HC cascade reference")
+    # Mixed-family HC inputs cannot be assumed to accept TTL levels.
+    print("OPEN HC/HCT161 direct replacement: VGA Flash aperture and PC ROM deadline;"
+          " PC cascade, mixed DC levels, enable/load transition restriction"
+          " SCHS154D p3 notes 2/3, reset, min delays and slew require qualification")
+
+
 def generate(base,dest):
     changes=check_baseline(base)
     seen=set()
@@ -440,6 +549,13 @@ def main():
         input_budget()
         launch_budget()
         family_inventory(b,bp)
+        counter_paths(b,bp)
+        counter_budget()
+        for key in (("U11","10"),("U207","10"),("U212","30"),("U204","9"),("U201","8")):
+            bad=bp|{key:("BAD_COUNTER",*bp[key][1:])}
+            try: counter_paths(b,bad)
+            except ValueError as e: print("PASS negative HC161",str(e))
+            else: raise ValueError(f"missed HC161 mutation {key}")
         reset_ff_paths(b,bp)
         reset_ff_budget()
         ksel_paths(b,bp)

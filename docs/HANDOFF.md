@@ -1,8 +1,8 @@
 # ISA-1 — próxima rodada
 2026-12-07 | rev10/development
-#209 SHA daa8be8e7d49d08f4ebbfbdf931d9afbd66b544c run 47917523769: regressão completa, 772 evidências, U51 81 estados e quatro negativos aprovados; CI_STATUS 82991b3. Manter U51 LVTH SMD.
-SHA técnico 3b071637527b041732707cab71be0c3acab2d883 #210 run 47922599760 in_progress: variante separada 59 PTH (58 DIP + U59 TO92), U44 ACT151 -> CD74ACT153E com nova pinagem; 256 opcodes, 24 writes, bloqueio 0x16, sete negativos. Setup histórico mínimo +0.1ns, com 1ns extra -0.9ns; não promover. ERC/XML/BOM/gate/fixture pendentes.
+#210 SHA 3b071637527b041732707cab71be0c3acab2d883 run 47922599760: regressão integral 18/18, 774 evidências, 59 PTH, WRITE153 256 opcodes e sete negativos aprovados; CI_STATUS 93d3969. Margem WRITE_REQ aberta.
+SHA técnico 84169af6866dc9e984a342dfadbefa3287f47c49 #211 run 47928617139 queued: variante 60 PTH U57 MCP1825S-3302E/AB TO220, 3.1724..3.4276V e dropout headroom .9724V condicionais, 12 cenários térmicos e 4 de capacitância, quatro negativos; U305 LP5907 e rails separados mantidos. Carga real, startup/reverse current e DFM abertos; sem promoção.
 ## Próxima ação
-Conferir CI pelo SHA e raster67-write153-audit; corrigir se necessário. Investigar margem WRITE_REQ e reguladores PTH, manter rails separados e proteções. Preservar referências 51/53/57 DIP, 58 PTH; clock, RGB332, Flash55ns, segurança, reservas e fornecedores.
+Conferir CI pelo SHA e raster67-regulator-audit. Avaliar U305 PTH com precisão/ruído/PSRR e DAC, sem comprometer qualidade; considerar adaptadores reutilizáveis para exceções. Preservar 51/53/57 DIP, 58/59 PTH e nova 60 PTH separados, clock, RGB332, Flash55ns, segurança e reservas/fornecedores.
 ## Limites
 67 referência funcional, teto72, 62 exploratório; fabricação BLOCKED.

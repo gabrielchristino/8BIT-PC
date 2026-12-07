@@ -59,6 +59,7 @@ def check_baseline(base):
     print("U102 stage Q fanout: eight independent 20pF proxies")
     print("U102 input capacitance: 10pF data-sheet reference per input; physical loading open")
     input_paths(pins)
+    launch_paths(pins)
     return {REF:NEW}
 
 
@@ -112,6 +113,77 @@ def input_budget():
     print("OPEN actual MAR launch phase/clock-to-Q, asynchronous COL aperture,"
           " minimum delays/hold, reset release, physical slew/PVT;"
           " HCT14 19ns transition bound is not the HCT273 6ns fixture")
+
+
+def launch_paths(pins):
+    # build_rev9_divider.capture_components: decoder samples PH3,
+    # registered /Q clocks destination on PH4. U7B is separately
+    # clocked by the redistributed PH3_AUX (not direct PH3).
+    expected={
+        ("U34","11"):"CLK_MAR_H", ("U7","6"):"CLK_MAR_H",
+        ("U7","3"):"CLK_CAPTURE", ("U7","2"):"DST_MAR_H_N",
+        ("U4","11"):"DST_MAR_H_N", ("U4","6"):"PH3",
+        ("U7","11"):"PH3_AUX", ("U201","14"):"PH3_AUX",
+        ("U201","6"):"PH3", ("U7","13"):"RUN_N",
+        ("U7","12"):"+5V", ("U7","10"):"+5V",
+        ("U213","11"):"PH3", ("U213","16"):"Q6_VSYNC",
+        ("U221","4"):"Q6_VSYNC", ("U221","6"):"VGA_VSYNC_N",
+        (REF,"11"):"PH1",
+    }
+    for k,n in expected.items():
+        require(local(pins[k][0])==n,f"launch topology {k} != {n}")
+    for a,z in ((("U7","6"),("U34","11")),
+                (("U4","11"),("U7","2")),
+                (("U201","14"),("U7","11")),
+                (("U213","16"),("U221","4"))):
+        require(pins[a][0]==pins[z][0] and pins[a][2]=="output"
+                and pins[z][2]=="input",f"launch connectivity {a} {z}")
+    print("PASS U102 registered MAR and buffered reset launch topology")
+
+def launch_budget():
+    # Reference allocations, not new datasheet qualifications:
+    # verify_rev9_integrated.py: ACT574 tCQ 12ns; ACT74 13ns
+    # rev10_flags_ph3_distribution_candidate.py: 21ns relative skew
+    # proxy; routes 5ns, reserve 1ns in reset path.
+    # PH4 -> next PH1 = 64ns; PH3 -> next PH1 = 96ns.
+    # Include the destination clock FF and MAR register; avoid
+    # counting buffer delay again in the 21ns reset skew allocation.
+    for skew in (3,21):
+        mar=64-13-12-59-15-5-skew
+        vsync=96-12.3-9.5-19-15-5-skew
+        reset=96-13-13-5-skew-1
+        print("CONDITIONAL launch skew",skew,"MAR setup",mar,
+              "VSYNC setup",round(vsync,1),"reset removal",reset)
+        require(mar<0 and vsync>0 and reset>0,"launch screen regression")
+    require(64-13-12-59-15-5-3==-43,"MAR worst arc reference")
+    require(96-13-13-5-21-1==43,"buffered reset reference")
+    # No minimum propagation time credit: next registered MAR launch
+    # is nominally PH4 after PH1; this does NOT cover asynchronous key,
+    # mux hazards, VSYNC changes or physical clock/slew.
+    require(96-21-3==72,"MAR next-launch hold-only proxy")
+    print("OPEN MAR setup negative in reference screen; do not promote HCT;"
+          " asynchronous capture, minimum delays, launch/route/skew and slew open")
+
+def family_inventory(comps,pins):
+    # Enumerate all physical packages, including both halves of each FF.
+    # No automatic family substitution; clock/driver inventory is an
+    # input to independent DC/PVT/timing qualification.
+    ff={r for r,(v,_) in comps.items() if v=="SN74ACT74N"}
+    counters={r for r,(v,_) in comps.items() if v=="CD74ACT161E"}
+    require(ff=={"U1","U2","U3","U5","U6","U7","U8","U9","U45","U46",
+                 "U47","U55","U202","U230"},"FF inventory drift")
+    require(counters=={"U10","U11","U12","U13","U203","U204","U205",
+                       "U206","U207"},"counter inventory drift")
+    def net(r,p):
+        return local(pins[r,str(p)][0]) if (r,str(p)) in pins else "NC"
+    for r in sorted(ff):
+        for side,ps in (("A",(3,2,5,6,1,4)),("B",(11,12,9,8,13,10))):
+            print("HC_SCREEN FF",r,side,"CLK/D/Q/QN/CLR/PRE",
+                  *(net(r,p) for p in ps))
+    for r in sorted(counters):
+        print("HC_SCREEN COUNTER",r,"CLK/CLR/LOAD/ENP/ENT/RCO/Q",
+              *(net(r,p) for p in (2,1,9,7,10,15,14,13,12,11)))
+    print("PASS HC/HCT inventory: 14 dual FF packages, 9 counters; no promotion")
 
 def generate(base,dest):
     changes=check_baseline(base)
@@ -176,6 +248,13 @@ def main():
             else: raise ValueError(f"missed input/reset mutation {key}")
         screen()
         input_budget()
+        launch_budget()
+        family_inventory(b,bp)
+        for key in (("U7","3"),("U4","6"),("U201","6"),("U213","11")):
+            bad=bp|{key:("BAD_LAUNCH",*bp[key][1:])}
+            try: launch_paths(bad)
+            except ValueError as e: print("PASS negative launch path",str(e))
+            else: raise ValueError(f"missed launch mutation {key}")
         print(MARKER)
 
 if __name__=="__main__": main()

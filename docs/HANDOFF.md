@@ -1,8 +1,8 @@
 # ISA-1 — próxima rodada
 2026-12-07 | rev10/development
-#208 SHA 8b5abed9b3fec58e76fb4882a05676200b3cd79d run 47913400825: regressão completa, 772 evidências, 58 PTH (57 DIP + TO92), cinco negativos U59 aprovados; CI_STATUS f5ca160. DFM/eletricidade física abertos.
-SHA técnico daa8be8e7d49d08f4ebbfbdf931d9afbd66b544c #209 run 47917523769 in_progress: U51 triagem PDIP SN74LVC244AN (sem keeper/power-up 3state equivalente, 5.9ns >5ns alocação) e CDIP SNJ54LVTH244AJ (keeper/Ioff/power-up 3state, .5..3.8ns, militar sem estoque confirmado). 27 estados por opção, quatro negativos de topologia. Não promover; U51 LVTH74 mantido.
+#209 SHA daa8be8e7d49d08f4ebbfbdf931d9afbd66b544c run 47917523769: regressão completa, 772 evidências, U51 81 estados e quatro negativos aprovados; CI_STATUS 82991b3. Manter U51 LVTH SMD.
+SHA técnico 3b071637527b041732707cab71be0c3acab2d883 #210 run 47922599760 in_progress: variante separada 59 PTH (58 DIP + U59 TO92), U44 ACT151 -> CD74ACT153E com nova pinagem; 256 opcodes, 24 writes, bloqueio 0x16, sete negativos. Setup histórico mínimo +0.1ns, com 1ns extra -0.9ns; não promover. ERC/XML/BOM/gate/fixture pendentes.
 ## Próxima ação
-Conferir CI pelo SHA, raster67-pth-audit/U51; priorizar U44 WRITE_REQ (256 opcodes e proteção) e reguladores PTH ou exceções adaptadas com equivalência. Preservar 51/53/57 DIP e 58 PTH candidatos separados, clock, RGB332, Flash55ns, segurança e reservas. Consolidar fornecedores.
+Conferir CI pelo SHA e raster67-write153-audit; corrigir se necessário. Investigar margem WRITE_REQ e reguladores PTH, manter rails separados e proteções. Preservar referências 51/53/57 DIP, 58 PTH; clock, RGB332, Flash55ns, segurança, reservas e fornecedores.
 ## Limites
 67 referência funcional, teto72, 62 exploratório; fabricação BLOCKED.

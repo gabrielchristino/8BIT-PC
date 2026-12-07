@@ -401,7 +401,103 @@ def pth_compare(base,cand,footprint):
         try: compare_delta(b,bp,*wrong,changes)
         except ValueError as e: print("PASS negative U59 PTH netlist",str(e))
         else: raise ValueError("missed U59 PTH mutation")
+    receiver_audit(c,cp)
     print(PTH_MARKER)
+
+
+
+def receiver_paths(comps,pins):
+    """U51: exact physical DQ ownership, permanent enable and 3.3V rail."""
+    require(comps["U51"][0]=="SN74LVTH244ADW","U51 reference model")
+    def expect(r,p,n):
+        require(pins[r,str(p)][0].rsplit("/",1)[-1]==n,f"receiver pin {r}.{p} {n}")
+    for p,n in ((1,"GND"),(19,"GND"),(10,"GND"),(20,"+3V3")):
+        expect("U51",p,n)
+    for p,n in ((1,"STORE_OE_N"),(11,"V_CLK")):
+        expect("U42",p,n)
+    expect("U40",22,"RAM_OE_N")
+    for bit,(a,y,ram) in enumerate(zip((2,4,6,8,11,13,15,17),
+                                     (18,16,14,12,9,7,5,3),
+                                     (11,12,13,15,16,17,18,19))):
+        src=("U51",str(a))
+        out=("U51",str(y))
+        expect(*src,f"DQ{bit}")
+        expect(*out,f"MEM_DATA{bit}")
+        dq=pins[src][0]
+        mem=pins[out][0]
+        require({k for k,v in pins.items() if v[0]==dq}==
+                {src,("U40",str(ram)),("U42",str(19-bit))},
+                f"U51 DQ ownership {bit}")
+        dst=(f"U{24+bit//2}",str((4,12)[bit%2]))
+        require({k for k,v in pins.items() if v[0]==mem}=={out,dst},
+                f"U51 output ownership {bit}")
+        require(pins[src][2]=="input" and pins[dst][2]=="input",
+                f"U51 direction {bit}")
+    print("PASS U51 20-pin map, eight DQ/receiver paths, permanent enable and rail")
+
+def receiver_screen():
+    # TI SCAS586J pp1,2,5,6: LVTH74 and LVTH54 have bus-hold,
+    # Ioff and power-up 3-state. CDIP J is military, not a stocked
+    # commercial PDIP. SCAS414AG pp3,6-8: LVC244AN has Ioff but
+    # no specified bus-hold or LVTH-style power-up 3-state.
+    # Compare 3.3 +/- .3V, 50pF timing reference. LVTH54 uses
+    # its -55..125C guaranteed bounds, LVC uses -40..85C.
+    options={
+        "LVTH74 SMD":(True,True,True,3.5,1.1),
+        "LVTH54 CDIP":(True,True,True,3.8,.5),
+        "LVC74 PDIP":(False,False,True,5.9,0)}
+    # Enumerate driver ownership independently for eight data bits.
+    # Idle: no active SRAM/STORE source; only the keeper retains a
+    # previously valid value. Do not model keeper as initial POR data.
+    def dq(sram,store,prior,keeper):
+        if sram is not None and store is not None:
+            return "CONTENTION"
+        if sram is not None: return sram
+        if store is not None: return store
+        return prior if keeper and prior in (0,1) else "UNDEFINED"
+    states=(None,0,1)
+    for name,(keeper,pup,ioff,tmax,tmin) in options.items():
+        defined=0
+        for a in states:
+            for b in states:
+                for prior in states:
+                    val=dq(a,b,prior,keeper)
+                    if a is not None and b is not None:
+                        require(val=="CONTENTION","driver contention missed")
+                    elif a is not None or b is not None:
+                        require(val==(a if a is not None else b),"driven data mismatch")
+                    elif prior in (0,1):
+                        require(val==(prior if keeper else "UNDEFINED"),"keeper mismatch")
+                    defined+=val in (0,1)
+        print("U51 CONDITIONAL",name,"defined/27",defined,
+              "bus_hold/powerup_3state/Ioff",keeper,pup,ioff,
+              "delay min/max",tmin,tmax,
+              "delta vs baseline 5ns allocation",round(5-tmax,1))
+    require(dq(None,None,1,True)==1 and dq(None,None,1,False)=="UNDEFINED",
+            "no-keeper negative")
+    require(dq(None,None,None,True)=="UNDEFINED","keeper does not initialize")
+    require(dq(0,1,1,True)=="CONTENTION","contention negative")
+    require(5-5.9<0,"LVC reference delay allocation exceeded")
+    # Weak passive pull-down cannot preserve both previous logic values.
+    # Illustrative RC discharge at 20pF; input thresholds .8/2.0V.
+    # A static low also changes the idle behavior; this is NOT a fix.
+    from math import log
+    for resistor in (4700,10000,47000):
+        decay=resistor*20e-12*log(3.3/.8)*1e9
+        current=5.5/resistor*1000
+        print("U51 hypothetical pull-down",resistor,"ohm",
+              round(decay,1),"ns to .8V, driven high mA",round(current,3))
+    print("OPEN U51 LVC no keeper or startup guarantee; CDIP sourcing/cost, "
+          "DC/current, actual skew/minimum hold and package DFM open; retain U51 LVTH74")
+
+def receiver_audit(comps,pins):
+    receiver_paths(comps,pins)
+    receiver_screen()
+    for key in (("U51","1"),("U51","20"),("U42","19"),("U24","4")):
+        bad=pins|{key:("BAD_RECEIVER",*pins[key][1:])}
+        try: receiver_paths(comps,bad)
+        except ValueError as e: print("PASS negative U51 receiver",str(e))
+        else: raise ValueError(f"missed receiver mutation {key}")
 
 
 def main():

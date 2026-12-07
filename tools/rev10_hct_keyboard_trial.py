@@ -126,7 +126,8 @@ def launch_paths(pins):
         ("U7","11"):"PH3_AUX", ("U201","14"):"PH3_AUX",
         ("U201","6"):"PH3", ("U7","13"):"RUN_N",
         ("U7","12"):"+5V", ("U7","10"):"+5V",
-        ("U213","11"):"PH3", ("U213","16"):"Q6_VSYNC",
+        ("U201","8"):"PH2", ("U201","12"):"SAMPLE_CLK",
+        ("U213","11"):"SAMPLE_CLK", ("U213","16"):"Q6_VSYNC",
         ("U221","4"):"Q6_VSYNC", ("U221","6"):"VGA_VSYNC_N",
         (REF,"11"):"PH1",
     }
@@ -135,6 +136,7 @@ def launch_paths(pins):
     for a,z in ((("U7","6"),("U34","11")),
                 (("U4","11"),("U7","2")),
                 (("U201","14"),("U7","11")),
+                (("U201","12"),("U213","11")),
                 (("U213","16"),("U221","4"))):
         require(pins[a][0]==pins[z][0] and pins[a][2]=="output"
                 and pins[z][2]=="input",f"launch connectivity {a} {z}")
@@ -146,23 +148,57 @@ def launch_budget():
     # rev10_flags_ph3_distribution_candidate.py: 21ns relative skew
     # proxy; routes 5ns, reserve 1ns in reset path.
     # PH4 -> next PH1 = 64ns; PH3 -> next PH1 = 96ns.
+    # Raster67 SAMPLE_CLK is buffered PH2 -> next PH1 = 128ns.
+    # Relative skew is a proxy including the buffer, not a physical bound.
     # Include the destination clock FF and MAR register; avoid
     # counting buffer delay again in the 21ns reset skew allocation.
     for skew in (3,21):
         mar=64-13-12-59-15-5-skew
-        vsync=96-12.3-9.5-19-15-5-skew
+        vsync=128-12.3-9.5-19-15-5-skew
         reset=96-13-13-5-skew-1
         print("CONDITIONAL launch skew",skew,"MAR setup",mar,
               "VSYNC setup",round(vsync,1),"reset removal",reset)
         require(mar<0 and vsync>0 and reset>0,"launch screen regression")
     require(64-13-12-59-15-5-3==-43,"MAR worst arc reference")
     require(96-13-13-5-21-1==43,"buffered reset reference")
+    require(round(128-12.3-9.5-19-15-5-21,1)==46.2,"buffered VSYNC reference")
+    capture_phase_screen()
     # No minimum propagation time credit: next registered MAR launch
     # is nominally PH4 after PH1; this does NOT cover asynchronous key,
     # mux hazards, VSYNC changes or physical clock/slew.
     require(96-21-3==72,"MAR next-launch hold-only proxy")
     print("OPEN MAR setup negative in reference screen; do not promote HCT;"
           " asynchronous capture, minimum delays, launch/route/skew and slew open")
+
+
+def capture_phase_screen():
+    # Hypothetical U102 capture phases, without rewiring. Use latest
+    # periodic source launch, treating coincidence as zero setup window.
+    # A coincident capture of OLD data would need a separate minimum
+    # delay/hold and functional proof. PH3/PH2 cannot simply be promoted.
+    def aperture(source,capture):
+        return ((capture-source)%5)*32
+    def margins(capture,skew):
+        mar=aperture(4,capture)-13-12-59-15-5-skew
+        sync=aperture(2,capture)-12.3-9.5-19-15-5-skew
+        reset=aperture(3,capture)-13-13-5-1-skew
+        frame,hold=margin(capture,skew,5,38)
+        return tuple(round(x,1) for x in (mar,sync,reset,frame,hold))
+    for skew in (3,21):
+        rows=[margins(p,skew) for p in range(5)]
+        for p,row in enumerate(rows):
+            print("CONDITIONAL capture PH",p,"skew",skew,
+                  "MAR/VSYNC/reset/FRAME setup/FRAME hold",row)
+        require(not any(min(row)>=0 for row in rows),
+                "phase-only screen changed; review qualification")
+    require(margins(1,21)==(-61,46.2,43,62,9),
+            "current PH1 launch/output regression")
+    require(margins(3,21)[:2]==(3,-49.8),
+            "PH3 tradeoff regression")
+    require(aperture(2,2)==0 and aperture(4,4)==0,
+            "coincident launch negative")
+    print("OPEN phase-only migration does not close all conditional budgets;"
+          " investigate mux arc or sequential semantics before rewiring")
 
 def family_inventory(comps,pins):
     # Enumerate all physical packages, including both halves of each FF.
@@ -250,7 +286,7 @@ def main():
         input_budget()
         launch_budget()
         family_inventory(b,bp)
-        for key in (("U7","3"),("U4","6"),("U201","6"),("U213","11")):
+        for key in (("U7","3"),("U4","6"),("U201","6"),("U213","11"),("U201","8"),("U201","12")):
             bad=bp|{key:("BAD_LAUNCH",*bp[key][1:])}
             try: launch_paths(bad)
             except ValueError as e: print("PASS negative launch path",str(e))

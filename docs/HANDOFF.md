@@ -1,10 +1,8 @@
 # ISA-1 — próxima rodada
 2026-12-07 | rev10/development
-#210 SHA 3b071637527b041732707cab71be0c3acab2d883 run 47922599760: regressão integral 18/18, 774 evidências, 59 PTH, WRITE153 256 opcodes e sete negativos aprovados; CI_STATUS 93d3969. Margem WRITE_REQ aberta.
-SHA técnico 84169af6866dc9e984a342dfadbefa3287f47c49 #211 run 47928617139 queued: variante 60 PTH U57 MCP1825S-3302E/AB TO220, 3.1724..3.4276V e dropout headroom .9724V condicionais, 12 cenários térmicos e 4 de capacitância, quatro negativos; U305 LP5907 e rails separados mantidos. Carga real, startup/reverse current e DFM abertos; sem promoção.
-## Prioridade de fornecimento (usuário)
-Evitar MPN EOL/Last Time Buy e estoque residual. U40 AS7C256C-15PCN DIP15ns ativo, RAM_A atual coincide com Alliance, 32768 endereços sem alias no teste JS; validar escrita, níveis, corrente +60mA proxy e proteção. Flash PDIP EOL 10/04/2026, alternativa PLCC ativa + soquete PTH, não DIP nativo; CDC328ADR ativo, CD74ACT244E ativo substituto a qualificar para SN74ACT244N Last Time Buy. Ver REV10_DIP_MIGRATION.md.
+#211 SHA 84169af6866dc9e984a342dfadbefa3287f47c49 run 47928617139: regressão integral 18/18, 776 evidências, 60 PTH, U57 quatro negativos aprovados; CI_STATUS 2713254.
+SHA técnico 64afaae91ce777b9348fe6c8522ddbd2b1bfabe0 #212 run 47932746150 in_progress: variante separada U40 Alliance AS7C256C-15PCN DIP15ns ativa, 60 PTH/67 CIs, ERC/XML/BOM, 32768 endereços, CE/OE/WE e DQ preservados, oito negativos. Orçamento Rev9 condicional WE +13.5ns, DQ +5ns, leitura +24.6ns; corrente +60mA referência, qualificação elétrica aberta. Proesi sem SRAM rápida localizada, Baú AMIC70ns não atende janela atual; nenhuma Alliance em estoque nacional confirmado.
 ## Próxima ação
-Conferir CI pelo SHA e raster67-regulator-audit. Priorizar ensaio U40 Alliance após #211; depois Flash PLCC e ACT244E, U305 PTH em paralelo quando pertinente; preservar qualidade/segurança. Preservar 51/53/57 DIP, 58/59 PTH e nova 60 PTH separados, clock, RGB332, Flash55ns, segurança e reservas/fornecedores.
+Conferir CI pelo SHA e raster67-ram-audit. Priorizar MPN ativo e estoque nacional (Proesi primeiro); revisar Flash PLCC ativa/soquete PTH, CD74ACT244E, alternativas para SRAM mais lenta somente se margem e desempenho preservados. Manter referências 51/53/57 DIP e 58/59/60 PTH separadas, clock, RGB332, Flash55ns, segurança e reservas. Evitar EOL/Last Time Buy.
 ## Limites
 67 referência funcional, teto72, 62 exploratório; fabricação BLOCKED.

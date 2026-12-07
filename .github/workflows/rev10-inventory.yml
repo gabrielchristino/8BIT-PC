@@ -293,6 +293,18 @@ jobs:
           kicad-cli sch export bom -o reports/raster67-muxdip-bom.csv "$schematic"
           python3 tools/rev10_dip_trial.py reports/raster67-dip-netlist.xml --mux --compare reports/raster67-muxdip-netlist.xml | tee reports/raster67-muxdip-audit.txt
           tar -czf reports/raster67-muxdip-kicad.tar.gz -C "$candidate" .
+      - name: Separate 53-DIP ACT157-only packaging and loading trial
+        shell: bash
+        run: |
+          candidate=$(mktemp -d)
+          tar -xzf reports/raster67-dip-kicad.tar.gz -C "$candidate"
+          python3 tools/rev10_dip_trial.py reports/raster67-dip-netlist.xml --mux157 --generate "$candidate"
+          schematic="$candidate/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/raster67-mux157-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/raster67-mux157-netlist.xml "$schematic"
+          kicad-cli sch export bom -o reports/raster67-mux157-bom.csv "$schematic"
+          python3 tools/rev10_dip_trial.py reports/raster67-dip-netlist.xml --mux157 --compare reports/raster67-mux157-netlist.xml | tee reports/raster67-mux157-audit.txt
+          tar -czf reports/raster67-mux157-kicad.tar.gz -C "$candidate" .
       - name: Exploratory factored VGA logic equivalence
         run: python3 tools/rev10_vga_factored_screen.py reports/raster67.bin | tee reports/raster67-factored-vga.txt
       - name: Exploratory DIP OTP VGA alternatives

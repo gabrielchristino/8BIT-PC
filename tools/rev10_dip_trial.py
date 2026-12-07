@@ -203,14 +203,119 @@ def mux_compare(base,cand):
     print(MUX_MARKER)
 
 
+
+MUX157_MARKER="PASS 67 CI ACT157-only package trial, 53 DIP; electrical and fabrication BLOCKED"
+
+def mux157_plan(base):
+    changes=mux_plan(base)
+    return {r:changes[r] for r in ("U22","U23")}
+
+def mux157_generate(base,dest):
+    changes=mux157_plan(base)
+    seen=set()
+    for p in dest.rglob("*.kicad_sch"):
+        p.write_text(patch(p.read_text(encoding="utf-8"),changes,seen),encoding="utf-8")
+    require(seen==set(changes),"ACT157-only substitutions")
+
+def mux157_loads(comps,pins):
+    # Derive endpoints from the full XML, retaining sheet scopes and
+    # including the STORE latch (U42), not only the five CPU registers.
+    def branch(src,sinks):
+        net=pins[src][0]
+        actual={k for k,v in pins.items() if v[0]==net}
+        require(actual=={src,*sinks},f"mux load endpoints {net}: {actual}")
+        require(pins[src][2]=="output" and all(pins[k][2]=="input" for k in sinks),
+                f"mux load direction {net}")
+        return net
+    clocks={}
+    for r in ("U30","U31","U32","U33","U34","U42"):
+        require("ACT574" in comps[r][0],f"BUS sink model {r}")
+        clocks[r]=pins[r,"11"][0].rsplit("/",1)[-1]
+    print("MUX157 BUS capture clocks",clocks)
+    for bit in range(8):
+        i,j=divmod(bit,4)
+        k,h=divmod(bit,2)
+        a=(str(f"U{22+i}"),str((4,7,12,9)[j]))
+        dest=(f"U{24+k}",str((5,11)[h]))
+        bus=(f"U{24+k}",str((7,9)[h]))
+        sinks={(r,str(2+bit)) for r in clocks}
+        n=branch(a,{dest})
+        m=branch(bus,sinks)
+        # 4.5pF typical vs 8pF engineering proxy as in six_mux_candidate.
+        # 10pF interconnect allowance per net. Not measured capacitance.
+        print("MUX157_LOAD",n,sorted({dest}),"14.5/18pF typ/proxy",
+              m,sorted(sinks),"37/58pF typ/proxy")
+    for sig in ("OP5","OP0","OP1",*(f"{s}{i}" for s in ("ADD","NAND","IMM") for i in range(8))):
+        names={v[0] for v in pins.values() if v[0].rsplit("/",1)[-1]==sig}
+        require(len(names)==1,f"mux source net {sig}")
+        net=next(iter(names))
+        nodes={k for k,v in pins.items() if v[0]==net}
+        drivers={k for k in nodes if pins[k][2] in ("output","tri_state","bidirectional")}
+        require(len(drivers)==1,f"mux source driver {sig}")
+        print("MUX157_SOURCE",sig,sorted(drivers),
+              [(r,p,comps[r][0]) for r,p in sorted(nodes-drivers)])
+    require(10+6*8==58 and 10+6*4.5==37,"BUS load reference")
+    print("MUX157 conditional BUS allowance per input",round((50-10)/6,3),"pF")
+    return clocks
+
+def mux157_budget():
+    # Keep historical 101ns source arrival and 129.5ns D deadline.
+    # 13.2ns TI ACT157 select + 11ns onsemi ACT153 data.
+    # Extra route/skew are *additional* to the 1ns historical reserve;
+    # do not silently claim the historical budget covers measured skew.
+    for name,delay in (("current",21.5),("ACT157 DIP",24.2)):
+        for extra in (0,2,3,5,10):
+            m=round(129.5-101-1-delay-extra,1)
+            print("MUX157_CONDITIONAL",name,"extra ns",extra,"setup ns",m)
+        print("MUX157 latest allowed source",name,round(129.5-1-delay,1))
+    require(round(129.5-101-1-24.2,1)==3.3,"ACT157 baseline margin")
+    require(round(129.5-101-1-24.2-5,1)==-1.7,"ACT157 route negative")
+    # Hold: no minimum tpd credit for new parts at actual load.
+    # A same-edge upstream launch can change D at nominal t=0;
+    # with ACT574 hold 1ns, even zero skew is not a proof.
+    for skew in (0,1,3):
+        print("MUX157_CONDITIONAL same-edge zero-min hold",skew,-skew-1)
+    require(0-0-1<0,"zero-min hold negative")
+    print("OPEN measured/guaranteed BUS load, actual per-source arrival, "
+          "STORE/CPU capture skew and minimum delays; no electrical promotion")
+
+def mux157_compare(base,cand):
+    b,bp=base
+    c,cp=cand
+    changes=mux157_plan(base)
+    compare_delta(b,bp,c,cp,changes)
+    require(sum(r.startswith("U") and fp.startswith("Package_DIP:") for r,(v,fp) in c.items())==53,"53 DIP count")
+    mux157_loads(c,cp)
+    mux157_budget()
+    for wrong in ((c|{"U22":b["U22"]},cp),
+                  (c|{"U24":(MUX_DIP["U24"],"Package_DIP:DIP-16_W7.62mm")},cp),
+                  (c,cp|{("U22","1"):("BAD_SELECT",*cp["U22","1"][1:])})):
+        try: compare_delta(b,bp,*wrong,changes)
+        except ValueError as e: print("PASS negative ACT157-only",str(e))
+        else: raise ValueError("missed ACT157-only mutation")
+    for key in (("U42","2"),("U24","5")):
+        bad=cp|{key:("BAD_LOAD",*cp[key][1:])}
+        try: mux157_loads(c,bad)
+        except ValueError as e: print("PASS negative ACT157 load",str(e))
+        else: raise ValueError(f"missed ACT157 load mutation {key}")
+    print(MUX157_MARKER)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference",type=Path)
     p.add_argument("--generate",type=Path)
     p.add_argument("--compare",type=Path)
-    p.add_argument("--mux",action="store_true")
+    group=p.add_mutually_exclusive_group()
+    group.add_argument("--mux",action="store_true")
+    group.add_argument("--mux157",action="store_true")
     a=p.parse_args()
     base=read(a.reference)
+    if a.mux157:
+        require(a.generate or a.compare,"select action")
+        if a.generate: mux157_generate(base,a.generate)
+        if a.compare: mux157_compare(base,read(a.compare))
+        return
     if a.mux:
         require(a.generate or a.compare,"select action")
         if a.generate: mux_generate(base,a.generate)

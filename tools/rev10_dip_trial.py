@@ -301,6 +301,109 @@ def mux157_compare(base,cand):
     print(MUX157_MARKER)
 
 
+
+# PTH supervisor trial, independent of HCT. Overlay the 57-DIP
+# connectivity candidate only; this does not approve its mux timing.
+PTH_REF="U59"
+PTH_OLD=("MCP100T-475I/TT","Package_TO_SOT_SMD:SOT-23")
+PTH_NEW=("MCP100-475DI/TO","ISA1_PTH:MCP100_D_TO92_Formed_2.54")
+PTH_MARKER="PASS 67 CI trial, 57 DIP plus one TO-92; electrical and fabrication BLOCKED"
+
+def pth_plan(base):
+    comps,pins=base
+    require(sum(r.startswith("U") for r in comps)==67,"PTH CI count")
+    require(sum(r.startswith("U") and fp.startswith("Package_DIP:") for r,(v,fp) in comps.items())==57,"PTH base DIP count")
+    require(all(comps[r]==(m,"Package_DIP:DIP-16_W7.62mm") for r,m in MUX_DIP.items()),"PTH mux base")
+    require(comps["U102"][0]=="CD74ACT273E","no HCT overlay")
+    require(comps[PTH_REF]==PTH_OLD,"supervisor source")
+    for p,name,kind,net in (("1","RESET#","output","POWER_GOOD_N"),
+                            ("2","VDD","power_in","+5V"),
+                            ("3","VSS","power_in","GND")):
+        n,pn,pk=pins[PTH_REF,p]
+        require(n.rsplit("/",1)[-1]==net and pn==name and pk==kind,
+                f"U59 D bondout {p}")
+    net=pins[PTH_REF,"1"][0]
+    require({k for k,v in pins.items() if v[0]==net}==
+            {("U59","1"),("U55","1"),("U55","13")},"U59 reset fanout")
+    return {PTH_REF:PTH_NEW}
+
+def pth_footprint():
+    # Nominal formed-lead land pattern, not a released footprint.
+    # Large courtyard reserves room for the package and lead forming.
+    return """(footprint "MCP100_D_TO92_Formed_2.54"
+  (version 20240108)
+  (generator pcbnew)
+  (layer "F.Cu")
+  (descr "MCP100 D bondout; exploratory formed-lead PTH; NOT fabrication approved")
+  (attr through_hole)
+  (fp_text reference "REF**" (at 2.54 -4.5) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+  (fp_text value "MCP100_D_TO92_Formed_2.54" (at 2.54 4.5) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+  (fp_rect (start -1.5 -3) (end 6.58 3) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab"))
+  (fp_rect (start -2 -3.5) (end 7.08 3.5) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))
+  (fp_line (start -1.5 2.5) (end 6.58 2.5) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))
+  (fp_line (start -1.5 2.5) (end -1.5 1.4) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))
+  (pad "1" thru_hole rect (at 0 0) (size 1.8 1.8) (drill 1.1) (layers "*.Cu" "*.Mask"))
+  (pad "2" thru_hole circle (at 2.54 0) (size 1.8 1.8) (drill 1.1) (layers "*.Cu" "*.Mask"))
+  (pad "3" thru_hole circle (at 5.08 0) (size 1.8 1.8) (drill 1.1) (layers "*.Cu" "*.Mask"))
+)
+"""
+
+def pth_geometry(text):
+    pattern=r'\(pad\s+"(\d+)"\s+thru_hole\s+(\w+)\s+\(at\s+([\d.]+)\s+0\)\s+\(size\s+([\d.]+)\s+([\d.]+)\)\s+\(drill\s+([\d.]+)\)\s+\(layers\s+"\*\.Cu"\s+"\*\.Mask"\)\)'
+    pads=re.findall(pattern,text)
+    require(len(pads)==3 and len(re.findall(r'\(pad\s+',text))==3,"U59 PTH pad count/layers")
+    lead=((.022*25.4)**2+(.020*25.4)**2)**.5
+    for i,(p,shape,x,w,h,d) in enumerate(pads):
+        require(int(p)==i+1 and shape==("rect" if i==0 else "circle"),"U59 pad order/marker")
+        require(abs(float(x)-2.54*i)<1e-6,"U59 pad pitch")
+        require(float(w)==float(h)==1.8 and float(d)==1.1,"U59 pad/hole size")
+    clearance=1.1-.08-lead
+    ring=(1.8-(1.1+.13))/2
+    gap=2.54-1.8
+    require(clearance>=.10 and ring>=.18 and gap>=.15,"U59 nominal DFM guard")
+    require(2.54-(1.1+.13)>=.45,"U59 hole spacing")
+    print("U59 PTH conditional clearance/ring/copper gap mm",*(round(v,3) for v in (clearance,ring,gap)))
+    print("OPEN formed leads, body standoff, pad registration, solderability, board DRC and startup; not a released footprint")
+
+def pth_generate(base,dest):
+    changes=pth_plan(base)
+    seen=set()
+    for p in dest.rglob("*.kicad_sch"):
+        p.write_text(patch(p.read_text(encoding="utf-8"),changes,seen),encoding="utf-8")
+    require(seen==set(changes),"U59 substitution")
+    lib=dest/"ISA1_PTH.pretty"
+    lib.mkdir(exist_ok=True)
+    text=pth_footprint()
+    pth_geometry(text)
+    (lib/"MCP100_D_TO92_Formed_2.54.kicad_mod").write_text(text,encoding="utf-8")
+    table=dest/"fp-lib-table"
+    old=table.read_text(encoding="utf-8").rstrip()
+    require(old.endswith(")") and '"ISA1_PTH"' not in old,"local footprint table")
+    table.write_text(old[:-1]+'  (lib (name "ISA1_PTH")(type "KiCad")(uri "${KIPRJMOD}/ISA1_PTH.pretty")(options "")(descr "Exploratory PTH"))\n)\n',encoding="utf-8")
+
+def pth_compare(base,cand,footprint):
+    b,bp=base
+    c,cp=cand
+    changes=pth_plan(base)
+    compare_delta(b,bp,c,cp,changes)
+    require(sum(r.startswith("U") and fp.startswith("Package_DIP:") for r,(v,fp) in c.items())==57,"57 DIP retained")
+    require(sum(r.startswith("U") and fp.startswith("ISA1_PTH:") for r,(v,fp) in c.items())==1,"one TO92")
+    text=footprint.read_text(encoding="utf-8")
+    pth_geometry(text)
+    for wrong in (text.replace("(drill 1.1)","(drill 0.8)",1),
+                  text.replace("(at 2.54 0)","(at 1.27 0)",1),
+                  text.replace('(pad "1"','(pad "3"',1)):
+        try: pth_geometry(wrong)
+        except ValueError as e: print("PASS negative U59 PTH geometry",str(e))
+        else: raise ValueError("missed PTH geometry mutation")
+    for wrong in ((c|{PTH_REF:PTH_OLD},cp),
+                  (c,cp|{("U59","2"):cp["U59","3"],("U59","3"):cp["U59","2"]})):
+        try: compare_delta(b,bp,*wrong,changes)
+        except ValueError as e: print("PASS negative U59 PTH netlist",str(e))
+        else: raise ValueError("missed U59 PTH mutation")
+    print(PTH_MARKER)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference",type=Path)
@@ -309,8 +412,17 @@ def main():
     group=p.add_mutually_exclusive_group()
     group.add_argument("--mux",action="store_true")
     group.add_argument("--mux157",action="store_true")
+    group.add_argument("--pth",action="store_true")
+    p.add_argument("--footprint",type=Path)
     a=p.parse_args()
     base=read(a.reference)
+    if a.pth:
+        require(a.generate or a.compare,"select action")
+        if a.generate: pth_generate(base,a.generate)
+        if a.compare:
+            require(a.footprint is not None,"PTH footprint required")
+            pth_compare(base,read(a.compare),a.footprint)
+        return
     if a.mux157:
         require(a.generate or a.compare,"select action")
         if a.generate: mux157_generate(base,a.generate)

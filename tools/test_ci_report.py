@@ -96,6 +96,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(report["success"])
                 self.assertIn("inventory/raster67-regulator-audit",report["missing_required_evidence"])
             reg.write_text("PASS 67 CI digital LDO TO-220 trial, 60 PTH; electrical and fabrication BLOCKED\n")
+            ram=p.parent/"raster67-ram-audit.txt"
+            for text in (None,"","PASS 67 CI Alliance SRAM DIP trial, 60 PTH\n"):
+                if text is not None: ram.write_text(text)
+                report=build(needs,["inventory"],root)
+                self.assertFalse(report["success"])
+                self.assertIn("inventory/raster67-ram-audit",report["missing_required_evidence"])
+            ram.write_text("PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

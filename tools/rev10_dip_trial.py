@@ -743,6 +743,137 @@ def regulator_compare(base,cand):
     print(REG_MARKER)
 
 
+
+# Alliance replacement, 32KiB, skinny 300mil DIP28.
+# Manufacturer June2024 rev1.0 pp3-8 (not inferred from generic 62256).
+RAM_NEW="AS7C256C-15PCN"
+RAM_OLD="CY7C199CN-15PXC"
+RAM_FP="Package_DIP:DIP-28_W7.62mm"
+RAM_MARKER="PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"
+RAM_ADDR=(10,9,8,7,6,5,4,3,25,24,21,23,2,26,1)
+RAM_DATA=(11,12,13,15,16,17,18,19)
+
+def ram_paths(comps,pins,new=False):
+    require(comps["U40"]==((RAM_NEW if new else RAM_OLD),RAM_FP),"SRAM model/footprint")
+    require(comps["U57"]==(REG_MODEL,REG_FP) and comps["U59"]==PTH_NEW,
+            "60 PTH reference")
+    def net(r,p): return pins[r,str(p)][0]
+    def expect(r,p,n):
+        require(net(r,p).rsplit("/",1)[-1]==n,f"SRAM pin {r}.{p} {n}")
+    for p,n in ((14,"GND"),(28,"+5V"),(20,"RAM_CE_N"),(22,"RAM_OE_N"),(27,"RAM_WE_N")):
+        expect("U40",p,n)
+    for p,r,q in ((20,"U55",8),(22,"U46",8),(27,"U47",6)):
+        require(net("U40",p)==net(r,q),f"SRAM protection/control source {p}")
+        require(pins[r,str(q)][2]=="output" and pins["U40",str(p)][2]=="input",
+                f"SRAM control direction {p}")
+        source={k for k,v in pins.items() if v[0]==net(r,q) and
+                v[2] in ("output","tri_state","bidirectional","power_out","open_collector","open_emitter")}
+        require(source=={(r,str(q))},f"SRAM control ownership {p}")
+    expect("U55",1,"POWER_GOOD_N")
+    expect("U55",13,"POWER_GOOD_N")
+    expect("U42",1,"STORE_OE_N")
+    expect("U42",11,"V_CLK")
+    for i,p in enumerate(RAM_ADDR):
+        expect("U40",p,("MAR_L" if i<8 else "MAR_H")+str(i if i<8 else i-8))
+        r,q=("U33" if i<8 else "U34"),19-(i%8)
+        require(net("U40",p)==net(r,q),f"SRAM address driver {i}")
+    for i,p in enumerate(RAM_DATA):
+        expect("U40",p,f"DQ{i}")
+        require(pins["U40",str(p)][2]=="bidirectional","SRAM bidirectional pin")
+        require({k for k,v in pins.items() if v[0]==net("U40",p)}==
+                {("U40",str(p)),("U42",str(19-i)),("U51",str((2,4,6,8,11,13,15,17)[i]))},
+                f"SRAM DQ endpoint {i}")
+    print("PASS SRAM 28 pins; 15 address, 8 DQ, CE/OE/WE protected sources, two rails")
+    return tuple(net("U40",p).rsplit("/",1)[-1] for p in RAM_ADDR)
+
+def ram_model(mapping):
+    # Functional address/enable model, not transistor-level or RTL timing.
+    # Two address-dependent patterns independently identify every cell.
+    def decode(a):
+        env={("MAR_L" if i<8 else "MAR_H")+str(i%8):(a>>i)&1 for i in range(15)}
+        return sum(env[n]<<i for i,n in enumerate(mapping))
+    addresses=[decode(a) for a in range(32768)]
+    require(len(set(addresses))==32768,"SRAM address alias")
+    require(addresses==list(range(32768)),"SRAM address order")
+    mem=bytearray(32768)
+    def cycle(ce,oe,we,a,data=0):
+        if ce: return None
+        if not we:
+            mem[decode(a)]=data
+            return None
+        return None if oe else mem[decode(a)]
+    for shift in (0,8):
+        for a in range(32768): cycle(0,1,0,a,(a>>shift)&255)
+        for a in range(32768):
+            want=(a>>shift)&255
+            require(cycle(0,0,1,a)==want,"SRAM readback")
+            require(cycle(1,0,0,a,want^255) is None,"CE disabled output")
+            require(cycle(0,0,1,a)==want,"CE disabled write corruption")
+            require(cycle(0,1,1,a) is None,"OE disabled output")
+    print("PASS SRAM modeled 32768 addresses, two patterns, 65536 writes, 131072 readbacks and CE/OE inhibit")
+    for wrong in (mapping[:-1]+(mapping[-2],), (mapping[1],mapping[0])+mapping[2:]):
+        try:
+            decoded=[sum(((a>>(int(n[5:])+(8 if n.startswith("MAR_H") else 0)))&1)<<i
+                         for i,n in enumerate(wrong)) for a in range(32768)]
+            require(decoded==list(range(32768)),"address mutation")
+        except ValueError as e: print("PASS negative SRAM address model",str(e))
+        else: raise ValueError("missed address mutation")
+
+def ram_budget():
+    # Historical Rev9 reference, NOT Rev10 physical or direct STORE timing.
+    # Alliance rev1.0 June2024 pp4-8: tAA15 tOE7 tOHZ7, tWP10,
+    # tDW8, tAW12, tWHZ8, tOW4. 30pF+1TTL data, 5pF Hi-Z.
+    # Do not conflate different vendor Hi-Z voltage reference fixtures.
+    # Rev9 reference 75.5ns latest WE assertion, 100ns earliest release,
+    # 86ns data valid, 129.5ns capture deadline, 5ns receiver budget.
+    for extra in (0,1,3,5,10,15):
+        margins=(100-75.5-10-extra,
+                 100-86-8-extra,
+                 100+7-12-extra,
+                 129.5-75.5-7-5-16.4-extra,
+                 68-13-7-extra,
+                 100-75.5-8-8-extra)
+        print("SRAM CONDITIONAL extra",extra,"WE/DQ/address/read/turnaround/OE-low pulse",
+              tuple(round(x,2) for x in margins))
+    require(100-75.5-10-1==13.5,"WE reference")
+    require(100-86-8-1==5,"DQ reference")
+    require(round(129.5-75.5-7-5-16.4-1,1)==24.6,"read reference with TI ACT153")
+    require(100-75.5-50-1<0 and 100-86-30-1<0,"AMIC70 write negatives")
+    # When OE is low, vendor requires tWP strictly greater than
+    # tWHZ+tDW; output overlap still separately prohibited.
+    require(100-75.5-8-8-10<0,"OE-low stress negative")
+    print("SRAM DC VIH=2.4V VIL=.8V, VOH=2.4V at -4mA, VOL=.4V at 8mA")
+    print("SRAM 140mA maximum characterized ICC vs old 80mA reference; 60mA delta")
+    print("OPEN actual direct STORE timing, power-fail/CE race, DQ thresholds, "
+          "fixture load, supply current/thermal and physical memory test; no promotion")
+
+def ram_generate(base,dest):
+    ram_paths(*base)
+    changes={"U40":(RAM_NEW,RAM_FP)}
+    seen=set()
+    for p in dest.rglob("*.kicad_sch"):
+        p.write_text(patch(p.read_text(encoding="utf-8"),changes,seen),encoding="utf-8")
+    require(seen=={"U40"},"SRAM substitution")
+
+def ram_compare(base,cand):
+    b,bp=base
+    c,cp=cand
+    ram_paths(b,bp)
+    mapping=ram_paths(c,cp,True)
+    compare_delta(b,bp,c,cp,{"U40":(RAM_NEW,RAM_FP)})
+    require(sum(r.startswith("U") for r in c)==67 and
+            sum(r.startswith("U") and fp.startswith("Package_DIP:") for r,(m,fp) in c.items())==58,
+            "60 PTH retained")
+    ram_model(mapping)
+    for key in (("U40","20"),("U40","22"),("U40","27"),("U40","1"),("U40","11"),("U55","13")):
+        bad=cp|{key:("BAD_SRAM",*cp[key][1:])}
+        try: ram_paths(c,bad,True)
+        except ValueError as e: print("PASS negative SRAM topology",str(e))
+        else: raise ValueError(f"missed SRAM mutation {key}")
+    ram_budget()
+    print(RAM_MARKER)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference",type=Path)
@@ -754,10 +885,16 @@ def main():
     group.add_argument("--pth",action="store_true")
     group.add_argument("--write153",action="store_true")
     group.add_argument("--regulator",action="store_true")
+    group.add_argument("--ram",action="store_true")
     p.add_argument("--original",type=Path)
     p.add_argument("--footprint",type=Path)
     a=p.parse_args()
     base=read(a.reference)
+    if a.ram:
+        require(a.generate or a.compare,"select action")
+        if a.generate: ram_generate(base,a.generate)
+        if a.compare: ram_compare(base,read(a.compare))
+        return
     if a.regulator:
         require(a.generate or a.compare,"select action")
         if a.generate:

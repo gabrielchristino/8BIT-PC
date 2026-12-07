@@ -327,6 +327,18 @@ jobs:
           kicad-cli sch export bom -o reports/raster67-regulator-bom.csv "$schematic"
           PYTHONPATH=. python3 tools/rev10_dip_trial.py reports/raster67-write153-netlist.xml --regulator --compare reports/raster67-regulator-netlist.xml | tee reports/raster67-regulator-audit.txt
           tar -czf reports/raster67-regulator-kicad.tar.gz -C "$candidate" .
+      - name: Separate active-production Alliance SRAM DIP trial
+        shell: bash
+        run: |
+          candidate=$(mktemp -d)
+          tar -xzf reports/raster67-regulator-kicad.tar.gz -C "$candidate"
+          python3 tools/rev10_dip_trial.py reports/raster67-regulator-netlist.xml --ram --generate "$candidate"
+          schematic="$candidate/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/raster67-ram-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/raster67-ram-netlist.xml "$schematic"
+          kicad-cli sch export bom -o reports/raster67-ram-bom.csv "$schematic"
+          python3 tools/rev10_dip_trial.py reports/raster67-regulator-netlist.xml --ram --compare reports/raster67-ram-netlist.xml | tee reports/raster67-ram-audit.txt
+          tar -czf reports/raster67-ram-kicad.tar.gz -C "$candidate" .
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

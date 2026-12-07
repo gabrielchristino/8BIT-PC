@@ -500,6 +500,136 @@ def receiver_audit(comps,pins):
         else: raise ValueError(f"missed receiver mutation {key}")
 
 
+
+# One-for-one U44 replacement; distinct schematic and pin map.
+WRITE153="CD74ACT153E"
+WRITE153_MARKER="PASS 67 CI WRITE_REQ ACT153 trial, 58 DIP plus one TO-92; timing and fabrication BLOCKED"
+WRITE_OLD={1:"DST5_PRE",2:"GND",3:"DST5_PRE",4:"DST5_PRE",
+           5:"WRITE_REQ",7:"GND",8:"GND",9:"OP3",10:"OP1",11:"OP0",
+           12:"GND",13:"GND",14:"GND",15:"GND",16:"+5V"}
+# A=OP0, B=OP1, /1G=OP3. C0/C1/C3=DST5_PRE; C2=0.
+# Park second section disabled with all data inputs tied low.
+WRITE_NEW={1:"OP3",2:"OP1",3:"DST5_PRE",4:"GND",5:"DST5_PRE",
+           6:"DST5_PRE",7:"WRITE_REQ",8:"GND",10:"GND",11:"GND",
+           12:"GND",13:"GND",14:"OP0",15:"+5V",16:"+5V"}
+
+def write153_map(comps,pins,new=False):
+    require(comps["U44"]==( (WRITE153,"Package_DIP:DIP-16_W7.62mm") if new else
+            ("CD74ACT151M96","Package_SO:SOIC-16_3.9x9.9mm_P1.27mm")),
+            "U44 model")
+    def local(n): return n.rsplit("/",1)[-1]
+    want=WRITE_NEW if new else WRITE_OLD
+    for p,n in want.items():
+        require(local(pins["U44",str(p)][0])==n,f"U44 pin {p} {n}")
+    unused="9" if new else "6"
+    require(("U44",unused) not in pins or local(pins["U44",unused][0]).startswith("unconnected-"),
+            "U44 unused output")
+    source=("U44","7" if new else "5")
+    n=pins[source][0]
+    require({k for k,v in pins.items() if v[0]==n}=={source,("U45","2")},
+            "WRITE_REQ ownership")
+    require(pins[source][2]=="output" and pins["U45","2"][2]=="input",
+            "WRITE_REQ direction")
+    require(local(pins["U45","3"][0])=="CLK_SRAM" and
+            local(pins["U45","1"][0])=="RUN_N","write sampler clock/reset")
+    for p,n in (("1","OP4"),("2","OP2"),("3","DST5_PRE")):
+        # AND input order can be swapped by a future equivalent design,
+        # but a connectivity change must be consciously audited.
+        require(local(pins["U48",p][0])==n,f"DST5_PRE source {p}")
+    return {p:local(pins["U44",str(p)][0]) for p in want}
+
+def write153_truth(old,new):
+    count=0
+    for op in range(256):
+        env={"GND":0,"+5V":1,**{f"OP{i}":(op>>i)&1 for i in range(8)}}
+        env["DST5_PRE"]=env["OP4"]&env["OP2"]
+        idx=sum(env[old[p]]<<i for i,p in enumerate((11,10,9)))
+        y0=0 if env[old[7]] else env[old[(4,3,2,1,15,14,13,12)[idx]]]
+        idx2=env[new[14]]+2*env[new[2]]
+        y1=0 if env[new[1]] else env[new[(6,5,4,3)[idx2]]]
+        expected=int((op>>2)&7==5 and op&3!=2)
+        require(y0==y1==expected,f"WRITE_REQ mismatch opcode {op:#04x}")
+        count+=y1
+    require(count==24,"WRITE_REQ allowed opcode count")
+    print("PASS WRITE_REQ 256 opcodes, 24 allowed, 232 blocked including 0x16")
+
+def write153_generate(base,raw,dest):
+    import build_rev9_integrated as cpu
+    import rev10_raster10_candidate as raster
+    # Regenerate symbols from the actual design generator, not a value-only patch
+    # of a 151 pinout. Reapply the already audited package overlays separately.
+    changes=plan(raw[0])
+    mid=(raw[0]|changes,raw[1])
+    mux=mux_plan(mid)
+    pre=(mid[0]|mux,raw[1])
+    pth=pth_plan(pre)
+    require(base[0]==pre[0]|pth and base[1]==raw[1],"58 PTH reference drift")
+    write153_map(*base)
+    original=cpu.Sheet.render
+    old_parts=cpu.PARTS.copy()
+    seen=[]
+    def render(sheet,*args,**kwargs):
+        old=sheet.parts
+        sheet.parts=[(r,WRITE153,WRITE153,dict(WRITE_NEW)) if r=="U44" else (r,m,v,n)
+                     for r,m,v,n in old]
+        seen.extend(r for r,m,v,n in old if r=="U44")
+        try: return original(sheet,*args,**kwargs)
+        finally: sheet.parts=old
+    try:
+        cpu.PARTS[WRITE153]=cpu.Part(cpu.symbol_pins(
+            {1:"EA_N",2:"S1",14:"S0",15:"EB_N",
+             **{p:f"I0_{i}" for i,p in enumerate((6,5,4,3))},
+             **{p:f"I1_{i}" for i,p in enumerate((10,11,12,13))}},
+            {7:"YA",9:"YB"},{8:"GND",16:"+5V"}),
+            "Package_DIP:DIP-16_W7.62mm")
+        cpu.Sheet.render=render
+        raster.generate(dest)
+    finally:
+        cpu.Sheet.render=original
+        cpu.PARTS.clear()
+        cpu.PARTS.update(old_parts)
+    require(seen==["U44"],"U44 generator invocation")
+    generate(raw[0],dest)
+    mux_generate(mid,dest)
+    pth_generate(pre,dest)
+
+def write153_compare(base,cand):
+    b,bp=base
+    c,cp=cand
+    old=write153_map(b,bp)
+    new=write153_map(c,cp,True)
+    require(c==b|{"U44":(WRITE153,"Package_DIP:DIP-16_W7.62mm")},"U44 component delta")
+    require({k:v for k,v in cp.items() if k[0]!="U44"}==
+            {k:v for k,v in bp.items() if k[0]!="U44"},"non-U44 pin delta")
+    require(sum(r.startswith("U") for r in c)==67 and
+            sum(r.startswith("U") and fp.startswith("Package_DIP:") for r,(m,fp) in c.items())==58,
+            "58 DIP count")
+    require(c["U59"]==PTH_NEW,"TO92 retained")
+    write153_truth(old,new)
+    for p in ("1","4","14","15"):
+        bad=cp|{("U44",p):("BAD_WRITE",*cp["U44",p][1:])}
+        try: write153_map(c,bad,True)
+        except ValueError as e: print("PASS negative WRITE153 pin",str(e))
+        else: raise ValueError(f"missed WRITE153 mutation {p}")
+    for p,n in ((1,"GND"),(4,"DST5_PRE"),(14,"OP1")):
+        try: write153_truth(old,new|{p:n})
+        except ValueError as e: print("PASS negative WRITE153 truth",str(e))
+        else: raise ValueError(f"missed WRITE153 truth mutation {p}")
+    # Historical verify_rev9_integrated.py reference (not actual skew/load):
+    # OP available 13+15+70=98ns. DST5_PRE adds 10ns ACT08.
+    # SCHS339 p4: select max20, data max16.4, /G max11.5ns,
+    # 4.5..5.5V -40..85C CL50pF. Deadline 128-3.5=124.5ns.
+    arrival=98
+    arcs=(arrival+20,arrival+10+16.4,arrival+11.5)
+    for extra in (0,1,3,5):
+        print("WRITE153 CONDITIONAL extra",extra,"select/data/enable setup",
+              tuple(round(124.5-t-extra,1) for t in arcs))
+    require(round(min(124.5-t for t in arcs),1)==.1,"WRITE153 reference setup")
+    require(min(124.5-t-1 for t in arcs)<0,"WRITE153 reserve negative")
+    print("OPEN WRITE_REQ glitch/hold, actual OP arrival, load, reset and PVT; no promotion")
+    print(WRITE153_MARKER)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference",type=Path)
@@ -509,9 +639,18 @@ def main():
     group.add_argument("--mux",action="store_true")
     group.add_argument("--mux157",action="store_true")
     group.add_argument("--pth",action="store_true")
+    group.add_argument("--write153",action="store_true")
+    p.add_argument("--original",type=Path)
     p.add_argument("--footprint",type=Path)
     a=p.parse_args()
     base=read(a.reference)
+    if a.write153:
+        require(a.generate or a.compare,"select action")
+        if a.generate:
+            require(a.original is not None,"original XML required")
+            write153_generate(base,read(a.original),a.generate)
+        if a.compare: write153_compare(base,read(a.compare))
+        return
     if a.pth:
         require(a.generate or a.compare,"select action")
         if a.generate: pth_generate(base,a.generate)

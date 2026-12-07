@@ -82,6 +82,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(report["success"])
                 self.assertIn("inventory/raster67-pth-audit",report["missing_required_evidence"])
             pth.write_text("PASS 67 CI trial, 57 DIP plus one TO-92; electrical and fabrication BLOCKED\n")
+            wr=p.parent/"raster67-write153-audit.txt"
+            for text in (None,"","PASS 67 CI WRITE_REQ ACT153 trial, 58 DIP plus one TO-92\n"):
+                if text is not None: wr.write_text(text)
+                report=build(needs,["inventory"],root)
+                self.assertFalse(report["success"])
+                self.assertIn("inventory/raster67-write153-audit",report["missing_required_evidence"])
+            wr.write_text("PASS 67 CI WRITE_REQ ACT153 trial, 58 DIP plus one TO-92; timing and fabrication BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

@@ -235,6 +235,70 @@ def family_inventory(comps,pins):
               *(net(r,p) for p in (2,1,9,7,10,15,14,13,12,11)))
     print("PASS HC/HCT inventory: 14 dual FF packages, 9 counters; no promotion")
 
+
+def reset_ff_paths(comps,pins):
+    """Audit U202 separately; do not stack an unqualified U102 change."""
+    require(comps["U202"]==("SN74ACT74N","Package_DIP:DIP-14_W7.62mm"),
+            "U202 baseline model")
+    expected={1:"POR_N",2:"+5V",3:"RELEASE_CLK",4:"+5V",
+              5:"POR_STAGE1_N",7:"GND",9:"LOCAL_POR_N",10:"+5V",
+              11:"RELEASE_CLK",12:"POR_STAGE1_N",13:"POR_N",14:"+5V"}
+    for p,n in expected.items():
+        require(local(pins["U202",str(p)][0])==n,f"U202 pin {p} {n}")
+    for p in ("6","8"):
+        require(("U202",p) not in pins or
+                local(pins["U202",p][0]).startswith("unconnected-"),
+                f"U202 unused complementary output {p}")
+    for a,sinks in ((("U202","5"),{("U202","12")}),
+                    (("U202","9"),{("U201","15"),("U201","17")}),
+                    (("U201","7"),{("U202","3"),("U202","11")})):
+        require(endpoints(pins,pins[a][0])=={a,*sinks},f"U202 branch {a}")
+        for z in sinks:
+            launch_driver(pins,a,z)
+    require(local(pins["U201","13"][0])=="PH0","U202 release root")
+    require(pins["U202","1"][0]==pins["U202","13"][0]==pins["U55","9"][0],
+            "U202 shared POR driver")
+    print("PASS U202 two-stage reset topology; 20/26pF reference Q loads")
+
+def reset_ff_budget():
+    # TI SN74HC74N SCLS094F pp3,6,7; SN74HCT74N SCLS169G pp3,5,6.
+    # 4.5V, -40..85C, CL50pF. fmax MHz, clock pulse ns, D setup ns,
+    # max CLK->Q ns, max CLR->Q ns; both specify D hold 0ns.
+    options={"ACT reference":(None,None,3.5,13,None),
+             "SN74HC74N":(25,20,25,44,58),
+             "SN74HCT74N":(22,23,15,35,44)}
+    def release(tcq,setup,skew,phase=0):
+        # Same allocations as rev10_raster67_electrical_screen.release_budget.
+        # For alternative phases use next strict future PH2/PH4.
+        # Coincident release/count/sample needs separate removal/hold proof.
+        interval=lambda target: ((target-phase-1)%5+1)*32
+        return (round(interval(2)-skew-tcq-10-5-2-1,1),
+                round(interval(4)-skew-tcq-10-5-5.3-1,1),
+                round(160-tcq-5-2.5-setup-1,1))
+    for name,(freq,pulse,setup,tcq,tclr) in options.items():
+        for skew in (3,21):
+            print("U202 CONDITIONAL",name,"PH0 skew",skew,
+                  "sample/count/stage setup",release(tcq,setup,skew))
+        if freq is not None:
+            require(freq>6.25 and freq<31.25,"frequency discrimination")
+            print("U202 clock pulse proxy",name,32-pulse,
+                  "reset assertion tCLR max",tclr)
+            for phase in range(5):
+                print("U202 exploratory release phase",name,phase,
+                      release(tcq,setup,21,phase),
+                      "coincident" if phase in (2,4) else "noncoincident")
+    require(release(13,3.5,21)==(12,72.7,135),"ACT reference reset")
+    require(release(35,15,21)==(-10,50.7,101.5),"HCT release budget")
+    require(release(44,25,21)==(-19,41.7,82.5),"HC release budget")
+    require(release(35,15,21,4)==(22,82.7,101.5),"PH4 alternative")
+    require(release(35,15,3)[0]>0,"reference sensitivity")
+    # No guaranteed minimum tCQ used. Same-edge hold cannot be proven
+    # with 2.5ns local skew and 1ns engineering guard: 0-2.5-1=-3.5ns.
+    require(0-2.5-1==-3.5,"same-edge hold guard")
+    print("OPEN U202 HC/HCT PH0 release negative at skew21;"
+          " PH4 release coincides with counter edge, needs min delay,"
+          " startup replay and load/skew proof; assertion latency/slew/PVT open")
+
 def generate(base,dest):
     changes=check_baseline(base)
     seen=set()
@@ -300,6 +364,13 @@ def main():
         input_budget()
         launch_budget()
         family_inventory(b,bp)
+        reset_ff_paths(b,bp)
+        reset_ff_budget()
+        for key in (("U202","12"),("U201","13"),("U202","13"),("U201","17")):
+            bad=bp|{key:("BAD_RESET_FF",*bp[key][1:])}
+            try: reset_ff_paths(b,bad)
+            except ValueError as e: print("PASS negative U202 reset FF",str(e))
+            else: raise ValueError(f"missed U202 mutation {key}")
         for key in (("U7","3"),("U4","6"),("U201","6"),("U213","11"),("U201","8"),("U201","12")):
             bad=bp|{key:("BAD_LAUNCH",*bp[key][1:])}
             try: launch_paths(bad)

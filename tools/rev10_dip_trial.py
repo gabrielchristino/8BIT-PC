@@ -1006,6 +1006,107 @@ def flash_compare(base,cand,footprint):
     print(FLASH_MARKER)
 
 
+
+# CD74ACT244E is a distinct active PDIP MPN, not a suffix of SN74ACT244.
+# TI SCHS287C pp4,5,7-9 vs SCAS517G pp3,5-6.
+CLOCK_OLD=("SN74ACT244N","Package_DIP:DIP-20_W7.62mm")
+CLOCK_NEW=("CD74ACT244E","Package_DIP:DIP-20_W7.62mm")
+CLOCK_CHANNELS=(
+    (2,18,"PH4","H_CLK",(("J2",5),("U203",2),("U204",2)),40),
+    (4,16,"PH4","V_CLK",(("U205",2),("U206",2),("U207",2),("U42",11)),48),
+    (6,14,"PH3","PH3_AUX",(("J2",4),("U7",11)),28),
+    (8,12,"PH2","SAMPLE_CLK",(("U213",11),),20),
+    (11,9,"PH1","PH1_PROBE",(("J2",2),),20),
+    (13,7,"PH0","RELEASE_CLK",(("U202",3),("U202",11)),26),
+    (15,5,"LOCAL_POR_N","RST_A_N",(("U203",1),("U205",1),("U206",1)),40),
+    (17,3,"LOCAL_POR_N","RST_B_N",(("U204",1),("U207",1),("U213",1)),40))
+CLOCK_ROOTS={
+    "PH0":(("U1",5),{("J2",1),("U1",12)},36),
+    "PH1":(("U1",9),{("U102",11),("U2",2),("U48",5)},44),
+    "PH2":(("U2",5),{("J2",3),("U2",12),("U230",11)},44),
+    "PH3":(("U2",9),{("U107",6),("U3",2),("U4",6)},42),
+    "PH4":(("U3",5),{("U1",2),("U3",12),("U54",4)},50),
+    "LOCAL_POR_N":(("U202",9),set(),26)}
+CLOCK_MARKER="PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"
+
+def clock244_paths(comps,pins,new=False):
+    require(comps["U201"]==(CLOCK_NEW if new else CLOCK_OLD),"clock buffer model")
+    require(comps["U40"]==(RAM_NEW,RAM_FP) and
+            all(comps[r]==(FLASH_NEW,FLASH_SOCKET) for r in FLASH_REFS),
+            "preserve active memory trials")
+    def net(r,p): return pins[r,str(p)][0]
+    def expect(r,p,n):
+        require(net(r,p).rsplit("/",1)[-1]==n,f"clock pin {r}.{p} {n}")
+    def endpoints(n):
+        return {(r,int(p)) for (r,p),v in pins.items() if v[0]==n}
+    for p,n in ((1,"GND"),(19,"GND"),(10,"GND"),(20,"+5V")):
+        expect("U201",p,n)
+    for p,q,src,dst,sinks,load in CLOCK_CHANNELS:
+        expect("U201",p,src)
+        expect("U201",q,dst)
+        require(pins["U201",str(p)][2]=="input" and
+                pins["U201",str(q)][2]=="tri_state","clock direction")
+        require(endpoints(net("U201",q))=={("U201",q)}|set(sinks),
+                f"clock branch endpoints {dst}")
+        require(load<=50,"reference output loading")
+    for src,(driver,sinks,prior) in CLOCK_ROOTS.items():
+        inputs={("U201",p) for p,_,n,_,_,_ in CLOCK_CHANNELS if n==src}
+        n=net(*driver)
+        require(n.rsplit("/",1)[-1]==src,"clock root name")
+        require(endpoints(n)=={driver}|sinks|inputs,f"clock root endpoints {src}")
+        # Historical 8pF per unknown ACT input; CD244 maximum Ci=10pF.
+        updated=prior+len(inputs)*2
+        print("ACT244 ROOT",src,"old proxy/new conditional pF",prior,updated)
+        require((updated>50)==(src=="PH4"),"clock root load boundary")
+    print("PASS ACT244 physical twenty pins, eight outputs, six root endpoint sets")
+
+def clock244_budget():
+    # Independent extrema, not guaranteed channel-to-channel skew.
+    old=(1.5,10)
+    cd=(2.5,8.7)
+    for name,(lo,hi) in (("SN",old),("CD",cd)):
+        spread=hi-lo
+        for extra in (0,3,5,10,15):
+            # Conditional VGA count->sample with independent output delays.
+            vga=96-spread-15-55-2-1-extra
+            feedback=64-spread-12.3-9.5-5.3-1-extra
+            # Same-root reset branches also have no specified correlated skew.
+            print("ACT244 CONDITIONAL",name,extra,"spread/VGA/feedback ns",
+                  *(round(v,2) for v in (spread,vga,feedback)))
+    require(round(cd[1]-cd[0],1)==6.2,"CD spread")
+    require(round(96-(cd[1]-cd[0])-15-55-2-1-5,1)==11.8,"CD VGA screen")
+    # CD input spec max 10pF; PH4 original proxy 50pF assumed 8pF twice.
+    require(50+2*(10-8)==54,"PH4 loading stress")
+    # Isolate scope: changing clock buffer doesn't solve CD mux timing.
+    print("OPEN PH4 54pF proxy exceeds 50pF source timing fixture; "
+          "3ns input transition condition, 4.5..5.5V, actual slew/trace, "
+          "SSO, reset recovery/removal and correlated skew unqualified")
+    print("OPEN HC244 domestic alternative: timing and CMOS VIH unqualified; no promotion")
+
+def clock244_generate(base,dest):
+    clock244_paths(*base)
+    seen=set()
+    for p in dest.rglob("*.kicad_sch"):
+        p.write_text(patch(p.read_text(encoding="utf-8"),{"U201":CLOCK_NEW},seen),
+                     encoding="utf-8")
+    require(seen=={"U201"},"clock buffer replacement")
+
+def clock244_compare(base,cand):
+    b,bp=base
+    c,cp=cand
+    clock244_paths(b,bp)
+    clock244_paths(c,cp,True)
+    compare_delta(b,bp,c,cp,{"U201":CLOCK_NEW})
+    require(sum(r.startswith("U") for r in c)==67,"clock trial CI count")
+    for k in (("U201","1"),("U201","4"),("U201","12"),("U42","11"),("U213","1")):
+        bad=cp|{k:("BAD_CLOCK",*cp[k][1:])}
+        try: clock244_paths(c,bad,True)
+        except ValueError as e: print("PASS negative ACT244",str(e))
+        else: raise ValueError(f"missed clock mutation {k}")
+    clock244_budget()
+    print(CLOCK_MARKER)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference",type=Path)
@@ -1019,12 +1120,18 @@ def main():
     group.add_argument("--regulator",action="store_true")
     group.add_argument("--ram",action="store_true")
     group.add_argument("--flash",action="store_true")
+    group.add_argument("--clock244",action="store_true")
     p.add_argument("--base59",type=Path)
     p.add_argument("--base60",type=Path)
     p.add_argument("--original",type=Path)
     p.add_argument("--footprint",type=Path)
     a=p.parse_args()
     base=read(a.reference)
+    if a.clock244:
+        require(a.generate or a.compare,"select action")
+        if a.generate: clock244_generate(base,a.generate)
+        if a.compare: clock244_compare(base,read(a.compare))
+        return
     if a.flash:
         require(a.generate or a.compare,"select action")
         if a.generate:

@@ -350,6 +350,18 @@ jobs:
           kicad-cli sch export bom -o reports/raster67-flash5-bom.csv "$schematic"
           python3 tools/rev10_dip_trial.py reports/raster67-ram-netlist.xml --flash --compare reports/raster67-flash5-netlist.xml --footprint /usr/share/kicad/footprints/Package_LCC.pretty/PLCC-32_THT-Socket.kicad_mod | tee reports/raster67-flash5-audit.txt
           tar -czf reports/raster67-flash5-kicad.tar.gz -C "$candidate" .
+      - name: Separate active CD74ACT244E clock buffer trial
+        shell: bash
+        run: |
+          candidate=$(mktemp -d)
+          tar -xzf reports/raster67-flash5-kicad.tar.gz -C "$candidate"
+          python3 tools/rev10_dip_trial.py reports/raster67-flash5-netlist.xml --clock244 --generate "$candidate"
+          schematic="$candidate/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/raster67-clock244-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/raster67-clock244-netlist.xml "$schematic"
+          kicad-cli sch export bom -o reports/raster67-clock244-bom.csv "$schematic"
+          python3 tools/rev10_dip_trial.py reports/raster67-flash5-netlist.xml --clock244 --compare reports/raster67-clock244-netlist.xml | tee reports/raster67-clock244-audit.txt
+          tar -czf reports/raster67-clock244-kicad.tar.gz -C "$candidate" .
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

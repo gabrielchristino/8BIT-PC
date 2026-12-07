@@ -299,6 +299,82 @@ def reset_ff_budget():
           " PH4 release coincides with counter edge, needs min delay,"
           " startup replay and load/skew proof; assertion latency/slew/PVT open")
 
+
+def ksel_paths(comps,pins):
+    # Separate U101 screening: actual ROM, registered clock, gate networks.
+    require(comps["U101"]==OLD,"U101 baseline model")
+    require(comps["U15"][0]=="SST39SF010A-70-4C-PHE","IMM ROM model")
+    expected={1:"RUN_N",10:"GND",11:"KSEL_CLK",20:"+5V"}
+    expected.update({p:f"IMM{i}" for i,p in enumerate(D)})
+    expected.update({p:f"KSEL_Q{i}" for i,p in enumerate(Q)})
+    for p,n in expected.items():
+        require(local(pins["U101",str(p)][0])==n,f"U101 pin {p} {n}")
+    launch_driver(pins,("U9","8"),("U101","11"))
+    require(local(pins["U9","11"][0])=="CLK_CAPTURE" and
+            local(pins["U9","12"][0])=="KSEL_D_N","KSEL clock source")
+    for p,n in ((22,"GND"),(24,"GND"),(31,"+5V")):
+        require(local(pins["U15",str(p)][0])==n,f"IMM ROM control {p}")
+    for i,(q,d,rom) in enumerate(zip(Q,D,(13,14,15,17,18,19,20,21))):
+        launch_driver(pins,("U15",str(rom)),("U101",str(d)))
+        rg=f"R{101+i}"
+        rd=f"R{111+i}"
+        fet=f"Q{101+i}"
+        require(comps[rg][0]=="330R" and comps[rd][0]=="100k"
+                and comps[fet][0]=="AO3400A",f"gate components {i}")
+        src=("U101",str(q))
+        net=pins[src][0]
+        require(endpoints(pins,net)=={src,(rg,"1")},f"gate resistor source {i}")
+        gate=pins[rg,"2"][0]
+        require(local(gate)==f"ROW_GATE{i}" and
+                endpoints(pins,gate)=={(rg,"2"),(rd,"1"),(fet,"1")},
+                f"gate endpoints {i}")
+        require(local(pins[rd,"2"][0])==local(pins[fet,"2"][0])=="GND"
+                and local(pins[fet,"3"][0])==f"ROW{i}",f"gate ground/row {i}")
+    print("PASS U101 KSEL actual ROM, clock and eight gate networks")
+
+def ksel_budget():
+    # Reference allocations from verify_rev9_integrated.py:
+    # PC_CLK tCQ 13ns, PC counter tCQ 15ns, ROM access 70ns.
+    # Do not credit positive capture clock delay. Relative skew/route
+    # proxies as before; separate latest/earliest clocks still open.
+    for skew in (3,21):
+        act=128-13-15-70-5-skew-2
+        hct=128-13-15-70-5-skew-15
+        hold=32-skew-5-3
+        print("U101 CONDITIONAL skew",skew,"ACT/HCT setup/HCT hold",
+              act,hct,hold)
+    require((128-13-15-70-5-21-2,128-13-15-70-5-21-15)==(2,-11),
+            "U101 setup regression")
+    # Existing gate model in simulation/keyboard/test_frontend_timing.py.
+    # HCT273 VOH/VOL 3.84/0.33V at 4.5V, +/-4mA. Compare
+    # conservative instantaneous 5.5V/R to the DC test point; not an
+    # absolute current rating nor a transient characterization.
+    from math import log
+    def gate(r,c):
+        rmax=r*1.01
+        div=100000/(100000+rmax)
+        high=3.84*div
+        off_hi,off_lo=5.5*div,.33*div
+        on=-rmax*div*c*log((high-2.5)/high)/1000
+        off=-rmax*div*c*log((.65-off_lo)/(off_hi-off_lo))/1000
+        peak=5.5/(r*.99)*1000
+        return peak,on,off
+    for r in (330,680,1000,1500,2200):
+        for c in (.63,1.5,3):
+            peak,on,off=gate(r,c)
+            ok=peak<=4 and on<1.2 and off<4
+            print("U101 CONDITIONAL HCT gate",r,c,
+                  "mA/on_us/off_us",*(round(x,3) for x in (peak,on,off)),
+                  "within existing proxy",ok)
+    require(gate(330,.63)[0]>4,"existing 330R current negative")
+    peak,on,off=gate(1500,.63)
+    require(peak<=4 and on<1.2 and off<4,"1500R low-C proxy")
+    require(gate(1500,3)[2]>4 and gate(1500,3)[1]>1.2,
+            "1500R high-C negative")
+    print("OPEN U101 HCT: ROM setup negative at skew21; 330R outside"
+          " +/-4mA DC characterization; resistor change alone does not"
+          " cover 3nF gate stress. No component or firmware change.")
+
 def generate(base,dest):
     changes=check_baseline(base)
     seen=set()
@@ -366,6 +442,13 @@ def main():
         family_inventory(b,bp)
         reset_ff_paths(b,bp)
         reset_ff_budget()
+        ksel_paths(b,bp)
+        ksel_budget()
+        for key in (("U15","13"),("U9","8"),("R101","2"),("Q108","2")):
+            bad=bp|{key:("BAD_KSEL",*bp[key][1:])}
+            try: ksel_paths(b,bad)
+            except ValueError as e: print("PASS negative U101 KSEL",str(e))
+            else: raise ValueError(f"missed KSEL mutation {key}")
         for key in (("U202","12"),("U201","13"),("U202","13"),("U201","17")):
             bad=bp|{key:("BAD_RESET_FF",*bp[key][1:])}
             try: reset_ff_paths(b,bad)

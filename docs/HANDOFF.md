@@ -1,8 +1,8 @@
 # ISA-1 — próxima rodada
-2026-12-06 | rev10/development
-#198 SHA ddae55cd43317df8d5c6a85f26439dbccb457321 run 47716277573: regressão completa, 766 evidências, inventory 146296535061 quatro negativos input/reset aprovados. CI_STATUS publicado 69db6bb.
-SHA técnico 0433c6b753ede22ce5dfad14172cb081bb2e161d #199 run 47720273644 in_progress: auditoria de lançamento U7A/MAR, U7B/PH3_AUX, VSYNC, quatro negativos, inventário 14 ACT74 + 9 ACT161. Margens condicionais MAR -43/-61ns, VSYNC +32.2/+14.2ns, reset +61/+43ns (skew3/21). Não promover U102 HCT.
+2026-12-07 | rev10/development
+#199 SHA 0433c6b753ede22ce5dfad14172cb081bb2e161d run 47720273644: falha inventory/consolidate por hipótese U213.11 PH3 incorreta; outros módulos passaram. #198 última regressão completa aprovada.
+SHA técnico 600d6df4e684566d36a3596719a497c79d8f271c #200 run 47784704502 in_progress: corrige PH2->U201.8/12->SAMPLE_CLK->U213.11, dois negativos adicionais, varredura de cinco fases. VSYNC +64.2/+46.2ns, MAR -43/-61ns, reset +61/+43ns (skew3/21); nenhuma fase única fecha orçamento condicional completo. Não promover U102 HCT.
 ## Próxima ação
-Conferir log raster67-hct-audit pelo SHA, HC_SCREEN FF/COUNTER por pinos. Investigar captura alternativa PH2/PH3 ou arco mux simplificado preservando semântica, sem reduzir clock nem adicionar CIs. Qualificar hold/slew/metastabilidade, selecionar primeiro HC/HCT de caminhos não críticos, preservar VGA Flash55ns e proteção. Consolidar fornecedores e reservas.
+Conferir CI pelo SHA e log raster67-hct-audit, inventário HC_SCREEN 14 ACT74/9 ACT161. Priorizar primeiro HC/HCT não crítico; investigar mux/semântica sequencial, não trocar fase às cegas. Hold/slew/metastabilidade e PVT abertos. Flash VGA55ns e RGB332 preservados; consolidar fornecedores e reservas.
 ## Limites
 67 referência funcional, 51 DIP candidato de conectividade, teto72, 62 exploratório; sem signoff elétrico/mecânico/físico. Fabricação BLOCKED.

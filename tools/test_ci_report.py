@@ -103,6 +103,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(report["success"])
                 self.assertIn("inventory/raster67-ram-audit",report["missing_required_evidence"])
             ram.write_text("PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED\n")
+            flash=p.parent/"raster67-flash5-audit.txt"
+            for text in (None,"","PASS 67 CI five identical Flash socket trial\n"):
+                if text is not None: flash.write_text(text)
+                report=build(needs,["inventory"],root)
+                self.assertFalse(report["success"])
+                self.assertIn("inventory/raster67-flash5-audit",report["missing_required_evidence"])
+            flash.write_text("PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

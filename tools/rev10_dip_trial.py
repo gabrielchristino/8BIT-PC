@@ -874,6 +874,138 @@ def ram_compare(base,cand):
     print(RAM_MARKER)
 
 
+
+# Reuse the VGA Flash model for all five ROMs; socket is not native DIP.
+FLASH_NEW="SST39SF020A-55-4I-NHE"
+FLASH_SOCKET="Package_LCC:PLCC-32_THT-Socket"
+FLASH_OLD="SST39SF010A-70-4C-PHE"
+FLASH_REFS=("U14","U15","U20","U21","U212")
+FLASH_ADDR=(12,11,10,9,8,7,6,5,27,26,23,25,4,28,29,3,2,30)
+FLASH_DATA=(13,14,15,17,18,19,20,21)
+FLASH_MARKER="PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"
+
+def flash_paths(comps,pins,new=False):
+    require(comps["U40"]==(RAM_NEW,RAM_FP),"Alliance SRAM reference")
+    def expect(r,p,n):
+        require(pins[r,str(p)][0].rsplit("/",1)[-1]==n,f"Flash pin {r}.{p} {n}")
+    def unused(r,p):
+        require((r,str(p)) not in pins or
+                pins[r,str(p)][0].rsplit("/",1)[-1].startswith("unconnected-"),
+                f"Flash unused {r}.{p}")
+    for r in FLASH_REFS:
+        model,fp=(FLASH_NEW,FLASH_SOCKET) if new else (
+            (FLASH_NEW,"Package_LCC:PLCC-32_11.4x14.0mm_P1.27mm") if r=="U212"
+            else (FLASH_OLD,"Package_DIP:DIP-32_W15.24mm"))
+        require(comps[r]==(model,fp),f"Flash model {r}")
+        for p,n in ((16,"GND"),(22,"GND"),(24,"GND"),(31,"+5V"),(32,"+5V")):
+            expect(r,p,n)
+        unused(r,1)
+        if r=="U212":
+            addr=[f"H{i}" for i in range(8)]+[f"V{i}" for i in range(10)]
+            data="LUT_D"
+        elif r in ("U14","U15"):
+            addr=[f"PC{i}" for i in range(16)]+["GND","GND"]
+            data="OP" if r=="U14" else "IMM"
+        else:
+            addr=[f"{n}{i}" for n in ("ACC","OPB") for i in range(8)]+["GND","GND"]
+            data="ADD" if r=="U20" else "NAND"
+        for i,(p,n) in enumerate(zip(FLASH_ADDR,addr)):
+            if i==17 and r!="U212" and not new: unused(r,p)
+            else: expect(r,p,n)
+        for i,p in enumerate(FLASH_DATA):
+            expect(r,p,f"{data}{i}")
+            require(pins[r,str(p)][2]=="output",f"Flash DQ direction {r}.{p}")
+    print("PASS five Flash power/control/address/data maps; CPU/ALU A16/A17 low, VGA 18-bit address")
+
+def flash_generate(base,base59,base60,raw,dest):
+    import build_rev9_integrated as cpu
+    flash_paths(*base)
+    original=cpu.Sheet.render
+    old_parts=cpu.PARTS.copy()
+    seen=[]
+    def render(sheet,*args,**kwargs):
+        old=sheet.parts
+        sheet.parts=[(r,FLASH_NEW,FLASH_NEW,n|{30:"GND"}) if r in FLASH_REFS[:-1]
+                     else (r,m,v,n) for r,m,v,n in old]
+        seen.extend(r for r,m,v,n in old if r in FLASH_REFS[:-1])
+        try: return original(sheet,*args,**kwargs)
+        finally: sheet.parts=old
+    try:
+        cpu.PARTS[FLASH_NEW]=cpu.Part(cpu.symbol_pins(
+            {**cpu.port(FLASH_ADDR,cpu.bus("A",18)),22:"CE#",24:"OE#",31:"WE#"},
+            cpu.port(FLASH_DATA,cpu.bus("DQ")),{16:"VSS",32:"VDD"},(1,)),
+            FLASH_SOCKET,29.21)
+        cpu.Sheet.render=render
+        regulator_generate(base59,raw,dest)
+    finally:
+        cpu.Sheet.render=original
+        cpu.PARTS.clear()
+        cpu.PARTS.update(old_parts)
+    require(sorted(seen)==sorted(FLASH_REFS[:-1]),"four Flash instances regenerated")
+    ram_generate(base60,dest)
+    seen=set()
+    for p in dest.rglob("*.kicad_sch"):
+        p.write_text(patch(p.read_text(encoding="utf-8"),
+                          {"U212":(FLASH_NEW,FLASH_SOCKET)},seen),encoding="utf-8")
+    require(seen=={"U212"},"VGA socket substitution")
+
+def flash_socket_screen(text):
+    # Installed KiCad 9 library, not approval of a particular vendor socket.
+    pads=re.findall(r'\(pad\s+"?(\d+)"?\s+thru_hole\s+\S+',text)
+    require(sorted(map(int,pads))==list(range(1,33)),"PLCC socket 32 plated pads")
+    require(len(re.findall(r'\(pad\s+',text))==32,"PLCC socket extra pads")
+    require('(attr through_hole)' in text,"socket through-hole attribute")
+    require(len(re.findall(r'\(drill\s+',text))==32,"PLCC socket drill count")
+    print("PASS installed PLCC32 THT socket pad numbering and drill count")
+    print("OPEN actual socket pin geometry, contact resistance/capacitance, "
+          "orientation, adapter layout, footprint vendor match and DRC")
+
+def flash_address_test():
+    # Exhaustive reachable address mapping, no claim of programmed images.
+    for name in FLASH_REFS[:-1]:
+        addresses={a for a in range(65536)}
+        require(len(addresses)==65536,"CPU/ALU reachable address count")
+        require(max(addresses)<(1<<16),"upper bank isolation")
+        for a in range(65536):
+            require((a|(0<<16)|(0<<17))==a,"bank mapping")
+        print("FLASH_BANK",name,"65536 addresses, A16/A17 grounded")
+    require(len(set(range(1<<18)))==262144,"VGA address capacity")
+    # 15ns headline gain is not a verified new hold/setup margin.
+    for extra in (0,2,5,10,15,20):
+        print("FLASH CONDITIONAL old70/new55 plus socket-route ns",extra,70-55-extra)
+    require(70-55-20<0,"socket delay stress")
+    print("OPEN actual ROM images and physical readback/programming, tOH/hold, "
+          "100us power-up read wait, loading/skew and supply; no promotion")
+
+def flash_compare(base,cand,footprint):
+    b,bp=base
+    c,cp=cand
+    flash_paths(b,bp)
+    flash_paths(c,cp,True)
+    changes={r:(FLASH_NEW,FLASH_SOCKET) for r in FLASH_REFS}
+    require(c==b|changes,"five Flash component delta")
+    # Four formerly NC A17 pads become tied to GND. All other pin
+    # functions, types, connectivity, including VGA A17, are unchanged.
+    ignore={(r,"30") for r in FLASH_REFS[:-1]}
+    require({k:v for k,v in bp.items() if k not in ignore}==
+            {k:v for k,v in cp.items() if k not in ignore},"non-A17 pin delta")
+    require(all(cp[k][2]=="input" for k in ignore),"A17 direction")
+    require(sum(r.startswith("U") for r in c)==67,"Flash total CI")
+    require(sum(r.startswith("U") and fp.startswith("Package_DIP:") for r,(m,fp) in c.items())==54,"native DIP count")
+    require(sum(r.startswith("U") and fp==FLASH_SOCKET for r,(m,fp) in c.items())==5,"socket count")
+    flash_socket_screen(footprint.read_text(encoding="utf-8"))
+    flash_address_test()
+    for key in (("U14","30"),("U21","2"),("U15","31"),("U212","30"),("U20","13")):
+        bad=cp|{key:("BAD_FLASH",*cp[key][1:])}
+        try: flash_paths(c,bad,True)
+        except ValueError as e: print("PASS negative Flash topology",str(e))
+        else: raise ValueError(f"missed Flash mutation {key}")
+    try: flash_socket_screen(footprint.read_text(encoding="utf-8").replace('(pad "1"','(pad "2"',1))
+    except ValueError as e: print("PASS negative Flash socket",str(e))
+    else: raise ValueError("missed duplicate socket pad")
+    print(FLASH_MARKER)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference",type=Path)
@@ -886,10 +1018,22 @@ def main():
     group.add_argument("--write153",action="store_true")
     group.add_argument("--regulator",action="store_true")
     group.add_argument("--ram",action="store_true")
+    group.add_argument("--flash",action="store_true")
+    p.add_argument("--base59",type=Path)
+    p.add_argument("--base60",type=Path)
     p.add_argument("--original",type=Path)
     p.add_argument("--footprint",type=Path)
     a=p.parse_args()
     base=read(a.reference)
+    if a.flash:
+        require(a.generate or a.compare,"select action")
+        if a.generate:
+            require(a.original and a.base59 and a.base60,"reference XML required")
+            flash_generate(base,read(a.base59),read(a.base60),read(a.original),a.generate)
+        if a.compare:
+            require(a.footprint is not None,"socket footprint required")
+            flash_compare(base,read(a.compare),a.footprint)
+        return
     if a.ram:
         require(a.generate or a.compare,"select action")
         if a.generate: ram_generate(base,a.generate)

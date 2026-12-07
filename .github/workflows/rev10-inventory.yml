@@ -339,6 +339,17 @@ jobs:
           kicad-cli sch export bom -o reports/raster67-ram-bom.csv "$schematic"
           python3 tools/rev10_dip_trial.py reports/raster67-regulator-netlist.xml --ram --compare reports/raster67-ram-netlist.xml | tee reports/raster67-ram-audit.txt
           tar -czf reports/raster67-ram-kicad.tar.gz -C "$candidate" .
+      - name: Separate five identical active Flash socket trial
+        shell: bash
+        run: |
+          candidate=$(mktemp -d)
+          PYTHONPATH=. python3 tools/rev10_dip_trial.py reports/raster67-ram-netlist.xml --flash --original reports/raster67-netlist.xml --base59 reports/raster67-write153-netlist.xml --base60 reports/raster67-regulator-netlist.xml --generate "$candidate"
+          schematic="$candidate/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/raster67-flash5-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/raster67-flash5-netlist.xml "$schematic"
+          kicad-cli sch export bom -o reports/raster67-flash5-bom.csv "$schematic"
+          python3 tools/rev10_dip_trial.py reports/raster67-ram-netlist.xml --flash --compare reports/raster67-flash5-netlist.xml --footprint /usr/share/kicad/footprints/Package_LCC.pretty/PLCC-32_THT-Socket.kicad_mod | tee reports/raster67-flash5-audit.txt
+          tar -czf reports/raster67-flash5-kicad.tar.gz -C "$candidate" .
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

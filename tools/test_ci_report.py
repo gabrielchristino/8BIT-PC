@@ -61,6 +61,13 @@ class Report(unittest.TestCase):
             (p.parent/"raster67-otp-audit.txt").write_text("PASS raster67 OTP alternatives exhaustive comparison; electrical and fabrication qualification BLOCKED\n")
             self.assertIn("inventory/raster67-hct-audit",build(needs,["inventory"],root)["missing_required_evidence"])
             (p.parent/"raster67-hct-audit.txt").write_text("PASS raster67 HCT keyboard stage trial; electrical and fabrication qualification BLOCKED\n")
+            mux=p.parent/"raster67-muxdip-audit.txt"
+            for text in (None,"","PASS 67 CI six-mux package trial, 57 DIP\n"):
+                if text is not None: mux.write_text(text)
+                report=build(needs,["inventory"],root)
+                self.assertFalse(report["success"])
+                self.assertIn("inventory/raster67-muxdip-audit",report["missing_required_evidence"])
+            mux.write_text("PASS 67 CI six-mux package trial, 57 DIP; timing and fabrication BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

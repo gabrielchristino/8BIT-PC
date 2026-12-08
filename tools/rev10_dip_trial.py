@@ -1210,34 +1210,26 @@ def ksel_pth_gate_screen():
 
 
 def receiver_dip_screen(comps,pins):
-    # U51 is always enabled; DQ is driven alternately by SRAM and STORE.
-    # The current LVTH input bus-hold is NOT present in SN74LVC244AN.
-    require(comps["U51"][0]=="SN74LVTH244ADW","receiver reference")
+    # Reuse the exact raster67 receiver map, not the removed Rev9 U41.
+    # U42 incorporates STORE capture and tri-state DQ drive.
     require(comps["U40"]==(RAM_NEW,RAM_FP),"receiver SRAM reference")
-    def expect(k,n):
-        require(k in pins and pins[k][0].rsplit("/",1)[-1]==n,
-                f"receiver {k} {n}")
-    for r,p,n in (("U51",1,"GND"),("U51",19,"GND"),
-                  ("U51",10,"GND"),("U51",20,"+3V3"),
-                  ("U41",1,"STORE_OE_N"),("U41",19,"STORE_OE_N"),
-                  ("U40",22,"RAM_OE_N"),("U40",27,"RAM_WE_N")):
-        expect((r,str(p)),n)
-    for i,(a,y,d) in enumerate(zip((2,4,6,8,11,13,15,17),
-                                  (18,16,14,12,9,7,5,3),RAM_DATA)):
-        src=("U51",str(a))
-        dst=("U51",str(y))
-        dq={src,("U41",str(y)),("U40",str(d))}
-        for k in dq: expect(k,f"DQ{i}")
-        require({k for k,v in pins.items() if v[0]==pins[src][0]}==dq,
-                f"receiver DQ endpoints {i}")
-        require(pins[src][2]=="input","receiver input direction")
-        expect(dst,f"MEM_DATA{i}")
-        require(pins[dst][2]=="output","receiver output direction")
-        sinks={k for k,v in pins.items() if v[0]==pins[dst][0]}-{dst}
-        require(sinks and all(pins[k][2]=="input" for k in sinks),
-                f"receiver downstream inputs {i}")
-        print("U51 DQ/MEM_DATA",i,sorted(dq),sorted(sinks))
-    print("PASS U51 twenty pins, eight DQ paths, always-enabled reference")
+    require("U41" not in comps,"obsolete standalone STORE driver")
+    receiver_paths(comps,pins)
+    require(pins["U40","27"][0].rsplit("/",1)[-1]=="RAM_WE_N",
+            "receiver SRAM write control")
+    require(pins["U40","20"][0].rsplit("/",1)[-1]=="RAM_CE_N",
+            "receiver SRAM chip enable")
+    require(pins["U42","1"][0]==pins["U46","6"][0],
+            "receiver STORE OE ownership")
+    require(pins["U40","22"][0]==pins["U46","8"][0] and
+            pins["U40","27"][0]==pins["U47","6"][0] and
+            pins["U40","20"][0]==pins["U55","8"][0],
+            "receiver SRAM control ownership")
+    for i,(y,d) in enumerate(zip((18,16,14,12,9,7,5,3),RAM_DATA)):
+        require(pins["U51",str(y)][2]=="output","receiver output direction")
+        require(pins["U40",str(d)][2]=="bidirectional","receiver SRAM DQ direction")
+        require(pins["U42",str(19-i)][2]=="tri_state","receiver STORE DQ direction")
+    print("PASS cumulative U51 receiver map, integrated U42 STORE and SRAM controls")
 
 
 def receiver_dip_budget():
@@ -1302,8 +1294,9 @@ def clock244_compare(base,cand):
         else: raise ValueError(f"missed cumulative KSEL mutation {k}")
     ksel_pth_gate_screen()
     receiver_dip_screen(c,cp)
-    for k in (("U51","20"),("U51","19"),("U51","2"),("U41","18"),
-              ("U40","11"),("U51","18")):
+    for k in (("U51","20"),("U51","19"),("U51","2"),("U42","19"),
+              ("U40","11"),("U51","18"),("U24","4"),("U42","1"),
+              ("U40","27"),("U40","20"),("U46","6"),("U55","8")):
         bad=cp|{k:("BAD_RECEIVER",*cp[k][1:])}
         try: receiver_dip_screen(c,bad)
         except ValueError as e: print("PASS negative receiver",str(e))

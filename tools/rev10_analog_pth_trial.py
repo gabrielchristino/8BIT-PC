@@ -258,6 +258,78 @@ def master_clock_group_screen(comps,pins):
           "reset recovery/capture/SRAM skew and actual minimum Q open. "
           "Do not promote or parallel outputs.")
 
+def receiver_feedback_screen(comps,pins):
+    # TI SCLA015 (2001) p9 fig8: positive feedback from a
+    # noninverting buffer through Rf can retain an undriven bus.
+    # Reuse the already required eight-channel receiver, NOT an
+    # additional keeper IC. This changes U51 supply to +5V in a
+    # hypothetical variant; never join its existing +3V3 to +5V.
+    from rev10_dip_trial import receiver_dip_screen
+    from itertools import product
+    receiver_dip_screen(comps,pins)
+    for r,p in (("U40",28),("U42",20),("U24",16),("U25",16),
+                ("U26",16),("U27",16)):
+        expect(pins,r,p,"+5V")
+    expect(pins,"U51",20,"+3V3")
+    # ACT244 SCHS287C pp7-8: TTL VIH>=2, VIL<=.8;
+    # VOH>=3.8/VOL<=.44 at 4.5V, +/-24mA, -40..85C;
+    # II max1uA at rail endpoints. AS7C256C rev1 p4:
+    # VOH>=2.4 at -4mA, VOL<=.4 at 8mA, IOZ max1uA.
+    # Sweep aggregate leakage rather than assuming data-sheet
+    # endpoint leakage applies at intermediate voltages.
+    # Use same worst loaded output endpoints conservatively even
+    # with weak feedback. Real transfer curves, rail sequencing,
+    # loop stability and power-off isolation not modeled.
+    resistors=(1000,2200,4700,10000,22000,47000,100000)
+    results={}
+    for r,leak in product(resistors,(5,12,25,50)):
+        peak=5.5/(r*.99)
+        low=.44+leak*1e-6*r*1.01
+        high=3.8-leak*1e-6*r*1.01
+        # Reserve .1V on each TTL threshold; .004A is SRAM
+        # characterized high source current, not abs max.
+        ok=peak+leak*1e-6<=.004 and low<=.7 and high>=2.1
+        results[r,leak]=ok
+        print("U51 FEEDBACK CONDITIONAL",r,leak,
+              "override mA",round(peak*1000,4),
+              "idle low/high V",round(low,5),round(high,5),ok)
+    require(results[4700,25] and results[10000,25],"keeper DC candidate")
+    require(not results[1000,5] and not results[47000,25],
+            "keeper strong/weak resistor negatives")
+    # Ideal settled logic only: old value, read/STORE drive, then
+    # undriven idle. No contention admitted; startup before first
+    # valid drive is deliberately unknown. Feedback cannot replace
+    # break-before-make controls or guarantee short input pulses.
+    count=0
+    for old,data in product(range(256),repeat=2):
+        held=old
+        for bit in range(8):
+            driven=(data>>bit)&1
+            held=(held&~(1<<bit))|(driven<<bit)
+        require(held==data,"keeper settled handover")
+        count+=1
+    require(count==65536,"all byte handovers")
+    # Historical Rev9 setup allocation; extra delay explicitly
+    # accounts for uncertainty in feedback load and slew, not
+    # an empirical RC model. HCT SCLS175I p7 max42ns at4.5V,
+    # 50pF; ACT244 max8.7ns at5V/50pF; AHCT244 earlier screen9.5ns.
+    for model,delay in (("ACT244",8.7),("AHCT244",9.5),("HCT244",42)):
+        passes=0
+        for extra in (0,2,5,10,20):
+            read_margin=129.5-82.5-delay-14.1-1-extra
+            store_margin=129.5-86-delay-14.1-1-extra
+            passes+=min(read_margin,store_margin)>0
+            print("U51 FEEDBACK TIMING CONDITIONAL",model,extra,
+                  round(read_margin,2),round(store_margin,2))
+        require(passes=={"ACT244":4,"AHCT244":4,"HCT244":0}[model],
+                "historical timing screen")
+    print("PASS U51 feedback DC sensitivity",sum(results.values()),"/28;",
+          count,"ideal settled byte handovers")
+    print("OPEN U51 feedback: LVTH Ioff/power-up behavior not reproduced; "
+          "initial state, slow transitions, parasitic/SSO, read/write "
+          "turnaround, real driver I-V and minimum valid duration, "
+          "thermal and actual stock remain open; no promotion")
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference",type=Path)
@@ -288,6 +360,7 @@ def main():
         except ValueError as e: print("PASS negative master clock",str(e))
         else: raise ValueError(f"missed master clock mutation {k}")
     master_clock_group_screen(c,cp)
+    receiver_feedback_screen(c,cp)
     print(MARKER)
 
 if __name__=="__main__":

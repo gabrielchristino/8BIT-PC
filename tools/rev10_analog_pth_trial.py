@@ -127,6 +127,65 @@ def compare(base,candidate):
             fp in (FP,REG_FP,PTH_NEW[1],FLASH_SOCKET)) for r,(_,fp) in c.items())
     require(pth==62,"62 PTH positions")
 
+def master_clock_screen(comps,pins):
+    # CDC328A SCAS327B pp1,3-5: three of six non-inverting
+    # outputs used; same-phase skew <=0.5ns, pulse skew <=1ns,
+    # tPLH 1.7..5ns / tPHL 1.5..5ns at 50pF+500ohm.
+    # CD74ACT244E SCHS339 / CDx4ACT24x rev C p8: 2.5..8.7ns
+    # at 5V and 50pF (-40..85C). Independent extrema are a
+    # screening envelope, NOT a guaranteed same-chip skew spec.
+    require(comps["U58"][0]=="CDC328AD","master clock reference model")
+    for p in (1,4,7,9,10,13,15):
+        expect(pins,"U58",p,"GND")
+    for p in (11,14): expect(pins,"U58",p,"+5V")
+    expect(pins,"U58",12,"CLK_SOURCE")
+    expect(pins,"J8",2,"CLK_SOURCE")
+    expect(pins,"R5",1,"CLK_SOURCE")
+    require(pins["U58","12"][0]==pins["J8","2"][0]==pins["R5","1"][0],
+            "master source selector/pulldown")
+    require(comps["R5"][0]=="47k","clock source pulldown")
+    branches=((16,"CLK_31M25",(("U1","3"),("U2","3"),("U3","3"))),
+              (3,"CLK_CAPTURE",(("U9","11"),("U55","11"))),
+              (6,"CLK_SRAM",(("U9","3"),("U45","3"),("U46","3"),
+                             ("U46","11"),("U47","3"),("U55","3"))))
+    drivers={"output","tri_state","bidirectional","open_collector",
+             "open_emitter","power_out"}
+    sizes=[]
+    for p,n,essential in branches:
+        expect(pins,"U58",p,n)
+        k=("U58",str(p))
+        net=pins[k][0]
+        endpoints={a for a,v in pins.items() if v[0]==net}
+        require({a for a in endpoints if pins[a][2] in drivers}=={k},
+                "master clock sole driver "+n)
+        require(set(essential)<=endpoints,"master clock essential sinks "+n)
+        sinks=endpoints-{k}
+        sizes.append(len(sinks))
+        print("MASTER CLOCK ROOT",n,"sinks",sorted(sinks))
+    from itertools import product
+    # No physical capacitance measurement: 3/5/8/10pF per sink and
+    # 2/5/10/20pF shared wiring/probe allowance. Separate three
+    # outputs vs one shared output; fixture ceiling, not absolute max.
+    for name,ns in (("separate",sizes),("merged",[sum(sizes)])):
+        rows=[]
+        for ci,wire in product((3,5,8,10),(2,5,10,20)):
+            load=max(n*ci+wire for n in ns)
+            rows.append(load<=50)
+        print("MASTER CLOCK LOAD CONDITIONAL",name,sum(rows),"/16",
+              "at 8pF + 10pF",max(n*8+10 for n in ns))
+        if name=="merged": require(max(ns)*8+10>50,"merged clock stress")
+    require(8.7-2.5>.5,"independent ACT delay envelope exceeds CDC skew")
+    # Each output's absolute delay cancels only on its own branch.
+    # Opposite-edge independent extrema reduce an ideal 16ns pulse.
+    # Same-device correlation unknown; do not substitute 6.2ns as
+    # measured skew or claim a full PVT bound for the ACT at 5V.
+    require(16-(8.7-2.5)<16-1,"ACT pulse width sensitivity")
+    print("MASTER CLOCK CONDITIONAL CDC same-phase skew .5ns; "
+          "ACT independent spread 6.2ns, pulse minimum proxy 9.8ns")
+    print("OPEN CDC replacement: input load 3pF typical vs 3x10pF ACT "
+          "maximum, oscillator drive/edge, external selector, SSO, "
+          "unequal loads, skew and full timing replay. No promotion.")
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference",type=Path)
@@ -150,6 +209,12 @@ def main():
         try: compare(base,(c|{r:("BAD_VALUE",c[r][1])},cp))
         except ValueError as e: print("PASS negative analog value",str(e))
         else: raise ValueError(f"missed analog value {r}")
+    master_clock_screen(c,cp)
+    for k in (("U58","12"),("U58","16"),("U58","3"),("U58","6"),
+              ("U9","11"),("U46","11"),("U1","3"),("J8","2")):
+        try: master_clock_screen(c,cp|{k:("BAD_MASTER_CLOCK",*cp[k][1:])})
+        except ValueError as e: print("PASS negative master clock",str(e))
+        else: raise ValueError(f"missed master clock mutation {k}")
     print(MARKER)
 
 if __name__=="__main__":

@@ -1060,6 +1060,43 @@ def clock244_paths(comps,pins,new=False):
         require((updated>50)==(src=="PH4"),"clock root load boundary")
     print("PASS ACT244 physical twenty pins, eight outputs, six root endpoint sets")
 
+def clock244_load_screen():
+    from itertools import product
+    # The three direct inputs remain on PH4 (ring feedback and PC_STEP).
+    # 8pF is historical proxy, NOT a guaranteed max. CD244 input max 10pF.
+    # 50pF is the source's timing test fixture, NOT an absolute rating.
+    def load(direct, buffer, parasitic):
+        return sum(direct)+sum(buffer)+parasitic
+    def within_fixture(direct, buffer, parasitic):
+        return load(direct,buffer,parasitic)<=50
+    cases=[]
+    for direct in product((3,5,8,10),repeat=3):
+        for parasitic in (2,4,6,8,10,15,20):
+            total=load(direct,(10,10),parasitic)
+            cases.append((direct,parasitic,total,within_fixture(direct,(10,10),parasitic)))
+    require(len(cases)==448,'PH4 independent capacitance corners')
+    for direct in ((3,3,3),(5,5,5),(8,8,8),(10,10,10)):
+        allowance=50-load(direct,(10,10),0)
+        require(within_fixture(direct,(10,10),allowance),'PH4 exact boundary')
+        require(not within_fixture(direct,(10,10),allowance+1),'PH4 above boundary')
+        print('PH4 CONDITIONAL direct pF / total at 10pF parasitic / max parasitic pF',direct,load(direct,(10,10),10),allowance)
+    require(load((8,8,8),(8,8),10)==50,'PH4 prior proxy')
+    require(load((8,8,8),(10,10),10)==54,'PH4 CD proxy')
+    require(not within_fixture((8,8,8),(10,10),10),'PH4 must remain open')
+    require(not within_fixture((10,10,10),(10,10),2),'PH4 direct-input stress')
+    for index in range(3):
+        direct=[8,8,8]
+        direct[index]=9
+        require(not within_fixture(direct,(10,10),6),'PH4 single direct load negative')
+    for branch in ('H_CLK','V_CLK'):
+        base=next(ch[-1] for ch in CLOCK_CHANNELS if ch[3]==branch)
+        allowance=50-base
+        require(base+allowance==50 and base+allowance+1>50,'output load boundary')
+        print('ACT244 OUTPUT CONDITIONAL additional pF allowance',branch,allowance)
+    print('PASS PH4 load sensitivity',len(cases),'corners',sum(c[-1] for c in cases),'within fixture; no physical qualification')
+    print('OPEN PH4: direct-input maxima, wiring/probe capacitance, source slew, SSO, correlated skew, hold/reset require separate evidence; preserve direct ring feedback and PC_STEP')
+
+
 def clock244_budget():
     # Independent extrema, not guaranteed channel-to-channel skew.
     old=(1.5,10)
@@ -1104,6 +1141,7 @@ def clock244_compare(base,cand):
         except ValueError as e: print("PASS negative ACT244",str(e))
         else: raise ValueError(f"missed clock mutation {k}")
     clock244_budget()
+    clock244_load_screen()
     print(CLOCK_MARKER)
 
 

@@ -330,6 +330,61 @@ def receiver_feedback_screen(comps,pins):
           "turnaround, real driver I-V and minimum valid duration, "
           "thermal and actual stock remain open; no promotion")
 
+def receiver_feedback_dynamic_screen():
+    # TI SCHS287C p5: ACT recommended input dt/dV <=10ns/V.
+    # Alliance AS7C256C Rev1 pp4-5: VOH>=2.4V at 4mA,
+    # VOL<=.4V at 8mA; C_IO<=8pF at 25C, AC fixture 30pF+1TTL.
+    # These endpoints do NOT determine source impedance. Use
+    # deliberately independent Thevenin sensitivity assumptions.
+    from itertools import product
+    from math import log
+    def transition(r,rd,cap,up):
+        # Keep old feedback opposing throughout the crossing:
+        # no favorable credit for positive feedback or switching.
+        # 25uA worst-direction aggregate leakage is an assumption.
+        rf=r*.99
+        driver=2.4 if up else .4
+        keeper=0 if up else 5.5
+        start=0 if up else 5.5
+        leak=-25e-6 if up else 25e-6
+        g=1/rd+1/rf
+        end=(driver/rd+keeper/rf+leak)/g
+        tau=cap*.001/g  # pF*ohm -> ns
+        target=2.1 if up else .7
+        boundary=2.0 if up else .8
+        if not (end>target if up else end<target):
+            return float("inf"),float("inf")
+        crossing=tau*log(abs((start-end)/(target-end)))
+        slope=tau/abs(end-boundary) # local ns/V at limiting TTL threshold
+        return crossing,slope
+    counts={}
+    for r,rd,c in product((2200,4700,10000),(25,50,100,200),(20,30,50)):
+        edges=[transition(r,rd,c,up) for up in (False,True)]
+        crossing=max(t for t,_ in edges)
+        slew=max(s for _,s in edges)
+        # Full crossing time charged against the old residual
+        # STORE setup budget 19.7ns, deliberately pessimistic:
+        # existing AC access timing already includes a crossing.
+        # Do not claim that this models actual additional delay.
+        ok=crossing<19.7 and slew<=10
+        counts[r,rd,c]=ok
+        print("U51 RC CONDITIONAL",r,rd,c,
+              "cross ns",round(crossing,3),"ns/V",round(slew,3),ok)
+    require(len(counts)==36 and sum(counts.values())==21,"receiver transition grid")
+    require(counts[4700,25,20],"receiver fast-driver positive")
+    require(not counts[4700,200,50],"receiver slow-edge negative")
+    require(not counts[2200,200,50],"receiver stronger-feedback negative")
+    # With no active driver after power-on, resistive feedback
+    # cannot guarantee selection of a valid rail. No assertion of
+    # deterministic startup until a valid driver has overwritten it.
+    # ACT recommended VI range 0..VCC; the previous LVTH Ioff feature
+    # is absent. A current-limiting resistor in the feedback branch
+    # does not protect direct DQ input from unpowered ACT clamps.
+    print("PASS U51 transition sensitivity",sum(counts.values()),"/36")
+    print("OPEN U51: characterize actual SRAM/ACT574 driver I-V, DQ "
+          "edge and capacitance, simultaneous switching, reset startup "
+          "and rail sequencing; no keeper equivalence or promotion.")
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference",type=Path)
@@ -361,6 +416,7 @@ def main():
         else: raise ValueError(f"missed master clock mutation {k}")
     master_clock_group_screen(c,cp)
     receiver_feedback_screen(c,cp)
+    receiver_feedback_dynamic_screen()
     print(MARKER)
 
 if __name__=="__main__":

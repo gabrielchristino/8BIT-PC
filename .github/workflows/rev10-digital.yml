@@ -282,6 +282,36 @@ jobs:
             done
           done
           python3 simulation/rom_hex.py
+      - name: Exploratory U51 receiver idle dependency
+        run: |
+          python3 simulation/gen_receiver_idle.py
+          python3 simulation/stress_rom_store_sources.py
+          for profile in medium high; do
+            if [ "$profile" = medium ]; then
+              args="--ff 6 --mux 8 --reg 8 --counter 8 --decoder 8 --gate 5 --sram 10"
+              cq=8
+              delay=10
+            else
+              args="--ff 13 --mux 14 --reg 13 --counter 13 --decoder 14 --gate 10 --sram 15"
+              cq=12
+              delay=15
+            fi
+            python3 simulation/delayed_models.py --flash 70 $args
+            sed "s/CQ=0, ON=0, OFF=0/CQ=$cq, ON=10, OFF=11.5/" simulation/act574_direct.v > reports/receiver-idle/delayed-direct.v
+            iverilog -g2012 -s tb_core -Ptb_core.STORE_DELAY=$delay -o reports/receiver-idle/core.vvp reports/delayed/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control}.v reports/receiver-idle/{cpu_core,tb_cpu_core,delayed-direct}.v
+            log="reports/receiver-idle-$profile.txt"
+            timeout 120s vvp reports/receiver-idle/core.vvp +endcheck +holdcheck +all_sources 2>&1 | tee "$log"
+            python3 simulation/check_cpu_trace.py reports | tee -a "$log"
+            grep -F 'PASS U51 idle poison' "$log"
+          done
+          set +e
+          timeout 30s vvp reports/receiver-idle/core.vvp +poison_read > reports/receiver-idle-negative.txt 2>&1
+          status=$?
+          set -e
+          cat reports/receiver-idle-negative.txt
+          test "$status" -eq 1
+          grep -F 'U51 invalid selected read capture' reports/receiver-idle-negative.txt
+          python3 simulation/rom_hex.py
       - name: STORE capture zero-minimum delay corner screen
         run: python3 simulation/test_store_capture_zero_min.py | tee reports/store-capture-zero-min.txt
       - name: Timing envelope screening

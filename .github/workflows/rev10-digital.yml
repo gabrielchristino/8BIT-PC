@@ -286,7 +286,9 @@ jobs:
         run: |
           python3 simulation/gen_receiver_idle.py
           python3 simulation/stress_rom_store_sources.py
-          for profile in medium high; do
+          # Keep the original high profile last for the existing fault injection.
+          # Independently remove modeled turn-off retention from each driver.
+          for profile in medium high-sram-off0 high-store-off0 high-both-off0 high; do
             if [ "$profile" = medium ]; then
               args="--ff 6 --mux 8 --reg 8 --counter 8 --decoder 8 --gate 5 --sram 10"
               cq=8
@@ -296,8 +298,14 @@ jobs:
               cq=12
               delay=15
             fi
+            store_off=11.5
+            case "$profile" in
+              high-sram-off0) args="$args --sram-off 0" ;;
+              high-store-off0) store_off=0 ;;
+              high-both-off0) args="$args --sram-off 0"; store_off=0 ;;
+            esac
             python3 simulation/delayed_models.py --flash 70 $args
-            sed "s/CQ=0, ON=0, OFF=0/CQ=$cq, ON=10, OFF=11.5/" simulation/act574_direct.v > reports/receiver-idle/delayed-direct.v
+            sed "s/CQ=0, ON=0, OFF=0/CQ=$cq, ON=10, OFF=$store_off/" simulation/act574_direct.v > reports/receiver-idle/delayed-direct.v
             iverilog -g2012 -s tb_core -Ptb_core.STORE_DELAY=$delay -o reports/receiver-idle/core.vvp reports/delayed/{act74,act_datapath,logic_buffers,flash_read,sram_async}.v simulation/{phase_ring,cpu_control,cpu_bus,sram_control}.v reports/receiver-idle/{cpu_core,tb_cpu_core,delayed-direct}.v
             log="reports/receiver-idle-$profile.txt"
             timeout 120s vvp reports/receiver-idle/core.vvp +endcheck +holdcheck +all_sources 2>&1 | tee "$log"

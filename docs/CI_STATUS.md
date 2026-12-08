@@ -3,29 +3,29 @@
 Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEERING_LOG.
 
 - Branch: rev10/development
-- Execução: [#226](https://github.com/gabrielchristino/8BIT-PC/actions/runs/48090703917) / tentativa 1
-- SHA validado: \`6720555323123e0f44e4157aae75b82450fddfe1\`
+- Execução: [#227](https://github.com/gabrielchristino/8BIT-PC/actions/runs/48106372057) / tentativa 1
+- SHA validado: \`eea65b3264f4a8e311246fe3434f8fbd1e79ebc4\`
 - Resultado da validação: **SUCCESS**
-- Escopo: completo
-- Evidências: 784
+- Escopo: parcial
+- Evidências: 266
 - Evidências obrigatórias ausentes: []
-- Último sucesso: #226 / tentativa 1 / 672055532312
+- Último sucesso: #227 / tentativa 1 / eea65b3264f4
 - Última regressão completa aprovada: #226 / tentativa 1 / 672055532312
 - Fabricação: **BLOCKED**
 
 | Módulo | Resultado |
 |---|---|
 | plan | success |
-| inventory | success |
-| digital | success |
-| asymmetric | success |
-| combined | success |
-| diagnose | success |
-| reset-timing | success |
-| skew | success |
-| refined | success |
-| keyboard | success |
-| keyboard-core | success |
+| inventory | skipped |
+| digital | skipped |
+| asymmetric | skipped |
+| combined | skipped |
+| diagnose | skipped |
+| reset-timing | skipped |
+| skew | skipped |
+| refined | skipped |
+| keyboard | skipped |
+| keyboard-core | skipped |
 | video | success |
 | consolidate | success |
 

@@ -307,6 +307,72 @@ class Rgb332Dac(unittest.TestCase):
               "CZ rail droop reserve mV",round((3.221-min_rail)*1000,3),
               "no promotion")
 
+    def test_common_pth_regulator_reweighted_dac_screen(self):
+        # Keep TMUX1134 and the existing eight bits. The LP2950CZ
+        # 3.221..3.379V full DC band has only ~0.5mV downward reserve
+        # with the current ladder. Explore a distinct resistor variant.
+        # 20mV transient allowance each way is an exploratory target,
+        # not measured regulation. All resistance corners remain 1%.
+        low, high = 3.221-.020, 3.379+.020
+        candidate = ((RED_GREEN,143,.06),((437,301),147,.10))
+        def limits(weights,shunt,step):
+            levels=[voltage_ratio_bounds(code,weights,shunt)
+                    for code in range(1<<len(weights))]
+            min_step=min(b[0]-a[1] for a,b in zip(levels,levels[1:]))
+            zlo=parallel((shunt*.99,*(r*.99 for r in weights)))
+            zhi=parallel((shunt*1.01,*(r*1.01+SWITCH_RESISTANCE[1]
+                                      for r in weights)))
+            current=max(high/(r*.99+parallel((shunt*.99,LOAD*.98,
+                        *(x*.99 for j,x in enumerate(weights) if j!=i))))
+                        for i,r in enumerate(weights))
+            return (levels, min_step, zlo, zhi, current,
+                    max(.665/levels[-1][0],step/min_step),
+                    .77/levels[-1][1])
+        rails=[]
+        for weights, shunt, step in candidate:
+            levels, d, zlo, zhi, current, rmin, rmax=limits(weights,shunt,step)
+            self.assertEqual(levels[0],(0,0))
+            self.assertGreaterEqual(low*levels[-1][0],.665)
+            self.assertLessEqual(high*levels[-1][1],.77)
+            self.assertGreater(low*d,step)
+            self.assertGreaterEqual(zlo,67.5)
+            self.assertLessEqual(zhi,82.5)
+            self.assertLess(current,.010)
+            rails.append((rmin,rmax))
+            print("REWEIGHTED DAC CONDITIONAL",weights,shunt,
+                  "white V",low*levels[-1][0],high*levels[-1][1],
+                  "step V",low*d,"impedance ohm",zlo,zhi,
+                  "branch mA",current*1000)
+        rmin=max(r[0] for r in rails)
+        rmax=min(r[1] for r in rails)
+        self.assertGreater(3.221-rmin,.020)
+        self.assertGreater(rmax-3.379,.020)
+        # 437 ohm E192 (or 430 + 6.8 ohm in series, still 1%).
+        # Check series alternative independently; no change in CI count.
+        _,d,zlo,zhi,i,rlo,rhi=limits((436.8,301),147,.10)
+        self.assertTrue(low>rlo and high<rhi and low*d>.10
+                        and zlo>=67.5 and zhi<=82.5 and i<.010)
+        self.assertGreater(limits(BLUE,147,.10)[3],82.5)
+        self.assertGreater(limits((437,301),150,.10)[3],82.5)
+        self.assertGreater(limits(BLUE,BLUE_SHUNT,.10)[5],low)
+        self.assertLess(high*sum(1/(r*.99) for r in
+                        (*RED_GREEN,*RED_GREEN,437,301,BLEED)),.065)
+        self.assertGreater(low/(BLEED*1.01),.001)
+        # Ideal direct DAC cannot be signed off from loaded ACT08 DC
+        # points alone: SCAS535E p5, VOH min 3.76V at 4.5V/-24mA,
+        # VOL max .44V at +24mA. Do not infer a linear Rout.
+        self.assertGreater(5.5/3.76,.77/.665)
+        # TL431 shunt-only alternative: even ideal exact 3.3V output,
+        # 75mA reserve plus 1mA cathode minimum and <=100mA cathode
+        # at no load. A single feed resistor cannot meet both.
+        self.assertGreater((5.5-3.3)/.100,(4.5-3.3)/.076)
+        print("PASS reweighted DAC conditional rail",rmin,rmax,
+              "down/up reserve mV",(3.221-rmin)*1000,(rmax-3.379)*1000)
+        print("OPEN reweighted LP2950CZ: no schematic or promotion; "
+              "confirm exact manufacturer, resistor stock, dropout, "
+              "noise, PSRR, loop stability, output capacitor, "
+              "switch current, distributed cable/settling and layout.")
+
     def test_first_order_settling(self):
         # These switching numbers use the datasheet test loads, plus a separately lumped load.
         before_settling_ns = 13 + 10 + 22

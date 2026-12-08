@@ -24,8 +24,21 @@ core=core.replace(old,"""wire [7:0] receiver_raw;
 tb=(src/"tb_cpu_core.v").read_text()
 monitor="""
  integer mem_captures=0, idle_samples=0, other_captures=0;
- integer reads_after_oe_release=0, reads_with_store_command=0;
+ integer reads_after_oe_release=0, forwarded_reads=0, sram_reads=0;
+ integer forward_after_disable=0;
  integer reads_by_dst[0:4];
+ reg last_write_valid=0;
+ reg [14:0] last_write_addr;
+ reg [7:0] last_write_data;
+ // The buffered STORE monitor independently checks the PH4 capture.
+ // Record only legal STOREs, never the prohibited RAM->RAM opcode.
+ always @(posedge dut.store_clk) if(run &&
+     dut.opcode[4:2]===3'b101 && ^dut.opcode[5:0]!==1'bx &&
+     dut.opcode[1:0]!==2'b10) begin
+   last_write_valid=(^{mar_h[6:0],mar_l,dut.bus_data}!==1'bx);
+   last_write_addr={mar_h[6:0],mar_l};
+   last_write_data=dut.bus_data;
+ end
  realtime oe_release=-1, max_release_age=0;
  realtime read_edge=-1, min_bus_hold=1e9;
  reg watch_read_hold=0;
@@ -43,28 +56,40 @@ monitor="""
  generate for(rd=0;rd<5;rd=rd+1) begin: receiver_aperture
    always @(posedge dut.dst_clk[rd]) if(run) begin
      if(dut.opcode[1:0]===2'b10) begin
-       // Delayed driver signals, not OE commands, determine
-       // physical ownership in this event model. Commands may
-       // precede the modeled high-Z transition. Report separately;
-       // never treat a post-OE read as a guaranteed hardware aperture.
+       // The stress ROM explicitly exercises read-after-STORE
+       // forwarding. Accept precisely one resolved physical driver,
+       // never both (even if the two bytes happen to agree).
        if ((ram_oe_n!==1'b0 && ram_oe_n!==1'b1) ||
            (store_oe_n!==1'b0 && store_oe_n!==1'b1) ||
-           dut.store!==8'bz || ^dq===1'bx ||
-           ^dut.u40.drive===1'bx ||
-           dut.u40.drive!==dq || dut.mem_data!==dq ||
-           dut.bus_data!==dq)
+           ^dq===1'bx || dut.mem_data!==dq || dut.bus_data!==dq ||
+           !((dut.store===8'bz && ^dut.u40.drive!==1'bx &&
+              dut.u40.drive===dq) ||
+             (dut.u40.drive===8'bz && ^dut.store!==1'bx &&
+              dut.store===dq)))
          $fatal(1,"U51 invalid selected read capture dst=%0d op=%h dq=%h mem=%h bus=%h RAM_DRIVE=%h STORE_DRIVE=%h OE_N=%b STORE_N=%b",
                 rd,dut.opcode,dq,dut.mem_data,dut.bus_data,dut.u40.drive,
                 dut.store,ram_oe_n,store_oe_n);
-       if(ram_oe_n===1'b1) begin
-         reads_after_oe_release=reads_after_oe_release+1;
-         if(oe_release>=0 && $realtime-oe_release>max_release_age)
-           max_release_age=$realtime-oe_release;
-         if(reads_after_oe_release<=3)
-           $display("U51 CONDITIONAL post-OE read dst=%0d age=%0.3fns dq=%h",
-                    rd,$realtime-oe_release,dq);
+       if(dut.store!==8'bz) begin
+         // Independent tag of the most recent legal STORE capture.
+         // A forwarded byte must address exactly the pending write,
+         // not merely be a known or coincidentally matching value.
+         if(!last_write_valid || last_write_addr!=={mar_h[6:0],mar_l} ||
+            last_write_data!==dq)
+           $fatal(1,"U51 forwarding tag mismatch addr=%h last=%h dq=%h last_data=%h",
+                  {mar_h[6:0],mar_l},last_write_addr,dq,last_write_data);
+         forwarded_reads=forwarded_reads+1;
+         if(store_oe_n===1'b1) forward_after_disable=forward_after_disable+1;
+       end else begin
+         sram_reads=sram_reads+1;
+         if(ram_oe_n===1'b1) begin
+           reads_after_oe_release=reads_after_oe_release+1;
+           if(oe_release>=0 && $realtime-oe_release>max_release_age)
+             max_release_age=$realtime-oe_release;
+           if(reads_after_oe_release<=3)
+             $display("U51 CONDITIONAL post-OE read dst=%0d age=%0.3fns dq=%h",
+                      rd,$realtime-oe_release,dq);
+         end
        end
-       if(store_oe_n===1'b0) reads_with_store_command=reads_with_store_command+1;
        read_edge=$realtime;
        captured_bus=dut.bus_data;
        watch_read_hold=1;
@@ -83,11 +108,14 @@ assert tb.count(anchor)==1
 tb=tb.replace(anchor,monitor+anchor)
 mark='  $display("PASS integrated CPU cycles=%0d",i);$finish;'
 assert tb.count(mark)==1
-tb=tb.replace(mark,"""  if(!mem_captures || !idle_samples || !other_captures)
-    $fatal(1,"U51 missing read/idle/non-read coverage");
-  $display("U51 CONDITIONAL aperture post_OE=%0d store_command=%0d max_OE_age=%0.3fns min_observed_bus_hold=%0.3fns",
-           reads_after_oe_release,reads_with_store_command,max_release_age,min_bus_hold);
-  if(reads_after_oe_release || reads_with_store_command)
+tb=tb.replace(mark,"""  if(!mem_captures || !idle_samples || !other_captures ||
+     !sram_reads || !forwarded_reads ||
+     mem_captures!=sram_reads+forwarded_reads)
+    $fatal(1,"U51 missing read/forward/idle/non-read coverage");
+  $display("U51 READ OWNERSHIP sram=%0d forwarded=%0d",sram_reads,forwarded_reads);
+  $display("U51 CONDITIONAL aperture post_OE=%0d forward_after_disable=%0d max_OE_age=%0.3fns min_observed_bus_hold=%0.3fns",
+           reads_after_oe_release,forward_after_disable,max_release_age,min_bus_hold);
+  if(reads_after_oe_release || forward_after_disable)
     $display("OPEN U51 command-to-driver timing: require minimum release and real capture/hold qualification");
   $display("PASS U51 idle poison read captures=%0d idle samples=%0d other captures=%0d destinations=%0d/%0d/%0d/%0d/%0d",
            mem_captures,idle_samples,other_captures,reads_by_dst[0],reads_by_dst[1],

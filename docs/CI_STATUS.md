@@ -3,12 +3,12 @@
 Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEERING_LOG.
 
 - Branch: rev10/development
-- Execução: [#216](https://github.com/gabrielchristino/8BIT-PC/actions/runs/48028133218) / tentativa 1
-- SHA validado: \`ac3c756388bbf2ba803ea297bc200d2c78fe3de6\`
-- Resultado da validação: **SUCCESS**
+- Execução: [#218](https://github.com/gabrielchristino/8BIT-PC/actions/runs/48045072230) / tentativa 1
+- SHA validado: \`dc02a7f29f8012b3ea97148816538dd239c2ae50\`
+- Resultado da validação: **FAILURE**
 - Escopo: completo
-- Evidências: 782
-- Evidências obrigatórias ausentes: []
+- Evidências: 776
+- Evidências obrigatórias ausentes: ['inventory/raster67-factored-vga', 'inventory/raster67-otp-audit', 'inventory/raster67-clock244-audit', 'inventory/raster67-mux157-audit', 'inventory/raster67-hct-audit']
 - Último sucesso: #216 / tentativa 1 / ac3c756388bb
 - Última regressão completa aprovada: #216 / tentativa 1 / ac3c756388bb
 - Fabricação: **BLOCKED**
@@ -16,7 +16,7 @@ Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEE
 | Módulo | Resultado |
 |---|---|
 | plan | success |
-| inventory | success |
+| inventory | failure |
 | digital | success |
 | asymmetric | success |
 | combined | success |
@@ -27,7 +27,7 @@ Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEE
 | keyboard | success |
 | keyboard-core | success |
 | video | success |
-| consolidate | success |
+| consolidate | failure |
 
 ## Última contagem de CIs observada em XML exportado
 

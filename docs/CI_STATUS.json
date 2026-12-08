@@ -2,15 +2,15 @@
   "schema_version": 1,
   "branch": "rev10/development",
   "latest": {
-    "sha": "ac3c756388bbf2ba803ea297bc200d2c78fe3de6",
+    "sha": "dc02a7f29f8012b3ea97148816538dd239c2ae50",
     "branch": "rev10/development",
     "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 48028133218,
-    "run_number": 216,
+    "run_id": 48045072230,
+    "run_number": 218,
     "attempt": 1,
-    "validation_status": "success",
+    "validation_status": "failure",
     "plan": "success",
-    "consolidate": "success",
+    "consolidate": "failure",
     "selected": [
       "inventory",
       "digital",
@@ -25,7 +25,7 @@
       "video"
     ],
     "results": {
-      "inventory": "success",
+      "inventory": "failure",
       "digital": "success",
       "asymmetric": "success",
       "combined": "success",
@@ -39,50 +39,15 @@
     },
     "full_regression": true,
     "report_verified": true,
-    "evidence_files": 782,
-    "missing_required_evidence": [],
-    "fabrication_approved": false,
-    "netlist_counts": {
-      "reference_72": {
-        "netlist": "flags72-atx-netlist.xml",
-        "ics": 72,
-        "types": 23,
-        "other_refs": {
-          "C": 86,
-          "J": 10,
-          "R": 44,
-          "X": 1,
-          "Q": 8,
-          "T": 7
-        }
-      },
-      "candidate_70": {
-        "netlist": "flags70-atx-sixmux-netlist.xml",
-        "ics": 70,
-        "types": 25,
-        "other_refs": {
-          "C": 84,
-          "J": 10,
-          "R": 44,
-          "X": 1,
-          "Q": 8,
-          "T": 7
-        }
-      },
-      "candidate_67": {
-        "netlist": "raster67-netlist.xml",
-        "ics": 67,
-        "types": 26,
-        "other_refs": {
-          "C": 81,
-          "J": 10,
-          "R": 44,
-          "X": 1,
-          "Q": 8,
-          "T": 7
-        }
-      }
-    }
+    "evidence_files": 776,
+    "missing_required_evidence": [
+      "inventory/raster67-factored-vga",
+      "inventory/raster67-otp-audit",
+      "inventory/raster67-clock244-audit",
+      "inventory/raster67-mux157-audit",
+      "inventory/raster67-hct-audit"
+    ],
+    "fabrication_approved": false
   },
   "last_success": {
     "sha": "ac3c756388bbf2ba803ea297bc200d2c78fe3de6",

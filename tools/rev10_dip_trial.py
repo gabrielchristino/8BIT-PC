@@ -1209,6 +1209,76 @@ def ksel_pth_gate_screen():
           " Ciss fixture differs from effective gate C. No promotion")
 
 
+def receiver_dip_screen(comps,pins):
+    # U51 is always enabled; DQ is driven alternately by SRAM and STORE.
+    # The current LVTH input bus-hold is NOT present in SN74LVC244AN.
+    require(comps["U51"][0]=="SN74LVTH244ADW","receiver reference")
+    require(comps["U40"]==(RAM_NEW,RAM_FP),"receiver SRAM reference")
+    def expect(k,n):
+        require(k in pins and pins[k][0].rsplit("/",1)[-1]==n,
+                f"receiver {k} {n}")
+    for r,p,n in (("U51",1,"GND"),("U51",19,"GND"),
+                  ("U51",10,"GND"),("U51",20,"+3V3"),
+                  ("U41",1,"STORE_OE_N"),("U41",19,"STORE_OE_N"),
+                  ("U40",22,"RAM_OE_N"),("U40",27,"RAM_WE_N")):
+        expect((r,str(p)),n)
+    for i,(a,y,d) in enumerate(zip((2,4,6,8,11,13,15,17),
+                                  (18,16,14,12,9,7,5,3),RAM_DATA)):
+        src=("U51",str(a))
+        dst=("U51",str(y))
+        dq={src,("U41",str(y)),("U40",str(d))}
+        for k in dq: expect(k,f"DQ{i}")
+        require({k for k,v in pins.items() if v[0]==pins[src][0]}==dq,
+                f"receiver DQ endpoints {i}")
+        require(pins[src][2]=="input","receiver input direction")
+        expect(dst,f"MEM_DATA{i}")
+        require(pins[dst][2]=="output","receiver output direction")
+        sinks={k for k,v in pins.items() if v[0]==pins[dst][0]}-{dst}
+        require(sinks and all(pins[k][2]=="input" for k in sinks),
+                f"receiver downstream inputs {i}")
+        print("U51 DQ/MEM_DATA",i,sorted(dq),sorted(sinks))
+    print("PASS U51 twenty pins, eight DQ paths, always-enabled reference")
+
+
+def receiver_dip_budget():
+    # TI SCAS414AG pp3,6-8,10 vs SCAS586J pp1,5-7.
+    # LVC244AN: 3.3V +/-0.3V, -40..85C, A->Y max5.9ns;
+    # LVTH244A max3.5ns (historic allocated 5ns). Same pinout,
+    # LVC 5.5V tolerant and Ioff, but no bus-hold. No min-delay credit.
+    # Historical Rev9 budgets only, not an integrated raster67 signoff.
+    for delay in (5,5.9):
+        read=129.5-(64+11.5+7)-delay-14.1-1
+        store=129.5-(64+11.5+10.5)-delay-14.1-1
+        print("U51 HISTORICAL setup read/store",delay,round(read,1),round(store,1))
+    require(round(129.5-82.5-5.9-14.1-1,1)==26,"receiver read proxy")
+    require(round(129.5-86-5.9-14.1-1,1)==22.5,"receiver store proxy")
+    # Exploratory pull-down, not equivalent to holding last data.
+    # Optimistic ideal discharge, zero leakage, no driver overlap.
+    # 4mA is SRAM VOH test current, not an absolute limit.
+    # 5.5V/Rmin is deliberately conservative load screen.
+    from math import log
+    from itertools import product
+    rows=[]
+    for r,c,gap in product((1000,1500,2200,4700,10000),
+                           (20,30,50),(32,64,128)):
+        current=5.5/(r*.99)*1000
+        fall=r*1.01*c*log(5.5/.8)/1000
+        ok=current<=4 and fall<=gap
+        rows.append(ok)
+        print("U51 PULLDOWN CONDITIONAL ohm/pF/ns/mA/fall_ns",
+              r,c,gap,round(current,3),round(fall,3),ok)
+    require(len(rows)==45,"receiver pull-down corners")
+    require(not any(5.5/(r*.99)*1000<=4 and
+                    r*1.01*50*log(5.5/.8)/1000<=32
+                    for r in (1000,1500,2200,4700,10000)),
+            "receiver short idle stress")
+    require(5.5/(1000*.99)*1000>4,"receiver pull-down load stress")
+    print("PASS U51 DIP sensitivity",sum(rows),"/45 conditional load/decay")
+    print("OPEN U51: floating DQ, slow CMOS transitions, bus-hold equivalence,"
+          " startup, slew, leakage, actual read/write/hold and supplier;"
+          " retain LVTH244A, no promotion")
+
+
 def clock244_compare(base,cand):
     b,bp=base
     c,cp=cand
@@ -1231,6 +1301,14 @@ def clock244_compare(base,cand):
         except ValueError as e: print("PASS negative cumulative KSEL",str(e))
         else: raise ValueError(f"missed cumulative KSEL mutation {k}")
     ksel_pth_gate_screen()
+    receiver_dip_screen(c,cp)
+    for k in (("U51","20"),("U51","19"),("U51","2"),("U41","18"),
+              ("U40","11"),("U51","18")):
+        bad=cp|{k:("BAD_RECEIVER",*cp[k][1:])}
+        try: receiver_dip_screen(c,bad)
+        except ValueError as e: print("PASS negative receiver",str(e))
+        else: raise ValueError(f"missed receiver mutation {k}")
+    receiver_dip_budget()
     print(CLOCK_MARKER)
 
 

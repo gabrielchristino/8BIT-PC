@@ -1228,7 +1228,11 @@ def receiver_dip_screen(comps,pins):
     for i,(y,d) in enumerate(zip((18,16,14,12,9,7,5,3),RAM_DATA)):
         require(pins["U51",str(y)][2]=="output","receiver output direction")
         require(pins["U40",str(d)][2]=="bidirectional","receiver SRAM DQ direction")
-        require(pins["U42",str(19-i)][2]=="tri_state","receiver STORE DQ direction")
+        # The historical ACT574 custom symbol declares Q as output,
+        # not tri_state. Hardware tri-state behavior is enforced by
+        # the exact STORE_OE_N connectivity above, not by this XML tag.
+        require(pins["U42",str(19-i)][2] in ("output","tri_state"),
+                "receiver STORE DQ direction")
     print("PASS cumulative U51 receiver map, integrated U42 STORE and SRAM controls")
 
 

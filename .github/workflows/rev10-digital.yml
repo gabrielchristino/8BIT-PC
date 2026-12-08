@@ -305,7 +305,10 @@ jobs:
             grep -F 'PASS U51 idle poison' "$log"
           done
           set +e
-          timeout 30s vvp reports/receiver-idle/core.vvp +poison_read > reports/receiver-idle-negative.txt 2>&1
+          # Match the passing high-profile fixture; only inject the read fault.
+          # Keep end-of-write and hold checks enabled, rather than aborting on
+          # the baseline early-write diagnostic before the first selected read.
+          timeout 30s vvp reports/receiver-idle/core.vvp +endcheck +holdcheck +all_sources +poison_read > reports/receiver-idle-negative.txt 2>&1
           status=$?
           set -e
           cat reports/receiver-idle-negative.txt

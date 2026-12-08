@@ -385,6 +385,57 @@ def receiver_feedback_dynamic_screen():
           "edge and capacitance, simultaneous switching, reset startup "
           "and rail sequencing; no keeper equivalence or promotion.")
 
+def receiver_fixed_bias_screen():
+    """Compare fixed idle polarity after U51 logical no-retention replay."""
+    from itertools import product
+    from math import log
+    # TI SCBA004E p6: passive bus RC; SCHS287C p5: ACT
+    # dt/dV <=10ns/V. Alliance AS7C256C rev1 p4: 4mA source,
+    # 8mA sink characterized levels. These are not total-chip limits.
+    # 1% R, 20/30/50pF and 5/25uA aggregate leakage are assumptions.
+    # Test only release to idle, not active driver slew or power-off.
+    results={}
+    for up,r,c,leak in product((False,True),
+            (470,680,820,1000,1200,1500,2200,4700,10000),
+            (20,30,50),(5,25)):
+        rmax=r*1.01
+        current=5.5/(r*.99)+leak*1e-6
+        final=4.5-leak*1e-6*rmax if up else leak*1e-6*rmax
+        target=2.1 if up else .7
+        boundary=2.0 if up else .8
+        valid=final>target if up else final<target
+        tau=rmax*c*.001
+        if valid:
+            slope=tau/abs(final-boundary)
+            settle=tau*log(abs(((.4 if up else 5.5)-final)/(target-final)))
+        else:
+            slope=settle=float("inf")
+        # Full-rail opposing current is deliberately conservative.
+        # Local slope across TTL uncertainty band is a screen, not
+        # proof of the full input transition spec.
+        ok=valid and current<=(.008 if up else .004) and slope<=10
+        results[up,r,c,leak]=ok
+        print("U51 FIXED BIAS CONDITIONAL", "up" if up else "down",
+              r,c,leak,"mA",round(current*1000,3),
+              "eight-bit mA",round(current*8000,3),
+              "idle V",round(final,4),"ns/V",round(slope,3),
+              "settle ns",round(settle,3),ok)
+    require(len(results)==108,"fixed bias grid")
+    require(sum(v for k,v in results.items() if not k[0])==0,
+            "fixed bias pulldown screen")
+    require(sum(v for k,v in results.items() if k[0])==7,
+            "fixed bias pullup screen")
+    require(results[True,820,20,25],"fixed bias fast low-C positive")
+    require(not results[True,470,20,5],"fixed bias excessive current negative")
+    require(not results[True,10000,30,25],"fixed bias slow release negative")
+    require(not any(v for k,v in results.items() if k[2]==50),
+            "fixed bias high-C rejection")
+    print("PASS U51 fixed bias sensitivity 7/108; pullup 7/54, pulldown 0/54")
+    print("OPEN U51 fixed bias: no candidate selected; verify aggregate SRAM "
+          "sink and ACT574 loading, driver I-V, rise/fall, 5V rail sequencing, "
+          "Ioff, actual capacitance, thermal, simultaneous switching and sourcing")
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference",type=Path)
@@ -417,6 +468,7 @@ def main():
     master_clock_group_screen(c,cp)
     receiver_feedback_screen(c,cp)
     receiver_feedback_dynamic_screen()
+    receiver_fixed_bias_screen()
     print(MARKER)
 
 if __name__=="__main__":

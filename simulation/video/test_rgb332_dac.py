@@ -122,6 +122,63 @@ class Rgb332Dac(unittest.TestCase):
               "PSRR, transient load, startup, reverse current, "
               "effective capacitance and thermal remain open. No promotion.")
 
+    def test_to220_ldo_rail_and_transient_screen(self):
+        # TI LM1117T-3.3/NOPB SNOS412Q pp5,6,15: 3.235..3.365V
+        # at VIN 4.75..10V, IOUT 0..800mA, TJ 0..125C.
+        # MCP1825S DS20002056C pp7-8: +/-2.5% at 1mA and stated
+        # VIN; line/load contributions separate. No substitution.
+        channels = ((RED_GREEN, RG_SHUNT, .06), (BLUE, BLUE_SHUNT, .10))
+        levels = [(weights, shunt, step, [voltage_ratio_bounds(code, weights, shunt)
+                   for code in range(1 << len(weights))])
+                  for weights, shunt, step in channels]
+        # Both white amplitude and adjacent levels constrain the rail.
+        min_rail = max(max(.665 / a[-1][0],
+                       step / min(b[0]-c[1] for c,b in zip(a,a[1:])))
+                       for _,_,step,a in levels)
+        max_rail = min(.77 / a[-1][1] for _,_,_,a in levels)
+        self.assertAlmostEqual(min_rail, 3.2205028104390916)
+        self.assertAlmostEqual(max_rail, 3.4993656223765064)
+        for name, low, high, expected in (
+                ("LM1117T-3.3", 3.235, 3.365, True),
+                ("MCP1825S initial", 3.3*.975, 3.3*1.025, False),
+                ("MCP1825S additive screen", 3.3*(1-.03868), 3.3*(1+.03868), False)):
+            ok = low >= min_rail and high <= max_rail
+            self.assertEqual(ok, expected)
+            print(f"TO220 LDO CONDITIONAL {name}: rail={low:.6f}..{high:.6f}V "
+                  f"white RG/B min={levels[0][3][-1][0]*low:.6f}/"
+                  f"{levels[1][3][-1][0]*low:.6f}V pass={ok}")
+        droop = 3.235-min_rail
+        self.assertAlmostEqual(droop, .0144971895609084)
+        print(f"LM1117 CONDITIONAL droop budget={droop*1000:.3f}mV")
+        # Isolated capacitor discharge model before regulator response:
+        # lumped Ceff and effective series resistance. Not a loop
+        # stability model, ignores distributed 100nF bypasses/ESL.
+        # LM1117 requires at least 10uF tantalum, ESR .3..22ohm.
+        # ESR grid here is an exploratory lumped series value, NOT a
+        # claim about impedance of the actual parallel bypass network.
+        from itertools import product
+        rows = []
+        for cap, fraction, esr, ma, ns in product(
+                (10,22,47), (.5,.8,1), (.3,.5,1), (10,30,75), (128,1000,10000)):
+            effective = cap*fraction
+            delta = ma/1000*(esr+(ns/1000)/effective)
+            ok = effective >= 10 and delta <= droop
+            rows.append(ok)
+        self.assertEqual(len(rows), 243)
+        self.assertEqual(sum(rows), 72)
+        self.assertGreater(.075*.3, droop) # full reserve step stress
+        self.assertLess(.030*(.3+.128/22), droop)
+        self.assertLess(2.2+.1+.1, 10) # existing nominal output capacitors
+        # A 147-ohm blue shunt appears attractive but already exceeds
+        # the unchanged impedance limit at the worst branch corner.
+        z = parallel((147*1.01, *(r*1.01+SWITCH_RESISTANCE[1] for r in BLUE)))
+        self.assertGreater(z, 82.5)
+        print("PASS TO220 conditional rail/transient screen 72/243; "
+              "147ohm blue shunt negative")
+        print("OPEN LM1117: existing COUT inadequate; input headroom "
+              "and dynamic/ESR/loop stability, noise/PSRR, reverse current, "
+              "temperature and physical layout need qualification. No promotion.")
+
     def test_first_order_settling(self):
         # These switching numbers use the datasheet test loads, plus a separately lumped load.
         before_settling_ns = 13 + 10 + 22

@@ -117,6 +117,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(report["success"])
                 self.assertIn("inventory/raster67-clock244-audit",report["missing_required_evidence"])
             clk.write_text("PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED\n")
+            analog=p.parent/"raster67-analog-pth-audit.txt"
+            for text in (None,"","PASS 67 CI analog LP2950CZ TO92 trial\n"):
+                if text is not None: analog.write_text(text)
+                report=build(needs,["inventory"],root)
+                self.assertFalse(report["success"])
+                self.assertIn("inventory/raster67-analog-pth-audit",report["missing_required_evidence"])
+            analog.write_text("PASS 67 CI analog LP2950CZ TO92 trial, 62 PTH; electrical and fabrication BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

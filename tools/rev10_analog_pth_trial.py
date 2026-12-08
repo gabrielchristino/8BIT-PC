@@ -1,0 +1,156 @@
+"""Separate analog PTH trial from the cumulative clock244 XML/project.
+
+onsemi LP2950/D Rev35 pp1,4,9: TO92 1 OUT,2 GND,3 IN;
+C-grade 3.221..3.379V across stated conditions. Not a release.
+https://www.onsemi.com/pdf/datasheet/lp2950-d.pdf
+"""
+import argparse
+from pathlib import Path
+from rev10_dip_trial import (read,require,patch,clock244_paths,
+                             REG_FP,PTH_NEW,FLASH_SOCKET)
+
+MODEL="LP2950CZ-3.3G"
+FP="Package_TO_SOT_THT:TO-92_Inline"
+CAP_MODEL="PolarizedCapacitor"
+CAP_FP="Capacitor_THT:CP_Radial_D5.0mm_P2.00mm"
+VALUES={"R301":"437R","R309":"143R","R310":"143R","R311":"147R"}
+OLD={"R301":"442R","R309":"133R","R310":"133R","R311":"143R"}
+MARKER="PASS 67 CI analog LP2950CZ TO92 trial, 62 PTH; electrical and fabrication BLOCKED"
+
+def expect(pins,r,p,n):
+    k=(r,str(p))
+    require(k in pins and pins[k][0].rsplit("/",1)[-1]==n,
+            f"analog pin {r}.{p} {n}")
+
+def changes(base):
+    require(base["U305"]==("LP5907MFX-3.3/NOPB","Package_TO_SOT_SMD:SOT-23-5"),
+            "analog reference LDO")
+    require(base["C306"][0]=="2.2uF","analog reference COUT")
+    for r,v in OLD.items():
+        require(base[r][0]==v,f"analog reference resistor {r}")
+    return {"U305":(MODEL,FP),"C306":("22uF",CAP_FP),
+            **{r:(v,base[r][1]) for r,v in VALUES.items()}}
+
+def generate(base,dest):
+    import build_rev10_video_output as out
+    import build_rev10_mainboard as board
+    import build_rev9_integrated as cpu
+    import rev10_raster10_candidate as raster
+    from isa1_kicad_project import write_symbol_library
+    b,bp=base
+    clock244_paths(b,bp,True)
+    changes(b)
+    parts,ports,devices=out.OUTPUT_PARTS,out.PORTS,out.output_devices
+    seen=[]
+    def trial_devices():
+        for r,m,n,x,y,v in devices():
+            n=raster.updated(r,n)
+            if r=="U305":
+                m=MODEL
+                n={1:"RGB_VREF",2:"GND",3:"+5V"}
+                seen.append(r)
+            elif r=="C306":
+                m=CAP_MODEL
+                v="22uF"
+                seen.append(r)
+            elif r in VALUES:
+                v=VALUES[r]
+                seen.append(r)
+            yield r,m,n,x,y,v
+    try:
+        out.OUTPUT_PARTS={**parts,
+            MODEL:cpu.Part(((1,"OUT","power_out","right",5.08),
+                            (2,"GND","power_in","left",0),
+                            (3,"IN","power_in","left",5.08)),FP,10.16),
+            CAP_MODEL:cpu.Part(((1,"+","passive","left",0),
+                                (2,"-","passive","right",0)),CAP_FP,2.54)}
+        out.PORTS=ports|{"VISIBLE_A","VISIBLE_B"}
+        out.output_devices=trial_devices
+        symbols=out.output_symbols()
+        content=out.render_output(board.PROJECT,symbols).replace(
+            "Apagamento por VGA_VISIBLE.","Apagamento por VISIBLE_A/B.")
+        # Cumulative DIP substitutions from the real clock244 variant.
+        patched=set()
+        content=patch(content,{r:b[r] for r in ("U301","U302")},patched)
+        require(patched=={"U301","U302"},"preserve blanking DIP")
+        content=content.replace("C305/C306 com ESR em série.",
+                                "C306 22uF polarizado: ensaio; ESR a qualificar.")
+        (dest/f"{out.SHEET}.kicad_sch").write_text(content,encoding="utf-8",newline="\n")
+        write_symbol_library(dest,out.LIBRARY,symbols)
+    finally:
+        out.OUTPUT_PARTS,out.PORTS,out.output_devices=parts,ports,devices
+    require(sorted(seen)==sorted(("U305","C306",*VALUES)),"analog instance delta")
+    table=dest/"fp-lib-table"
+    txt=table.read_text()
+    if '(name "Capacitor_THT")' not in txt:
+        end=txt.rfind(")")
+        require(end>=0,"footprint table")
+        txt=txt[:end]+'  (lib (name "Capacitor_THT")(type "KiCad")(uri "${KICAD9_FOOTPRINT_DIR}/Capacitor_THT.pretty")(options "")(descr ""))\n'+txt[end:]
+        table.write_text(txt)
+    print("Generated isolated LP2950CZ analog trial; original project preserved")
+
+def compare(base,candidate):
+    b,bp=base
+    c,cp=candidate
+    require(c==b|changes(b),"exact analog component delta")
+    require({k:v for k,v in cp.items() if k[0] not in ("U305","C306")}==
+            {k:v for k,v in bp.items() if k[0] not in ("U305","C306")},
+            "non-analog pin delta")
+    require({p for r,p in cp if r=="U305"}=={"1","2","3"},"analog TO92 pin count")
+    for p,n,kind in ((1,"RGB_VREF","power_out"),(2,"GND","power_in"),
+                     (3,"+5V","power_in")):
+        expect(cp,"U305",p,n)
+        require(cp["U305",str(p)][2]==kind,"analog pin role")
+    expect(cp,"C306",1,"RGB_VREF")
+    expect(cp,"C306",2,"VGA_COUT_R")
+    require(cp["C306","1"][1]=="+" and cp["C306","2"][1]=="-","polarized COUT")
+    expect(cp,"R316",1,"VGA_COUT_R")
+    expect(cp,"R316",2,"GND")
+    require(c["R316"][0]=="0.10R","retain trial series ESR")
+    for r in ("U303","U304"):
+        for p in (2,9,12,19,16): expect(cp,r,p,"RGB_VREF")
+    expect(cp,"R312",1,"RGB_VREF")
+    expect(cp,"R312",2,"GND")
+    expect(cp,"TP301",1,"RGB_VREF")
+    net=cp["U305","1"][0]
+    require({k for k,v in cp.items() if v[0]==net and v[2]=="power_out"}==
+            {("U305","1")},"analog rail driver")
+    require(cp["U57","3"][0]!=net,"separate digital and analog rail")
+    for r,p,n in (("R301",1,"RGB_BIT0"),("R301",2,"VGA_BLUE"),
+                  ("R309",1,"VGA_RED"),("R310",1,"VGA_GREEN"),
+                  ("R311",1,"VGA_BLUE")):
+        expect(cp,r,p,n)
+    for r in ("R309","R310","R311"): expect(cp,r,2,"GND")
+    require(c["U306"]==b["U306"],"retain VGA protection")
+    require(sum(r.startswith("U") for r in c)==67,"67 CI ceiling")
+    pth=sum(r.startswith("U") and (fp.startswith("Package_DIP:") or
+            fp in (FP,REG_FP,PTH_NEW[1],FLASH_SOCKET)) for r,(_,fp) in c.items())
+    require(pth==62,"62 PTH positions")
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("reference",type=Path)
+    g=p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--generate",type=Path)
+    g.add_argument("--compare",type=Path)
+    a=p.parse_args()
+    base=read(a.reference)
+    if a.generate:
+        generate(base,a.generate)
+        return
+    cand=read(a.compare)
+    compare(base,cand)
+    c,cp=cand
+    for k in (("U305","1"),("U305","3"),("C306","1"),("C306","2"),
+              ("U303","2"),("U304","16"),("R301","2"),("R316","2")):
+        try: compare(base,(c,cp|{k:("BAD_ANALOG",*cp[k][1:])}))
+        except ValueError as e: print("PASS negative analog",str(e))
+        else: raise ValueError(f"missed analog mutation {k}")
+    for r in ("R301","R309","R311","C306","U305"):
+        try: compare(base,(c|{r:("BAD_VALUE",c[r][1])},cp))
+        except ValueError as e: print("PASS negative analog value",str(e))
+        else: raise ValueError(f"missed analog value {r}")
+    print(MARKER)
+
+if __name__=="__main__":
+    main()

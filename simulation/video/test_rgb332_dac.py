@@ -179,6 +179,66 @@ class Rgb332Dac(unittest.TestCase):
               "and dynamic/ESR/loop stability, noise/PSRR, reverse current, "
               "temperature and physical layout need qualification. No promotion.")
 
+    def test_pth_ldo_pattern_load_screen(self):
+        # TI LP2950ACZ-3.3/NOPB SNVS764R sec.6.6, 8.2.1.2:
+        # 3.254..3.346V at 100uA..100mA over temperature, VIN=4.3V.
+        # Add independent +/-0.2% line allowance conservatively.
+        # Output capacitor guidance >=2.2uF, ceramic with series
+        # resistance .1..2ohm; loop qualification remains necessary.
+        rg, blue = (RED_GREEN, RG_SHUNT), (BLUE, BLUE_SHUNT)
+        min_rail = max(.665/voltage_ratio_bounds((1<<len(w))-1,w,s)[0]
+                       for w,s in (rg,blue))
+        def channel_current(code, weights, shunt):
+            # All resistor values at lower limit, zero switch RON,
+            # minimum monitor termination. Supply current increases
+            # with either active or grounded conductance by KCL.
+            active = sum(1/(r*.99) for i,r in enumerate(weights) if code&(1<<i))
+            ground = sum(1/(r*.99) for i,r in enumerate(weights) if not code&(1<<i))
+            ground += 1/(shunt*.99)+1/(LOAD*(1-LOAD_TOLERANCE))
+            return active*ground/(active+ground)
+        def currents(rail):
+            return [rail*(channel_current(word>>5,*rg)
+                          +channel_current((word>>2)&7,*rg)
+                          +channel_current(word&3,*blue)+1/(BLEED*.99))
+                    for word in range(256)]
+        from itertools import product
+        for name, low, high, esrs, expected in (
+                ("LM1117",3.235,3.365,(.3,.5,1),3),
+                ("LP2950AC",3.254-.0066,3.346+.0066,(.1,.2,.3,.5),27)):
+            loads = currents(high)
+            self.assertEqual(loads.index(max(loads)),255)
+            self.assertEqual(loads.index(min(loads)),0)
+            self.assertLess(max(loads),.05)
+            # Bound all 65536 color-to-color steady resistive changes.
+            # Difference of upper-bound currents is NOT itself a bound.
+            # Instead subtract only the minimum guaranteed bleed at
+            # the high rail, with maximum bleed resistance.
+            step = max(loads)-high/(BLEED*1.01)
+            self.assertGreater(step,max(loads)-min(loads))
+            self.assertLess(step,.05)
+            self.assertLess(high*sum(1/(r*.99) for r in
+                            (*RED_GREEN,*RED_GREEN,*BLUE,BLEED)),.065)
+            droop = low-min_rail
+            self.assertGreater(droop,0)
+            results = []
+            for ceff, esr, ns in product((10,22,47),esrs,(128,1000,10000)):
+                delta = step*(esr+(ns/1000)/ceff)
+                results.append(delta <= droop)
+            print(f"PTH LDO PATTERN {name}: 256 colors, "
+                  f"max DC={max(loads)*1000:.3f}mA, "
+                  f"step bound={step*1000:.3f}mA, droop={droop*1000:.3f}mV, "
+                  f"conditional {sum(results)}/{len(results)}")
+            self.assertEqual(sum(results),expected)
+            if name == "LP2950AC":
+                self.assertGreater(4.75-high-.6,0)
+                self.assertLess(step*(.1+1/22),droop)
+                self.assertGreater(.075*(.5+10/10),droop)
+        print("OPEN LP2950AC: no stock confirmed, integrated noise and PSRR "
+              "not equivalent to LP5907; switch supply current, charge "
+              "injection, simultaneous transitions, cable/ESL, actual "
+              "loop response, startup, reverse current and thermal open. "
+              "Resistive current screen only; retain 75mA reserve.")
+
     def test_first_order_settling(self):
         # These switching numbers use the datasheet test loads, plus a separately lumped load.
         before_settling_ns = 13 + 10 + 22

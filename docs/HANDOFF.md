@@ -1,8 +1,4 @@
 # ISA-1 — próxima rodada
-2026-12-07 | rev10/development
-#213 SHA 44ae2d73b245dba31a8190e89775682434e56f9f run 47938190484: regressão integral 18/18, 780 evidências, cinco Flash idênticas/seis negativos aprovados; CI_STATUS fa2acf3. 61 posições PTH propostas (54 DIP+2 TO+5 soquetes); sem promoção elétrica/física.
-SHA técnico 1095f5accd82bd98a44aed0a4c63d0c4a6a0e35c #214 run 47944888150 in_progress: U201 CD74ACT244E ativo DIP20, substitui SN74ACT244N Last Time Buy em variante independente, cinco negativos; 8 ramos/6 raízes, CD tpd 2.5..8.7ns vs SN 1.5..10ns, Ci10pF máximo -> PH4 54pF proxy, margem VGA condicional +11.8ns com extra5. Não promover. Proesi HC244 DIP R$4.19/18 anunciados, não equivalente; CD sem estoque nacional confirmado.
-## Próxima ação
-Conferir CI pelo SHA e raster67-clock244-audit. Qualificar PH4 carga/skew/hold/reset, ROMs reais/programação/readback e socket/adaptadores; investigar MPN ativos e estoque nacional (Proesi primeiro), sem perda de clock, RGB332, segurança ou recursos. Preservar referências anteriores e 1–2 reservas por MPN.
-## Limites
-67 referência funcional, teto72, 62 exploratório; fabricação BLOCKED.
+2026-12-08 | #214 SHA 1095f5accd82bd98a44aed0a4c63d0c4a6a0e35c run 47944888150 tentativa 1: 18/18 jobs success, 782 evidências, CI_STATUS 2345b1c; inventory 147067859861 confirma oito ramos/seis raízes, cinco negativos ACT244, margem VGA condicional 11.8ns com extra5; PH4 54pF proxy fora da fixture 50pF. SHA técnico 8a520d311502b2ce7681ff209fc664a7d574f368: triagem de carga PH4 com três entradas diretas independentes 3/5/8/10pF (hipóteses, não máximos), dois CD244 10pF máximo e parasitas 2/4/6/8/10/15/20pF; teste isolado local 448 cantos, 268 dentro da fixture. Com diretas 8pF, parasitas <=6pF; com 10pF, nenhuma folga parasita. H_CLK/V_CLK proxies40/48, folgas adicionais10/2pF; preservar ring e PC_STEP diretos. Sem alteração de esquema, MPN, CIs ou promoção. #215 run 48026901848 em execução na consulta. Próximo: conferir novo log de inventory, qualificar hold/reset/skew, medir/estimar parasitas e máximos dos destinos, ROMs reais e readback, adaptadores/estoque nacional. Fabricação BLOCKED.
+
+67 referência funcional, teto72, 62 exploratório; 54 DIP+2 TO+5 soquetes PTH propostos; 6 SMD restantes. Não promover; manter RGB332, clock, segurança, recursos e reservas por MPN. CI_STATUS automático não editar.

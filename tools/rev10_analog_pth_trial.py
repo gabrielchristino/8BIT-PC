@@ -186,6 +186,78 @@ def master_clock_screen(comps,pins):
           "maximum, oscillator drive/edge, external selector, SSO, "
           "unequal loads, skew and full timing replay. No promotion.")
 
+def master_clock_group_screen(comps,pins):
+    # Exact endpoint sets from #228 cumulative XML. Do not confuse
+    # this U58 replacement study with the already qualified netlist
+    # change to U201; the physical clock network is unchanged.
+    roots=((16,"CLK_31M25",tuple((f"U{i}",p) for i in (1,2,3)
+                               for p in ("3","11"))),
+           (3,"CLK_CAPTURE",(("U5","3"),("U5","11"),("U6","3"),
+                            ("U6","11"),("U7","3"),("U9","11"),("U55","11"))),
+           (6,"CLK_SRAM",(("U45","3"),("U46","3"),("U46","11"),
+                         ("U47","3"),("U9","3"),("U55","3"))))
+    original=[]
+    for pin,name,sinks in roots:
+        expect(pins,"U58",pin,name)
+        k=("U58",str(pin))
+        require({a for a,v in pins.items() if v[0]==pins[k][0]}==
+                set(sinks)|{k},"master clock exact endpoints "+name)
+        original.append(set(sinks))
+    ring,capture,memory=original
+    por={("U55","3"),("U55","11")}
+    capture_pair={("U7","3"),("U9","11")}
+    # New hypothetical five-channel ACT244/AHCT244 arrangement:
+    # keep entire phase/FRAME group together, put both POR stages
+    # on a shared branch, retain all SRAM control on one branch.
+    # The additional capture split is NOT timing-qualified.
+    groups=(ring,capture-por-capture_pair,capture_pair,memory-por,por)
+    def check_groups(candidate):
+        require(len(candidate)==5,"five clock channels")
+        flat=[k for group in candidate for k in group]
+        require(len(flat)==len(set(flat))==19 and set(flat)==ring|capture|memory,
+                "clock sink conservation")
+        require(any(ring<=group for group in candidate),"keep phase ring and FRAME together")
+        require(any(por<=group for group in candidate),"keep POR pair together")
+        require(any(memory-por<=group for group in candidate),"keep SRAM control together")
+    check_groups(groups)
+    for bad in ((ring-{("U3","11")},groups[1]|{("U3","11")},*groups[2:]),
+                (ring,groups[1]|{("U55","11")},groups[2],groups[3],{("U55","3")}),
+                (ring,groups[1],groups[2],groups[3],por-{("U55","3")}),
+                (ring,groups[1],groups[2]|{("U46","11")},groups[3]-{("U46","11")},por)):
+        try: check_groups(bad)
+        except ValueError as e: print("PASS negative clock grouping",str(e))
+        else: raise ValueError("missed clock grouping mutation")
+    from itertools import product
+    for name,layout,expected in (("three",original,7),("five",groups,9)):
+        counts=[len(g) for g in layout]
+        ok=sum(max(counts)*ci+wire<=50 for ci,wire in
+               product((3,5,8,10),(2,5,10,20)))
+        require(ok==expected,"master group load sweep")
+        print("MASTER CLOCK GROUPS",name,counts,"pass",ok,"/16",
+              "8pF+10pF",[n*8+10 for n in counts],
+              "ACT/AHCT input worst pF",10*len(layout))
+    # U55A Q -> U55B D at the same clock edge. ACT74 Qmin falling
+    # 3ns is a fixture-specific proxy, not a guaranteed lower bound
+    # for the rising POR stage. Include zero minimum as stress.
+    # Setup 3.5ns; hold guard 1ns and reserve 1ns per earlier audit.
+    # Route range deliberately includes zero for minimum-delay path.
+    for name,spread in (("CDC fixture",.5),("ACT independent",6.2),
+                        ("AHCT independent",8.5)):
+        # SCLS228O p5: AHCT244 1..9.5ns at 50pF, 4.5..5.5V,
+        # IOH/IOL 8mA, Ci max10pF. Independent extremes not skew.
+        for shared in (False,True):
+            sk=.5+(0 if shared else spread)
+            hold=3-sk-1-1
+            setup=32-13-5-sk-3.5-1
+            print("MASTER POR CONDITIONAL",name,"shared",shared,
+                  "setup/hold guard ns",setup,hold)
+            require((hold>=0)==(shared or name=="CDC fixture"),"POR hold guard screen")
+            require(0-sk-1-1<0,"zero min delay stress remains open")
+    print("OPEN five-channel master clock: worst branch 58pF proxy, "
+          "five inputs up to50pF vs three up to30pF, inter-branch "
+          "reset recovery/capture/SRAM skew and actual minimum Q open. "
+          "Do not promote or parallel outputs.")
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference",type=Path)
@@ -215,6 +287,7 @@ def main():
         try: master_clock_screen(c,cp|{k:("BAD_MASTER_CLOCK",*cp[k][1:])})
         except ValueError as e: print("PASS negative master clock",str(e))
         else: raise ValueError(f"missed master clock mutation {k}")
+    master_clock_group_screen(c,cp)
     print(MARKER)
 
 if __name__=="__main__":

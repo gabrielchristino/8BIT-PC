@@ -307,6 +307,60 @@ class Rgb332Dac(unittest.TestCase):
               "CZ rail droop reserve mV",round((3.221-min_rail)*1000,3),
               "no promotion")
 
+    def test_native_dip_4053_resistance_screen(self):
+        # Three triple SPDT 4053 DIP16 instead of two TMUX1134:
+        # 68 CIs total, one spare switch, no adapter. Keep RGB332,
+        # LP2950CZ rail and existing amplitude/step/impedance gates.
+        # TI SCHS122O pp9,11: HC/HCT at VCC=4.5V, VEE=0,
+        # IO=1mA, -40..85C: full analog range RON max225ohm;
+        # 90ohm typical at 25C. NOT guaranteed at DAC branch currents.
+        # Sweep independent RON from zero (no guaranteed minimum)
+        # to the specified/proxy maxima; this is a conservative
+        # screening envelope, not a proof of physical impossibility.
+        from itertools import product
+        grids = (
+            ((910,1000,1100,1200,1210,1300),
+             (330,390,470,510,560,604,680),
+             (82,120,150,180,220,270,309,330)),
+            ((150,180,220,270,330,390,437,470),
+             (68,100,120,150,180,220,270,301,330)),
+        )
+        def bounds(code,weights,shunt,ron):
+            limits=tuple((r*.99,r*1.01+ron) for r in weights)
+            lower=tuple(hi if code&(1<<i) else lo
+                        for i,(lo,hi) in enumerate(limits))
+            upper=tuple(lo if code&(1<<i) else hi
+                        for i,(lo,hi) in enumerate(limits))
+            return (voltage(code,lower,shunt*.99,LOAD*.98,1),
+                    voltage(code,upper,shunt*1.01,LOAD*1.02,1))
+        def metrics(weights,shunt,ron):
+            levels=[bounds(code,weights,shunt,ron)
+                    for code in range(1<<len(weights))]
+            return (3.201*levels[-1][0],3.399*levels[-1][1],
+                    3.201*min(b[0]-a[1] for a,b in zip(levels,levels[1:])),
+                    parallel((shunt*.99,*(r*.99 for r in weights))),
+                    parallel((shunt*1.01,*(r*1.01+ron for r in weights))))
+        def accept(m,step):
+            lo,hi,d,zlo,zhi=m
+            return lo>=.665 and hi<=.77 and d>step and zlo>=67.5 and zhi<=82.5
+        for ron in (9.8,25,50,100,150,225):
+            counts=[]
+            for grid,step in zip(grids,(.06,.10),strict=True):
+                count=sum(accept(metrics(w,s,ron),step)
+                          for w,s in product(product(*grid),
+                              (110,120,130,143,147,160,180,200,220)))
+                counts.append(count)
+            self.assertEqual(counts,[4,2] if ron==9.8 else [0,0])
+            print("NATIVE DIP 4053 CONDITIONAL RON max",ron,"RG/B",*counts)
+        for weights,shunt,step in ((RED_GREEN,143,.06),((437,301),147,.10)):
+            self.assertTrue(accept(metrics(weights,shunt,9.8),step))
+            self.assertFalse(accept(metrics(weights,shunt,225),step))
+        print("PASS native DIP 4053 resistor screen: no qualified solution "
+              "in sampled grid above 9.8ohm reference envelope")
+        print("OPEN native DIP: actual RON correlation/branch current, "
+              "control thresholds, switching/settling, other topology "
+              "or low-RON active DIP part and national supply; no promotion")
+
     def test_common_pth_regulator_reweighted_dac_screen(self):
         # Keep TMUX1134 and the existing eight bits. The LP2950CZ
         # 3.221..3.379V full DC band has only ~0.5mV downward reserve

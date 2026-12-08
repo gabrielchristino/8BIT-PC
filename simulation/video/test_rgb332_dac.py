@@ -239,6 +239,74 @@ class Rgb332Dac(unittest.TestCase):
               "loop response, startup, reverse current and thermal open. "
               "Resistive current screen only; retain 75mA reserve.")
 
+    def test_direct_dac_architecture_screen(self):
+        # Gigatron manual 20260623 p55 (CC BY-SA 4.0) uses direct
+        # 750/1500-ohm DAC at 5V for two bits per channel. Here retain
+        # RGB332, blanking gates and port protection; explore removing
+        # U303/U304/U305, NOT an approved schematic or count reduction.
+        # Independently chosen E96 neighborhoods, not copied hardware.
+        from itertools import product
+        grids = (( (1690,1740,1780,1820,1870,1910),
+                   (845,866,887,909,931,953),
+                   (422,432,442,453,464,475)),
+                 ( (750,768,787,806,825,845),
+                   (374,383,392,402,412,422)))
+        def bounds(code, weights, shunt, rout):
+            limits = tuple((r*.99,r*1.01+rout) for r in weights)
+            lower = tuple(hi if code&(1<<i) else lo
+                          for i,(lo,hi) in enumerate(limits))
+            upper = tuple(lo if code&(1<<i) else hi
+                          for i,(lo,hi) in enumerate(limits))
+            # Optimistic Thevenin screen: source rails exactly VCC/GND,
+            # independent source/sink resistance 0..rout. Not a
+            # guaranteed ACT/HC/HCT output model.
+            return (voltage(code,lower,shunt*.99,LOAD*.98,1),
+                    voltage(code,upper,shunt*1.01,LOAD*1.02,1))
+        expected = {
+            .01: ((750,143),(235,111),(0,74),(0,21)),
+            .02: ((600,120),(147,85),(0,44),(0,1)),
+            .05: ((19,6),(0,0),(0,0),(0,0)),
+            .10: ((0,0),(0,0),(0,0),(0,0))}
+        for tol, counts in expected.items():
+            low, high = 5*(1-tol), 5*(1+tol)
+            for rout, expected_counts in zip((0,10,20,35),counts,strict=True):
+                actual = []
+                for grid, step_limit in zip(grids,(.06,.10),strict=True):
+                    count = 0
+                    for weights, shunt in product(product(*grid),(100,102,105,107,110)):
+                        levels = [bounds(c,weights,shunt,rout)
+                                  for c in range(1<<len(weights))]
+                        zlo = parallel((shunt*.99,*(r*.99 for r in weights)))
+                        zhi = parallel((shunt*1.01,*(r*1.01+rout for r in weights)))
+                        step = low*min(b[0]-a[1] for a,b in zip(levels,levels[1:]))
+                        count += (low*levels[-1][0]>=.665 and
+                                  high*levels[-1][1]<=.77 and step>step_limit
+                                  and zlo>=67.5 and zhi<=82.5)
+                    actual.append(count)
+                self.assertEqual(tuple(actual),expected_counts)
+                print("DIRECT DAC CONDITIONAL rail tolerance/Rout/RG/B",
+                      tol,rout,*actual)
+        # For a fixed linear gain, even an ideal zero-Rout DAC cannot
+        # cover 4.5..5.5V: the rail ratio exceeds allowed white ratio.
+        self.assertGreater(5.5/4.5,.77/.665)
+        # With unchanged rail conditions no arbitrary lowering of
+        # the RGB acceptance limits is allowed. Black at real VOL,
+        # output current, SSO, transient, ESD, cable reflections open.
+        self.assertGreater(5.5/(374*.99),.004)
+        # Domestic LP2950CZ grade (onsemi LP2950/D rev35 p4; vendor
+        # advertises National stock, verify actual MPN before applying).
+        # Full line/load/temp band 3.221..3.379V leaves very little
+        # dynamic budget in the existing ladder even without extra
+        # line allowance. Do not equate C and AC grades.
+        min_rail = max(.665/voltage_ratio_bounds((1<<len(w))-1,w,s)[0]
+                       for w,s in ((RED_GREEN,RG_SHUNT),(BLUE,BLUE_SHUNT)))
+        self.assertGreater(3.221,min_rail)
+        self.assertLess(3.221-min_rail,.001)
+        self.assertGreater(3.254-min_rail,.030)
+        print("OPEN DIRECT DAC: no full-envelope solution; "
+              "CZ rail droop reserve mV",round((3.221-min_rail)*1000,3),
+              "no promotion")
+
     def test_first_order_settling(self):
         # These switching numbers use the datasheet test loads, plus a separately lumped load.
         before_settling_ns = 13 + 10 + 22

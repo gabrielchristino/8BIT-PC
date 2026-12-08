@@ -376,6 +376,34 @@ def ksel_budget():
           " cover 3nF gate stress. No component or firmware change.")
 
 
+def ksel_flash55_budget():
+    # Independent cross-candidate screen: the five-Flash trial (#213)
+    # is not the XML used by ksel_paths above. No HCT overlay promotion.
+    from itertools import product
+    rows={}
+    for access in (70,55):
+        cases=[]
+        for skew,route in product((3,10,21),(2,5,7)):
+            setup=128-13-15-access-route-skew-15
+            hold=32-skew-route-3
+            cases.append((setup,hold))
+            print("U101 FLASH CONDITIONAL access/skew/route/setup/hold",
+                  access,skew,route,setup,hold)
+        rows[access]=cases
+    require(sum(min(row)>=0 for row in rows[70])==5,"old flash HCT screen")
+    require(sum(min(row)>=0 for row in rows[55])==9,"55ns flash HCT screen")
+    require(min(x[0] for x in rows[55])==2,"55ns worst conditional setup")
+    require(min(x[1] for x in rows[55])==1,"55ns worst conditional hold")
+    require(128-13-15-55-5-21-15==4,"55ns reference setup")
+    require(128-13-15-70-5-21-15==-11,"70ns reference setup")
+    require(128-13-15-55-5-21-15-5<0,"socket extra-delay stress")
+    require(32-21-7-3-2<0,"hold extra-delay stress")
+    print("PASS U101 FLASH55 conditional screen: 9/9 vs 5/9 timing corners")
+    print("OPEN U101 HCT273: cumulative flash5 XML and real ROM timing,"
+          " socket/route/hold, MOSFET gate current and settling,"
+          " reset and PVT remain unqualified; no promotion")
+
+
 def counter_paths(comps,pins):
     """Independently verify actual nine-counter clock, carry and ROM paths."""
     pc=("U10","U11","U12","U13")
@@ -560,6 +588,7 @@ def main():
         reset_ff_budget()
         ksel_paths(b,bp)
         ksel_budget()
+        ksel_flash55_budget()
         for key in (("U15","13"),("U9","8"),("R101","2"),("Q108","2")):
             bad=bp|{key:("BAD_KSEL",*bp[key][1:])}
             try: ksel_paths(b,bad)

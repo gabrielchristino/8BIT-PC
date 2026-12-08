@@ -28,13 +28,13 @@ def switch_control(bit, on_reference, *, initial=3, steps=STEPS, slow_bit=2):
 
 
 def measure(load_pf, *, cable, length_m=5.0, weights=RED_GREEN, shunt=RG_SHUNT,
-            initial=3, steps=STEPS):
+            initial=3, steps=STEPS, reference=REFERENCE):
     if cable and length_m <= 0:
         raise ValueError('Cable length must be positive')
     scale = length_m / 5.0
     lines = [
         'Rev10 switched resistor channel',
-        f'VREF ref 0 {REFERENCE}',
+        f'VREF ref 0 {reference}',
         f'R_SHUNT driver 0 {shunt}',
         '.options method=gear reltol=1e-6',
         'C_SOURCE driver 0 24p',
@@ -112,6 +112,80 @@ class Rgb332Spice(unittest.TestCase):
         worst_carry_error = max(abs(results[f'carry_{edge}'] - settled_carry) for edge in ('min', 'max'))
         self.assertGreater(worst_carry_error, .007)
         print(f"5m cable, 30pF receiver exploratory negative: carry error={worst_carry_error:.6f}V")
+
+    def test_reweighted_pth_dac_cable_and_load(self):
+        # Exact resistor values of raster67-analog-pth (not a full
+        # LP2950 macro-model). Rail extremes include the exploratory
+        # +/-20mV transient allowance outside its static DC band.
+        # Retain switch RON, break-before-make and relative bit skew.
+        channels = (
+            ("RG", RED_GREEN, 143, 3, ((200,4),(360,7),(520,0))),
+            ("B", (437,301), 147, 1, ((200,2),(360,3),(520,0))),
+        )
+        for name, weights, shunt, initial, steps in channels:
+            for reference in (3.201,3.399):
+                for cable, length, cap in ((False,1.5,400),(True,1.5,30)):
+                    with self.subTest(channel=name,reference=reference,cable=cable):
+                        results = measure(cap,cable=cable,length_m=length,
+                                          weights=weights,shunt=shunt,initial=initial,
+                                          steps=steps,reference=reference)
+                        rline = .5*length/5 if cable else 0
+                        def settled(code):
+                            return voltage(code,tuple(r+RON for r in weights),
+                                           shunt,LOAD+rline,reference)*LOAD/(LOAD+rline)
+                        errors = {}
+                        for label,(_,code) in zip(("carry","white","blank"),steps,strict=True):
+                            errors[label] = max(abs(results[f"{label}_{edge}"]-settled(code))
+                                                for edge in ("min","max"))
+                        print("PTH DAC SPICE",name,reference,"cable",cable,
+                              "receiver pF",cap,"errors V",errors,flush=True)
+                        for error in errors.values():
+                            self.assertLessEqual(error,.007)
+        # Explicit stress case: 5m cable plus excessive 2nF receiver.
+        # Do not use failure of this unrealistic load as a regulator
+        # diagnosis; it is a sensitivity control for settling.
+        stress=measure(2000,cable=True,weights=(437,301),shunt=147,
+                       initial=1,steps=((200,2),(360,3),(520,0)),reference=3.399)
+        self.assertGreater(stress["blank_min"],.007)
+        print("PTH DAC SPICE negative 5m/2nF blue blank",stress["blank_min"])
+        print("OPEN LP2950CZ loop dynamics, noise, PSRR, physical cable and layout; "
+              "ideal bounded VREF source only")
+
+    def test_pth_output_capacitor_charge_screen(self):
+        # C306 nominal 22uF + R316 0.10ohm in the isolated KiCad trial.
+        # Discharge model before regulator response, ignores local
+        # 100nF bypasses, ESL and loop action. This is a conditional
+        # budget, not a stability or capacitor qualification.
+        from itertools import product
+        from rgb332_ladder import BLEED, parallel
+        rail=3.399
+        def current(code,weights,shunt):
+            active=sum(1/(r*.99) for i,r in enumerate(weights) if code&(1<<i))
+            ground=sum(1/(r*.99) for i,r in enumerate(weights) if not code&(1<<i))
+            ground+=1/(shunt*.99)+1/(LOAD*.98)
+            return active*ground/(active+ground)
+        loads=[rail*(current(word>>5,RED_GREEN,143)
+                     +current((word>>2)&7,RED_GREEN,143)
+                     +current(word&3,(437,301),147)+1/(BLEED*.99))
+               for word in range(256)]
+        self.assertEqual(loads.index(max(loads)),255)
+        step=max(loads)-rail/(BLEED*1.01)
+        self.assertLess(step,.05)
+        # 20mV allowance used in the reweighted DC screen. Include
+        # 75mA full reserve as a separate conservative stress.
+        for name, amps in (("resistive",step),("reserve",.075)):
+            count=0
+            for frac,esr,ns in product((.5,.8,1),(.1,.15,.2,.3,.5),(128,1000,10000)):
+                ceff=22*frac
+                dv=amps*(esr+(ns/1000)/ceff)
+                count+=dv<=.020
+            print("PTH COUT CONDITIONAL",name,"step mA",amps*1000,
+                  "pass",count,"/45")
+            self.assertGreater(count,0)
+            self.assertLess(count,45)
+        self.assertLess(step*(.15+.128/17.6),.020)
+        self.assertGreater(.075*(.3+10/11),.020)
+        print("OPEN actual C306 impedance and LP2950CZ closed-loop response")
 
     def test_excessive_load_capacitance(self):
         results = measure(2000, cable=True)

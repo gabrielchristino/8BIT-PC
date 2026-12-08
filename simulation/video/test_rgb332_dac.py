@@ -75,6 +75,53 @@ class Rgb332Dac(unittest.TestCase):
         print(f"DAC branch short={short_branch * 1000:.3f}mA, aggregate={total_short * 1000:.3f}mA, "
               f"LDO board estimate Tj={junction:.2f}C")
 
+    def test_pth_ldo_reference_screen(self):
+        # MCP1700-3302E/TO DS20001826F pp3-4:
+        # +/-3% at VIN=4.3V, IOUT=100uA, over TJ;
+        # line +/-1%/V (4.3..6V), load +/-1.5% (0.1..250mA).
+        # Sum independent allowances at 5.5V conservatively. This
+        # is a conditional screen, not a statistical or physical bound.
+        options = (("LP5907 reference", .02),
+                   ("MCP1700 initial", .03),
+                   ("MCP1700 line/load screen", .03+.012+.015))
+        for name, tolerance in options:
+            low, high = 3.3*(1-tolerance), 3.3*(1+tolerance)
+            rg = [voltage_ratio_bounds(code, RED_GREEN, RG_SHUNT) for code in range(8)]
+            blue = [voltage_ratio_bounds(code, BLUE, BLUE_SHUNT) for code in range(4)]
+            # Enumerate every RGB332 word with independent branch bounds.
+            count = 0
+            for word in range(256):
+                channels = (rg[word>>5], rg[(word>>2)&7], blue[word&3])
+                for lo, hi in channels:
+                    self.assertLessEqual(0, lo*low)
+                    self.assertLessEqual(lo*low, hi*high)
+                count += 1
+            self.assertEqual(count, 256)
+            for channel, levels in (("RG", rg), ("B", blue)):
+                white_min, white_max = levels[-1][0]*low, levels[-1][1]*high
+                # Diagnostic: even an ideal uniform gain adjustment cannot
+                # meet both endpoints if its feasible interval is empty.
+                gain_min, gain_max = .665/white_min, .77/white_max
+                print(f"PTH LDO CONDITIONAL {name} {channel}: "
+                      f"white={white_min:.6f}..{white_max:.6f}V "
+                      f"ideal gain interval={gain_min:.6f}..{gain_max:.6f}")
+                if tolerance == .02:
+                    self.assertGreaterEqual(white_min, .665)
+                    self.assertLessEqual(white_max, .77)
+                else:
+                    self.assertLess(white_min, .665)
+                if tolerance > .05:
+                    self.assertGreater(gain_min, gain_max)
+            # The existing 75mA supply reserve is below the MCP1700
+            # rating, but does not establish dynamic rail response.
+            if tolerance > .02:
+                self.assertGreater(4.75-high-.350, 0)
+        print("OPEN MCP1700 PTH: white minimum fails; combined tolerance "
+              "also defeats ideal gain-only correction; noise density at "
+              "1kHz not comparable to LP5907 integrated noise; "
+              "PSRR, transient load, startup, reverse current, "
+              "effective capacitance and thermal remain open. No promotion.")
+
     def test_first_order_settling(self):
         # These switching numbers use the datasheet test loads, plus a separately lumped load.
         before_settling_ns = 13 + 10 + 22

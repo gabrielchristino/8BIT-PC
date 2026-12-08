@@ -13,6 +13,7 @@ As regras e decisões anteriores permanecem vigentes, salvo o protocolo de leitu
 - Montagem vigente: protoboard primeiro, PCB definitiva única DIP/PTH reutilizando os mesmos CIs. SMD somente como exceção explícita após auditoria de equivalência e adaptador reutilizável. Ver docs/REV10_DIP_MIGRATION.md; não promover candidato SMD automaticamente.
 - Preserve ISA, recursos, desempenho, RGB332 contínuo, teclado 8x8, armazenamento, reset, proteção SRAM/ATX e margens. RGB222 somente com vantagem demonstrada e requisitos preservados.
 - Teto 72 CIs pela netlist real (tools/rev10_ic_budget.py); 67 candidato separado, 62 exploratório. Preserve referência 70. Não esconda componentes nem enfraqueça testes.
+- Priorize HC/HCT em DIP na lógica sempre que tecnicamente viável; demais CIs DIP/PTH sempre que possível. ACT e SMD apenas quando não houver alternativa qualificada que preserve os requisitos.
 - Priorize simplicidade, série 74, reuso de portas e soluções comprovadas (verifique fontes/licença/compatibilidade); compare alternativas antes de acrescentar CIs. Supervisor U59 provisório, substituição 1:1; ACT175/LMK não aprovados.
 - Valide equivalência, positivos/negativos, integração, temporização, ERC, BOM e netlist. Diferencie simulação, qualificação elétrica, DRC e ensaio físico. Fabricação bloqueada até gates físicos.
 - Use isa1-validation.yml; mantenha catálogo, jobs, consolidador e evidências sincronizados. Parcial não equivale a regressão completa. CI_STATUS.json/md são exclusivos do publisher automático.

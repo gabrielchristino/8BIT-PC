@@ -10,7 +10,7 @@ As regras e decisões anteriores permanecem vigentes, salvo o protocolo de leitu
 - Distinga HEAD documental, SHA técnico e SHA aprovado. Identifique runs pelos check-runs do SHA e details_url; confira branch, tentativa e checkout. Não dispare CI redundante nem faça polling agressivo.
 
 ## Engenharia
-- Montagem vigente: protoboard primeiro, PCB definitiva única DIP/PTH reutilizando os mesmos CIs. SMD somente como exceção explícita após auditoria de equivalência e adaptador reutilizável. Ver docs/REV10_DIP_MIGRATION.md; não promover candidato SMD automaticamente.
+- Montagem vigente: protoboard primeiro, PCB definitiva única reutilizando os mesmos CIs. Preferência atual do usuário: CIs DIP nativos, sem adaptadores SMD-DIP; revisar também memórias em soquete PLCC e distinguir componentes naturalmente PTH (TO-92 etc.). Adaptadores permanecem apenas como comparação exploratória, não destino da montagem sem nova autorização explícita. Preservar referência de 67 CIs; variante de 68 (+1) autorizada para investigação se resolver U303/U304 em DIP sem perda de qualidade, segurança ou desempenho. Ver docs/REV10_DIP_MIGRATION.md; não promover candidato SMD automaticamente.
 - Preserve ISA, recursos, desempenho, RGB332 contínuo, teclado 8x8, armazenamento, reset, proteção SRAM/ATX e margens. RGB222 somente com vantagem demonstrada e requisitos preservados.
 - Teto 72 CIs pela netlist real (tools/rev10_ic_budget.py); 67 candidato separado, 62 exploratório. Preserve referência 70. Não esconda componentes nem enfraqueça testes.
 - Priorize HC/HCT em DIP na lógica sempre que tecnicamente viável; demais CIs DIP/PTH sempre que possível. ACT e SMD apenas quando não houver alternativa qualificada que preserve os requisitos.

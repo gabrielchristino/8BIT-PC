@@ -3,11 +3,11 @@
 Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEERING_LOG.
 
 - Branch: rev10/development
-- Execução: [#231](https://github.com/gabrielchristino/8BIT-PC/actions/runs/48130689723) / tentativa 1
-- SHA validado: \`88fdea9175bf0f65231ac25cc85e4395672fa15b\`
-- Resultado da validação: **SUCCESS**
-- Escopo: completo
-- Evidências: 784
+- Execução: [#232](https://github.com/gabrielchristino/8BIT-PC/actions/runs/48150268096) / tentativa 1
+- SHA validado: \`b5f5ee99ccbf2aa7b3a880066016e2a6ad3ae769\`
+- Resultado da validação: **FAILURE**
+- Escopo: parcial
+- Evidências: 608
 - Evidências obrigatórias ausentes: []
 - Último sucesso: #231 / tentativa 1 / 88fdea9175bf
 - Última regressão completa aprovada: #231 / tentativa 1 / 88fdea9175bf
@@ -16,18 +16,18 @@ Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEE
 | Módulo | Resultado |
 |---|---|
 | plan | success |
-| inventory | success |
-| digital | success |
+| inventory | skipped |
+| digital | failure |
 | asymmetric | success |
 | combined | success |
 | diagnose | success |
 | reset-timing | success |
 | skew | success |
 | refined | success |
-| keyboard | success |
+| keyboard | skipped |
 | keyboard-core | success |
 | video | success |
-| consolidate | success |
+| consolidate | failure |
 
 ## Última contagem de CIs observada em XML exportado
 

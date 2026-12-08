@@ -2,17 +2,16 @@
   "schema_version": 1,
   "branch": "rev10/development",
   "latest": {
-    "sha": "88fdea9175bf0f65231ac25cc85e4395672fa15b",
+    "sha": "b5f5ee99ccbf2aa7b3a880066016e2a6ad3ae769",
     "branch": "rev10/development",
     "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 48130689723,
-    "run_number": 231,
+    "run_id": 48150268096,
+    "run_number": 232,
     "attempt": 1,
-    "validation_status": "success",
+    "validation_status": "failure",
     "plan": "success",
-    "consolidate": "success",
+    "consolidate": "failure",
     "selected": [
-      "inventory",
       "digital",
       "asymmetric",
       "combined",
@@ -20,69 +19,27 @@
       "reset-timing",
       "skew",
       "refined",
-      "keyboard",
       "keyboard-core",
       "video"
     ],
     "results": {
-      "inventory": "success",
-      "digital": "success",
+      "inventory": "skipped",
+      "digital": "failure",
       "asymmetric": "success",
       "combined": "success",
       "diagnose": "success",
       "reset-timing": "success",
       "skew": "success",
       "refined": "success",
-      "keyboard": "success",
+      "keyboard": "skipped",
       "keyboard-core": "success",
       "video": "success"
     },
-    "full_regression": true,
+    "full_regression": false,
     "report_verified": true,
-    "evidence_files": 784,
+    "evidence_files": 608,
     "missing_required_evidence": [],
-    "fabrication_approved": false,
-    "netlist_counts": {
-      "reference_72": {
-        "netlist": "flags72-atx-netlist.xml",
-        "ics": 72,
-        "types": 23,
-        "other_refs": {
-          "C": 86,
-          "J": 10,
-          "R": 44,
-          "X": 1,
-          "Q": 8,
-          "T": 7
-        }
-      },
-      "candidate_70": {
-        "netlist": "flags70-atx-sixmux-netlist.xml",
-        "ics": 70,
-        "types": 25,
-        "other_refs": {
-          "C": 84,
-          "J": 10,
-          "R": 44,
-          "X": 1,
-          "Q": 8,
-          "T": 7
-        }
-      },
-      "candidate_67": {
-        "netlist": "raster67-netlist.xml",
-        "ics": 67,
-        "types": 26,
-        "other_refs": {
-          "C": 81,
-          "J": 10,
-          "R": 44,
-          "X": 1,
-          "Q": 8,
-          "T": 7
-        }
-      }
-    }
+    "fabrication_approved": false
   },
   "last_success": {
     "sha": "88fdea9175bf0f65231ac25cc85e4395672fa15b",

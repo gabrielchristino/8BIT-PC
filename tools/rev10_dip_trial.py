@@ -1128,6 +1128,87 @@ def clock244_generate(base,dest):
                      encoding="utf-8")
     require(seen=={"U201"},"clock buffer replacement")
 
+def ksel_cumulative_paths(comps,pins):
+    # Audit the real cumulative Flash55 + CD244 candidate, without
+    # pretending the HCT273 or a TO-92 MOSFET is already installed.
+    require(comps["U101"]==("CD74ACT273E","Package_DIP:DIP-20_W7.62mm"),
+            "cumulative KSEL baseline register")
+    require(comps["U15"]==(FLASH_NEW,FLASH_SOCKET),"cumulative IMM Flash55")
+    def expect(k,n):
+        require(k in pins and pins[k][0].rsplit("/",1)[-1]==n,
+                f"cumulative KSEL {k} {n}")
+    def link(a,z,n):
+        expect(a,n)
+        expect(z,n)
+        require(pins[a][0]==pins[z][0] and pins[a][2]=="output"
+                and pins[z][2]=="input",f"cumulative KSEL driver {n}")
+        drivers={k for k,v in pins.items() if v[0]==pins[a][0]
+                 and v[2] in ("output","tri_state","bidirectional","open_collector","open_emitter","power_out")}
+        require(drivers=={a},f"cumulative KSEL ownership {n}")
+    for p,n in ((1,"RUN_N"),(10,"GND"),(20,"+5V")):
+        expect(("U101",str(p)),n)
+    link(("U9","8"),("U101","11"),"KSEL_CLK")
+    expect(("U9","11"),"CLK_CAPTURE")
+    expect(("U9","12"),"KSEL_D_N")
+    for p,n in ((2,"GND"),(30,"GND"),(16,"GND"),(22,"GND"),
+                (24,"GND"),(31,"+5V"),(32,"+5V")):
+        expect(("U15",str(p)),n)
+    for i,(d,q,rom) in enumerate(zip((3,4,7,8,13,14,17,18),
+                                     (2,5,6,9,12,15,16,19),FLASH_DATA)):
+        link(("U15",str(rom)),("U101",str(d)),f"IMM{i}")
+        rg,rd,fet=f"R{101+i}",f"R{111+i}",f"Q{101+i}"
+        require(comps[rg][0]=="330R" and comps[rd][0]=="100k"
+                and comps[fet][0]=="AO3400A",f"cumulative KSEL components {i}")
+        src=("U101",str(q))
+        for k in (src,(rg,"1")): expect(k,f"KSEL_Q{i}")
+        require(pins[src][2]=="output","KSEL Q output")
+        require({k for k,v in pins.items() if v[0]==pins[src][0]}=={src,(rg,"1")},
+                f"cumulative KSEL Q endpoints {i}")
+        for k in ((rg,"2"),(rd,"1"),(fet,"1")): expect(k,f"ROW_GATE{i}")
+        require({k for k,v in pins.items() if v[0]==pins[rg,"2"][0]}
+                =={(rg,"2"),(rd,"1"),(fet,"1")},f"cumulative KSEL gate endpoints {i}")
+        expect((rd,"2"),"GND")
+        expect((fet,"2"),"GND")
+        expect((fet,"3"),f"ROW{i}")
+    print("PASS cumulative Flash55 KSEL: eight ROM bits, registered clock, eight gate networks")
+
+
+def ksel_pth_gate_screen():
+    # Microchip TN0702 DS20005941A pp2-3: RDS(on) 5ohm at 2V/50mA,
+    # 2.5ohm at 3V/200mA, 25C; Ciss max200pF at VDS20V/VGS0/1MHz.
+    # Vth min0.5V at 1mA/25C, characterized -4mV/C. These are NOT
+    # guaranteed leakage or effective capacitance at our row bias.
+    from math import log
+    from itertools import product
+    def gate(r,c):
+        rs=r*1.01
+        div=100000/(100000+rs)
+        high,lo=3.84*div,.33*div
+        on=-rs*div*c*log((high-2.5)/high)/1000
+        off=-rs*div*c*log((.65-lo)/(5.5*div-lo))/1000
+        peak=5.5/(r*.99)*1000
+        return peak,on,off
+    rows=[]
+    for r,c in product((1500,1800,2200),(.2,.4,.63,1.0,1.5,3.0)):
+        peak,on,off=gate(r,c)
+        ok=peak<=4 and on<1.2 and off<4
+        rows.append(ok)
+        print("KSEL PTH CONDITIONAL",r,c,round(peak,3),round(on,3),round(off,3),ok)
+    require(len(rows)==18,"PTH gate corner count")
+    require(sum(rows)==7,"PTH gate proxy count")
+    require(gate(1500,3)[1]>1.2 and gate(1500,3)[2]>4,"PTH gate load stress")
+    # A 4.5V RDS characterization point (2N7000) cannot be claimed
+    # from the HCT output guarantee even before the resistor divider.
+    require(3.84<4.5,"2N7000 high gate screen")
+    # TN0702 threshold at specified test current is not an OFF voltage.
+    # This sensitivity is an alert, not a guaranteed threshold at 85C.
+    hot=.5-.004*(85-25)
+    require(hot<.33,"TN0702 hot threshold warning")
+    print("OPEN PTH KSEL: 2N7000 on-resistance at HCT VOH unqualified;"
+          " TN0702 hot leakage/row isolation at HCT VOL unqualified;"
+          " Ciss fixture differs from effective gate C. No promotion")
+
+
 def clock244_compare(base,cand):
     b,bp=base
     c,cp=cand
@@ -1142,6 +1223,14 @@ def clock244_compare(base,cand):
         else: raise ValueError(f"missed clock mutation {k}")
     clock244_budget()
     clock244_load_screen()
+    ksel_cumulative_paths(c,cp)
+    for k in (("U15","30"),("U15","13"),("U9","8"),("U101","1"),
+              ("R101","2"),("Q108","2"),("Q104","3")):
+        bad=cp|{k:("BAD_KSEL",*cp[k][1:])}
+        try: ksel_cumulative_paths(c,bad)
+        except ValueError as e: print("PASS negative cumulative KSEL",str(e))
+        else: raise ValueError(f"missed cumulative KSEL mutation {k}")
+    ksel_pth_gate_screen()
     print(CLOCK_MARKER)
 
 

@@ -98,9 +98,20 @@ monitor="""
      end else other_captures=other_captures+1;
    end
  end endgenerate
- always @(negedge clk) if(run && dq===8'bz) begin
-   idle_samples=idle_samples+1;
-   if(dut.mem_data!==8'hxx) $fatal(1,"U51 idle poison not active");
+ // This is a settled combinational invariant, not a destination
+ // capture aperture. A delayed DQ assignment and negedge clk can
+ // occur in the same simulation slot; mem_data is a continuous
+ // assignment scheduled after DQ. Sample one precision tick
+ // later (1ps at 1ns/1ps), leaving every register-edge assertion
+ // above at the original, unshifted capture instant.
+ always @(negedge clk) begin
+   #0.001;
+   if(run && dq===8'bz) begin
+     idle_samples=idle_samples+1;
+     if(dut.mem_data!==8'hxx)
+       $fatal(1,"U51 idle poison not active after settle dq=%h raw=%h mem=%h RAM_DRIVE=%h STORE_DRIVE=%h",
+              dq,dut.receiver_raw,dut.mem_data,dut.u40.drive,dut.store);
+   end
  end
 """
 anchor=" initial begin\n  #1;run=0;"

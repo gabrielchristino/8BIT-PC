@@ -2,11 +2,11 @@
   "schema_version": 1,
   "branch": "rev10/development",
   "latest": {
-    "sha": "e83f0a991136e0a429077faa7a867c60a0ff4582",
+    "sha": "eec7c3d8da5978c68f4e1dc365545bb069d762cc",
     "branch": "rev10/development",
     "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 48164177117,
-    "run_number": 234,
+    "run_id": 48168301113,
+    "run_number": 235,
     "attempt": 1,
     "validation_status": "failure",
     "plan": "success",
@@ -37,7 +37,7 @@
     },
     "full_regression": false,
     "report_verified": true,
-    "evidence_files": 608,
+    "evidence_files": 610,
     "missing_required_evidence": [],
     "fabrication_approved": false
   },

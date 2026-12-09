@@ -361,6 +361,79 @@ class Rgb332Dac(unittest.TestCase):
               "control thresholds, switching/settling, other topology "
               "or low-RON active DIP part and national supply; no promotion")
 
+    def test_buffered_high_impedance_dac_screen(self):
+        # Exploratory alternative, NOT an approved 69-CI candidate:
+        # three DIP 4053 plus one quad video amplifier replacing two
+        # TMUX1134. Isolate the ladder from the 75-ohm termination.
+        # AD8044 Rev B p2, +5V: Vos max 8mV over temperature,
+        # Ib max 4.5uA; 40ns typical settling to .1% at G=-1,
+        # 2V step, RL=2k to 2.5V. Not a G=+2 VGA guarantee.
+        # Gain 2 +/-1% is a proxy, 75ohm series 1% and load 2%.
+        # Retain 3.201..3.399V rail, 1% resistors, independent
+        # switch RON 0..225ohm from prior 4053 screen.
+        gmin=1.98*73.5/(73.5+75.75)
+        gmax=2.02*76.5/(76.5+74.25)
+        ideal_pass=[]
+        bounded_pass=[]
+        for scale in (1,2,4,8,16,32,64):
+            ideal=[]
+            bounded=[]
+            nodes=[]
+            for weights,shunt,step in ((RED_GREEN,143,.06),
+                                        ((437,301),147,.10)):
+                w=tuple(r*scale for r in weights)
+                s=parallel((shunt,LOAD))*scale
+                limits=tuple((r*.99,r*1.01+225) for r in w)
+                levels=[]
+                for code in range(1<<len(w)):
+                    lo=tuple(b if code&(1<<i) else a
+                             for i,(a,b) in enumerate(limits))
+                    hi=tuple(a if code&(1<<i) else b
+                             for i,(a,b) in enumerate(limits))
+                    # Amplifier input treated as high impedance;
+                    # scaled shunt replaces original load in ladder.
+                    def ratio(branches,sh):
+                        return sum(1/r for i,r in enumerate(branches)
+                                   if code&(1<<i))*parallel((*branches,sh))
+                    levels.append((ratio(lo,s*.99),ratio(hi,s*1.01)))
+                vmin=3.201*levels[-1][0]
+                vmax=3.399*levels[-1][1]
+                delta=3.201*min(b[0]-a[1] for a,b in zip(levels,levels[1:]))
+                z=parallel((s*1.01,*(r*1.01+225 for r in w)))
+                bias=4.5e-6*z
+                err=.008+bias
+                # Static offset cancels in same-channel adjacent
+                # steps; conservative independent bias error remains.
+                ideal.append(vmin>=.665 and vmax<=.77 and delta>step)
+                bounded.append(gmin*(vmin-err)>=.665 and
+                               gmax*(vmax+err)<=.77 and
+                               gmin*(delta-2*bias)>step)
+                nodes.append(z)
+                print("BUFFERED DAC CONDITIONAL scale",scale,"bits",len(w),
+                      "white",vmin,vmax,"step",delta,"Znode",z,
+                      "error allowance",err,"DC",ideal[-1],bounded[-1])
+            if all(ideal): ideal_pass.append(scale)
+            if all(bounded): bounded_pass.append(scale)
+            # Lumped node RC only, to 1%; explicitly not a cable or
+            # amplifier model. No timing credit for the amplifier.
+            for cap in (5,10,20,50):
+                rc=-math.log(.01)*max(nodes)*cap*.001
+                print("BUFFERED DAC RC CONDITIONAL",scale,cap,"pF",rc,"ns")
+            if scale==32:
+                self.assertGreater(-math.log(.01)*max(nodes)*20*.001,110)
+            if scale==64:
+                self.assertGreater(-math.log(.01)*max(nodes)*20*.001,128)
+        self.assertEqual(ideal_pass,[32,64])
+        self.assertEqual(bounded_pass,[])
+        # No guaranteed black level: AD8044 output swing in
+        # datasheet is measured with loads biased to 2.5V,
+        # not a 150-ohm VGA path to ground. Keep as open gate.
+        print("PASS buffered DAC sensitivity: ideal DC",ideal_pass,
+              "bounded DC",bounded_pass)
+        print("OPEN buffered DAC: no selected design; input impedance, "
+              "black level, actual gain/error, stability, settling, "
+              "switch parasitics, sourcing and additional IC count")
+
     def test_common_pth_regulator_reweighted_dac_screen(self):
         # Keep TMUX1134 and the existing eight bits. The LP2950CZ
         # 3.221..3.379V full DC band has only ~0.5mV downward reserve

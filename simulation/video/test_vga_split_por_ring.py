@@ -529,6 +529,101 @@ class ActClockFanoutScreen(unittest.TestCase):
         print("BLOCKER: ACT244 cross-branch hold and pulse budgets not closed")
 
 
+class NativeDipClockTreeScreen(unittest.TestCase):
+    def test_cd74act244e_clock_tree(self):
+        # U58 replacement only, no schematic change. TI SCHS287C
+        # pp8-9: CD74ACT244E at 5V, CL50pF, tr/tf3ns,
+        # tPLH/tPHL 2.5..8.7ns (-40..85C), CI max10pF.
+        # Keep oscillator's existing 15pF reference load and
+        # 31.25MHz. The 50pF buffer load is a test reference,
+        # not an absolute rating. No inference of channel skew.
+        ring=tuple(("U"+str(r),p) for r,p in
+                   ((1,3),(1,11),(2,3),(2,11),(3,3)))
+        frame=("U3",11)
+        capture=(("U5",3),("U5",11),("U6",3),("U6",11),
+                 ("U7",3),("U9",11),("U55",11))
+        sram=(("U45",3),("U46",3),("U46",11),("U47",3),
+              ("U9",3),("U55",3))
+        original=set(ring+(frame,)+capture+sram)
+        self.assertEqual(len(original),19)
+        # Four leaves fit behind ONE predriver at 10pF/input and
+        # 10pF route. Keep ring feedback together, capture U55A/B
+        # on same physical output, no parallel driver outputs.
+        groups=(ring,capture[:5],sram[:5],
+                (frame,capture[5],capture[6],sram[5]))
+        def validate(groups):
+            flat=tuple(p for g in groups for p in g)
+            if len(flat)!=len(set(flat)) or set(flat)!=original:
+                raise ValueError("clock endpoint conservation")
+            if not any(set(ring)<=set(g) for g in groups):
+                raise ValueError("split ring feedback")
+            if not any({("U55",3),("U55",11)}<=set(g) for g in groups):
+                raise ValueError("split POR stages")
+            return tuple(10+8*len(g) for g in groups)
+        self.assertEqual(validate(groups),(50,50,50,42))
+        with self.assertRaisesRegex(ValueError,"conservation"):
+            validate((groups[0][:-1],*groups[1:]))
+        with self.assertRaisesRegex(ValueError,"split ring"):
+            validate((groups[0][:-1]+(groups[3][0],),
+                      *groups[1:3],(groups[0][-1],)+groups[3][1:]))
+        with self.assertRaisesRegex(ValueError,"split POR"):
+            validate((groups[0],groups[1],
+                      groups[2][:-1]+(groups[3][-1],),
+                      groups[3][:-1]+(groups[2][-1],)))
+        # A common output for all six ring+FRAME FFs would remove
+        # that inter-output skew, but exceeds the 50pF reference
+        # with 8pF/sink and 10pF routing allocation.
+        self.assertEqual(10+8*6,58)
+        self.assertLessEqual(10+6*6,50) # conditional lower load
+        # One stage: four inputs maximum 40pF + 5pF route.
+        # Two stages: oscillator sees one input; predriver sees
+        # four inputs plus 10pF, exactly the reference limit.
+        self.assertEqual(5+4*10,45)
+        self.assertGreater(45,15)
+        self.assertEqual(5+10,15)
+        self.assertEqual(10+4*10,50)
+        self.assertGreater(10+5*10,50)
+        self.assertEqual(max(10+10*len(g) for g in groups),60)
+        # Common predriver does not cancel duty distortion.
+        # Reuse the historical pulse requirement of 7ns and
+        # +/-1ns routing/duty perturbation. Independent extrema
+        # at 50pF are a pessimistic screen, not measured skew.
+        results=[]
+        for stages in (1,2):
+            total=good=0
+            worst=float("inf")
+            for width,*ds in product((14.4,16,17.6),
+                                      *((2.5,8.7),)*(2*stages),(-1,1)):
+                delays,route=ds[:-1],ds[-1]
+                high=width+sum(delays[1::2])-sum(delays[::2])+route
+                margin=min(high,32-high)-7
+                total+=1
+                good+=margin>=0
+                worst=min(worst,margin)
+            results.append((total,good,round(worst,3)))
+        self.assertEqual(results,[(24,24,0.2),(96,84,-6)])
+        # Two equal worst-case duty-distortion allocations of
+        # 3.2ns are necessary for this symmetric allocation,
+        # and sufficient for the pulse-only arithmetic.
+        self.assertAlmostEqual((14.4-7-1)/2,3.2)
+        self.assertGreaterEqual(14.4-2*3.1-1,7)
+        self.assertLess(14.4-2*3.3-1,7)
+        # FRAME remains on another output. Holding the reference
+        # local skew and Qmin=3, only 0.5ns remains for channel
+        # skew after guard+reserve=2ns; 6.2ns is not a guaranteed
+        # intra-chip skew, but an uncorrelated sensitivity bound.
+        self.assertAlmostEqual(3-.5-2,.5)
+        self.assertLess(3-.5-(8.7-2.5)-2,0)
+        print("NATIVE DIP CLOCK TREE groups/load",tuple(map(len,groups)),
+              validate(groups),"XO direct/two-stage pF",45,15,
+              "predriver pF",50)
+        print("NATIVE DIP CLOCK TREE pulse corners",results,
+              "max equal duty distortion per stage ns",3.2)
+        print("OPEN U58: actual XO slew at load, buffer SSO/branch "
+              "skew and pulse shape, layout, POR and CPU/SRAM "
+              "integration; no CD74ACT244E promotion")
+
+
 def precise_monitor_limits(top, bottom, tolerance):
     falling, rising = [], []
     for a,b,v,i in product((1-tolerance,1+tolerance),

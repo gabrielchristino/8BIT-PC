@@ -3,20 +3,20 @@
 Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEERING_LOG.
 
 - Branch: rev10/development
-- Execução: [#252](https://github.com/gabrielchristino/8BIT-PC/actions/runs/48354610249) / tentativa 1
-- SHA validado: \`ea56cacb3aebc11f9a3dffbac0dad446b4b0429a\`
+- Execução: [#253](https://github.com/gabrielchristino/8BIT-PC/actions/runs/48362965955) / tentativa 1
+- SHA validado: \`f83be53dbe3d6d0c489b633686d61985bea058ea\`
 - Resultado da validação: **SUCCESS**
-- Escopo: parcial
-- Evidências: 682
+- Escopo: completo
+- Evidências: 790
 - Evidências obrigatórias ausentes: []
-- Último sucesso: #252 / tentativa 1 / ea56cacb3aeb
-- Última regressão completa aprovada: #238 / tentativa 1 / d40c5e7e8196
+- Último sucesso: #253 / tentativa 1 / f83be53dbe3d
+- Última regressão completa aprovada: #253 / tentativa 1 / f83be53dbe3d
 - Fabricação: **BLOCKED**
 
 | Módulo | Resultado |
 |---|---|
 | plan | success |
-| inventory | skipped |
+| inventory | success |
 | digital | success |
 | asymmetric | success |
 | combined | success |
@@ -24,14 +24,14 @@ Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEE
 | reset-timing | success |
 | skew | success |
 | refined | success |
-| keyboard | skipped |
+| keyboard | success |
 | keyboard-core | success |
 | video | success |
 | consolidate | success |
 
 ## Última contagem de CIs observada em XML exportado
 
-SHA: \`d40c5e7e81966073157cf833954ba4f9a8005963\` / execução #238 / tentativa 1.
+SHA: \`f83be53dbe3d6d0c489b633686d61985bea058ea\` / execução #253 / tentativa 1.
 Pode pertencer a revisão anterior; não implica promoção do candidato.
 
 | Projeto | CIs | Tipos |

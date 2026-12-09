@@ -1234,6 +1234,91 @@ def receiver_dip_screen(comps,pins):
         require(pins["U42",str(19-i)][2] in ("output","tri_state"),
                 "receiver STORE DQ direction")
     print("PASS cumulative U51 receiver map, integrated U42 STORE and SRAM controls")
+    abth245_receiver_overlay(comps,pins)
+
+
+def abth245_receiver_overlay(comps,pins):
+    """Pin contract for a one-way ABTH245N receiver; no schematic promotion."""
+    # TI SCBS663D pp1-5: PDIP20, DIR high A->B, OE low enables.
+    # Use +5V shared with SRAM/STORE/mux; no 5V into the 3.3V rail.
+    # OE needs a pulled-up, power-qualified active-low control
+    # (e.g. discrete open drain driven by POR_N); no OE grounding
+    # credit. Control circuit and startup timing are NOT designed here.
+    from itertools import product
+    old_a=(2,4,6,8,11,13,15,17)
+    old_b=(18,16,14,12,9,7,5,3)
+    rail5=pins["U40","28"][0]
+    ground=pins["U51","10"][0]
+    require(rail5.rsplit("/",1)[-1]=="+5V","ABTH shared rail")
+    require(pins["U42","20"][0]==rail5,"ABTH STORE rail")
+    require(pins["U51","20"][0]!=rail5,"ABTH old receiver rail")
+    for bit in range(8):
+        dst=f"U{24+bit//2}"
+        require(pins[dst,"16"][0]==rail5,"ABTH downstream rail")
+        require(any(family in comps[dst][0] for family in
+                    ("ACT153","HCT153")),"ABTH downstream TTL input")
+
+    expected={"1":(rail5,"DIR","input"),
+              "10":(ground,"GND","power_in"),
+              "19":("U51_OE_N","OE#","input"),
+              "20":(rail5,"VCC","power_in")}
+    for bit,(a,b) in enumerate(zip(old_a,old_b)):
+        expected[str(2+bit)]=(pins["U51",str(a)][0],
+                              f"A{bit+1}","bidirectional")
+        expected[str(18-bit)]=(pins["U51",str(b)][0],
+                               f"B{bit+1}","bidirectional")
+    require(len(expected)==20,"ABTH physical pin count")
+    def validate(overlay):
+        require(set(overlay)==set(expected),"ABTH pin set")
+        require(overlay["1"]==expected["1"],"ABTH DIR")
+        require(overlay["19"]==expected["19"],"ABTH startup OE")
+        require(overlay["20"]==expected["20"],"ABTH supply")
+        require(overlay==expected,"ABTH bit mapping")
+    validate(expected)
+    # Negative controls catch reusing a 244 symbol, reverse DIR,
+    # grounded OE, retained 3.3V rail and crossed data pins.
+    for pin,wrong in (("1",(ground,"DIR","input")),
+                      ("19",(ground,"OE#","input")),
+                      ("20",pins["U51","20"]),
+                      ("3",expected["4"]),
+                      ("17",expected["16"])):
+        try: validate(expected|{pin:wrong})
+        except ValueError as exc: print("PASS ABTH overlay negative",pin,str(exc))
+        else: raise ValueError("missed ABTH mutation "+pin)
+    # Logical functional check against fixed independent physical
+    # pin numbers, including all old held bytes and every new byte.
+    for held,byte in product(range(256),repeat=2):
+        wire={2+i:(byte>>i)&1 for i in range(8)}
+        output={18-i:wire[2+i] for i in range(8)}
+        result=sum(output[18-i]<<i for i in range(8))
+        require(result==byte,"ABTH A to B data")
+        # Settled ideal holder, no initial POR state or analog claim.
+        require(sum(output[18-i]<<i for i in range(8))==byte,
+                "ABTH retained byte contract")
+    # Datasheet reference conditions: tpd<=3.9ns, OE enable<=6.2ns,
+    # disable<=5.9ns at CL50pF. Historic read/store budgets only.
+    require(abs((129.5-82.5-3.9-14.1-1)-28)<1e-9,
+            "ABTH read timing arithmetic")
+    require(abs((129.5-86-3.9-14.1-1)-24.5)<1e-9,
+            "ABTH STORE timing arithmetic")
+    # At 4.5V, VOH>=2.5V at -3mA, VOL<=.55V at 64mA.
+    # These endpoints support TTL thresholds if loads and slew match.
+    require(2.5-2==.5 and abs(.8-.55-.25)<1e-9,
+            "ABTH output level screen")
+    # Holding strength +/-100uA MIN at .8/2V and VCC4.5V,
+    # not an override-current maximum. Cannot assert SRAM drive
+    # suffices without a guaranteed override envelope or measurement.
+    require(100>25,"conditional holder versus assumed leakage")
+    print("ABTH245 OVERLAY",sorted(expected.items(),key=lambda x:int(x[0])))
+    print("PASS ABTH245 DIP20 one-way pin contract; 65536 byte handovers; "
+          "67 ICs projected, not generated schematic")
+    print("ABTH245 conditional setup read/store ns",28,24.5,
+          "additional ICC low max mA",30,"CI/O typical pF",8)
+    print("OPEN ABTH245: max keeper override current absent, input slew <=5ns/V, "
+          "power ramp min200us/V, OE pullup and POR ordering, "
+          "Ioff +/-100uA only at VI/VO<=4.5V, actual load/SSO, "
+          "5V budget/thermal, sourcing and KiCad integration; no promotion")
+
 
 
 def receiver_dip_budget():

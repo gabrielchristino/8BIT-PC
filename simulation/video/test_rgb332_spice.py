@@ -30,16 +30,20 @@ def switch_control(bit, on_reference, *, initial=3, steps=STEPS, slow_bit=2,
 
 def measure(load_pf, *, cable, length_m=5.0, weights=RED_GREEN, shunt=RG_SHUNT,
             initial=3, steps=STEPS, reference=REFERENCE,
-            adapter_pf=0, adapter_ohm=0, extra_skew_ns=0):
+            adapter_pf=0, adapter_ohm=0, extra_skew_ns=0,
+            protection_pf=4, protection_leak_a=0):
     if cable and length_m <= 0:
         raise ValueError('Cable length must be positive')
+    if protection_pf < 0:
+        raise ValueError('Protection capacitance must be nonnegative')
     scale = length_m / 5.0
     lines = [
         'Rev10 switched resistor channel',
         f'VREF ref 0 {reference}',
         f'R_SHUNT driver 0 {shunt}',
         '.options method=gear reltol=1e-6',
-        'C_SOURCE driver 0 24p',
+        f'C_SOURCE driver 0 {20 + protection_pf}p',
+        f'I_PROTECTION driver 0 {protection_leak_a}',
         f'R_RECEIVER output 0 {LOAD}',
         f'C_RECEIVER output 0 {load_pf}p',
     ]
@@ -231,6 +235,66 @@ class Rgb332Spice(unittest.TestCase):
         print("PASS TMUX PTH adapter sensitivity",sum(passed.values()),"/5")
         print("OPEN actual adapter pin map, parasitics/inductance, crosstalk, "
               "supply decoupling, PVT, sourcing, assembly and physical tests")
+
+    def test_axial_protection_loading_screen(self):
+        # U306 replacement exploration: retain existing TMUX DAC,
+        # source shunt, cable and gates. TPD7S019 RGB capacitance
+        # 2.5pF typical (TI product page); existing conservative
+        # model uses 4pF. LCE6.5A axial TVS lists 100pF, not a
+        # qualified substitute: no clamp/IEC equivalence inferred.
+        # https://www.ti.com/product/TPD7S019
+        # https://www.mouser.com/ProductDetail/Littelfuse/LCE6.5A
+        # Sweep hypothetical connector shunt capacitance at source,
+        # not at receiver. No diode forward/reverse model here.
+        channels = (
+            ("RG",RED_GREEN,143,3,((200,4),(360,7),(520,0))),
+            ("B",(437,301),147,1,((200,2),(360,3),(520,0))),
+        )
+        passes = []
+        for cap in (4,10,30,100,220,470):
+            errors = []
+            for name,w,s,initial,steps in channels:
+                for rail in (3.201,3.399):
+                    for cable,receiver in ((False,400),(True,30)):
+                        values=measure(receiver,cable=cable,length_m=1.5,
+                            weights=w,shunt=s,initial=initial,steps=steps,
+                            reference=rail,protection_pf=cap)
+                        rline=.15 if cable else 0
+                        for label,(_,code) in zip(("carry","white","blank"),
+                                                 steps,strict=True):
+                            target=voltage(code,tuple(r+RON for r in w),
+                                s,LOAD+rline,rail)*LOAD/(LOAD+rline)
+                            errors.extend(abs(values[f"{label}_{edge}"]-target)
+                                          for edge in ("min","max"))
+            passed=max(errors)<=.007
+            passes.append(passed)
+            print("AXIAL VGA PROTECTION CAP CONDITIONAL",cap,"pF",
+                  "worst error V",max(errors),"pass",passed,flush=True)
+        self.assertTrue(passes[0],"existing protection loading reference")
+        self.assertEqual(len(passes),6)
+        # Constant sink leakage is a stress proxy, NOT a guaranteed
+        # leakage at RGB voltage for any TVS. Use white, not negative
+        # blank voltage where the sink model would be unphysical.
+        for leak in (0,10e-6,50e-6,100e-6,1e-3):
+            values=measure(400,cable=False,weights=(437,301),shunt=147,
+                initial=1,steps=((200,2),(360,3),(520,0)),
+                reference=3.399,protection_leak_a=leak)
+            target=voltage(3,(437+RON,301+RON),147,LOAD,3.399)
+            error=max(abs(values[f"white_{edge}"]-target)
+                      for edge in ("min","max"))
+            print("AXIAL VGA PROTECTION LEAK CONDITIONAL",leak,"A",
+                  "white error V",error,flush=True)
+            if leak==0: self.assertLessEqual(error,.007)
+            if leak==1e-3: self.assertGreater(error,.007)
+        bad=measure(400,cable=False,weights=(437,301),shunt=147,
+                    initial=1,steps=((200,2),(360,3),(520,0)),
+                    reference=3.399,protection_pf=2000)
+        self.assertGreater(bad["blank_min"],.007)
+        print("PASS axial VGA protection loading screen",sum(passes),"/6")
+        print("OPEN U306: RGB clamp/IEC, actual TVS capacitance vs bias, "
+              "leakage vs temperature, pin/lead inductance, surge return, "
+              "sync drivers/termination, power-off and national supply; "
+              "no hardware promotion")
 
     def test_excessive_load_capacitance(self):
         results = measure(2000, cable=True)

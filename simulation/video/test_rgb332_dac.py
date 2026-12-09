@@ -894,6 +894,65 @@ class Rgb332Dac(unittest.TestCase):
               "independent short/IEC protection, power-off injection; "
               "no schematic or IC removal")
 
+    def test_sync_power_off_rail_clamp_screen(self):
+        # U306 alternative: reuse ACT08 and add axial Schottky
+        # clamps at the driver side of R313/R314 (33.2ohm).
+        # TI SCAS535E p4: output clamp abs max +/-20mA,
+        # recommended output current +/-24mA in powered operation.
+        # Nexperia BAT85 2012 p3: Cd<=10pF at VR=1V/25C;
+        # VF<=.4V at 10mA and <=.8V at 100mA, both 25C.
+        # Fixed VF below is a conditional proxy, NOT a diode model
+        # or safe-clamp guarantee. Consider external DC fault drive
+        # while ISA-1 is off; normal VGA receiver is not a source.
+        from itertools import product
+        def response(vext,rs,vf,n,bleed,cap,t):
+            r=rs+33.2*.99
+            drive=max(0.,vext-vf)
+            g=n/r+1/bleed
+            vinf=(n*drive/r)/g
+            rail=vinf*(-math.expm1(-t*g/cap))
+            per_pin=max(0.,(drive-rail)/r) if n else 0.
+            return rail,vinf,per_pin
+        cases=0
+        worst_rail=0.
+        best_rail=math.inf
+        for vext,rs,vf,n,bleed,cap in product(
+                (3.3,5.5),(33.,50.,75.),(.2,.4,.8),(1,2),
+                (100.,1000.,10000.),(10e-6,47e-6,100e-6)):
+            rail,vinf,ipin=response(vext,rs,vf,n,bleed,cap,.1)
+            _,_,initial=response(vext,rs,vf,n,bleed,cap,0.)
+            self.assertGreaterEqual(initial,ipin)
+            self.assertLessEqual(rail,vinf)
+            self.assertGreater(rail,.5)
+            # 0.5V is an illustrative off-rail diagnostic threshold,
+            # not a guaranteed CPU brownout/reset or safety limit.
+            best_rail=min(best_rail,rail)
+            worst_rail=max(worst_rail,rail)
+            cases+=1
+        self.assertEqual(cases,324)
+        rail,vinf,ipin=response(5.5,50,.4,2,1000,47e-6,.001)
+        self.assertGreater(rail,1.5)
+        self.assertGreater(vinf,4.8)
+        self.assertGreater(response(5.5,50,.4,2,1000,47e-6,0)[2],.020)
+        # Positive isolation control: ideal disconnected fault path.
+        self.assertEqual(response(5.5,50,.4,0,1000,47e-6,.1),(0.,0.,0.))
+        # KCL at equilibrium for this simple constant-drop network.
+        self.assertAlmostEqual(2*(5.5-.4-vinf)/(50+33.2*.99),
+                               vinf/1000)
+        # No voltage across a powered-off output can be justified
+        # by the absolute maximum clamp rating alone. External
+        # clamp diversion does not guarantee zero internal current.
+        print("SYNC OFF RAIL CLAMP CONDITIONAL",cases,
+              "off-rail after 100ms V",best_rail,worst_rail,
+              "example at 1ms V",rail,"steady V",vinf,
+              "example initial per-pin mA",
+              response(5.5,50,.4,2,1000,47e-6,0)[2]*1000)
+        print("PASS sync rail clamp fault screen; passive rail clamp "
+              "not sufficient for power-off isolation")
+        print("OPEN U306 retain: actual source fault model, clamp "
+              "sharing, rail sink/isolation, IEC and layout; "
+              "advance other DIP blockers rather than assume protection")
+
     def test_first_order_settling(self):
         # These switching numbers use the datasheet test loads, plus a separately lumped load.
         before_settling_ns = 13 + 10 + 22

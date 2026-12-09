@@ -27,6 +27,61 @@ monitor="""
  integer reads_after_oe_release=0, forwarded_reads=0, sram_reads=0;
  integer forward_after_disable=0;
  integer reads_by_dst[0:4];
+ // Measure actual continuous undriven intervals, not the count
+ // of sampled idle cycles. Track only complete intervals while
+ // RUN is high; separately report right-censored final interval.
+ // Do not modify DQ, OE, clocks or the independent trace oracle.
+ realtime dq_idle_begin=-1, dq_idle_max=0, dq_idle_sum=0;
+ realtime dq_idle_max_after_high=0, dq_idle_max_after_low=0;
+ integer dq_idle_count=0, dq_idle_over_320=0;
+ integer dq_idle_after_high=0, dq_idle_after_low=0;
+ integer dq_idle_unknown_origin=0, dq_idle_interrupted=0;
+ reg [7:0] dq_last_driven=0, dq_idle_origin=0;
+ reg dq_last_valid=0, dq_origin_valid=0;
+ always @(dq or run) begin : dq_idle_edges
+   realtime duration;
+   if(run!==1'b1) begin
+     if(dq_idle_begin>=0) dq_idle_interrupted=dq_idle_interrupted+1;
+     dq_idle_begin=-1;
+     dq_last_valid=0;
+   end else if(dq===8'bz) begin
+     if(dq_idle_begin<0) begin
+       dq_idle_begin=$realtime;
+       dq_idle_origin=dq_last_driven;
+       dq_origin_valid=dq_last_valid;
+     end
+   end else begin
+     if(dq_idle_begin>=0) begin
+       duration=$realtime-dq_idle_begin;
+       dq_idle_begin=-1;
+       if(duration>0) begin
+         dq_idle_count=dq_idle_count+1;
+         dq_idle_sum=dq_idle_sum+duration;
+         if(duration>dq_idle_max) dq_idle_max=duration;
+         // Diagnostic only: 20pF*0.4V/25uA=320ns.
+         // Not a measured leakage, guaranteed retention or gate.
+         if(duration>=320) dq_idle_over_320=dq_idle_over_320+1;
+         if(!dq_origin_valid)
+           dq_idle_unknown_origin=dq_idle_unknown_origin+1;
+         else begin
+           if(|dq_idle_origin) begin
+             dq_idle_after_high=dq_idle_after_high+1;
+             if(duration>dq_idle_max_after_high)
+               dq_idle_max_after_high=duration;
+           end
+           if(dq_idle_origin!==8'hff) begin
+             dq_idle_after_low=dq_idle_after_low+1;
+             if(duration>dq_idle_max_after_low)
+               dq_idle_max_after_low=duration;
+           end
+         end
+       end
+     end
+     dq_last_valid=(^dq!==1'bx);
+     if(dq_last_valid) dq_last_driven=dq;
+   end
+ end
+
  reg last_write_valid=0;
  reg [14:0] last_write_addr;
  reg [7:0] last_write_data;
@@ -123,6 +178,17 @@ tb=tb.replace(mark,"""  if(!mem_captures || !idle_samples || !other_captures ||
      !sram_reads || !forwarded_reads ||
      mem_captures!=sram_reads+forwarded_reads)
     $fatal(1,"U51 missing read/forward/idle/non-read coverage");
+  if(!dq_idle_count || !dq_idle_after_high || !dq_idle_after_low ||
+     dq_idle_max<=0 || dq_idle_sum<dq_idle_max)
+    $fatal(1,"U51 missing continuous idle interval coverage");
+  $display("U51 DQ IDLE completed=%0d total_ns=%0.3f max_ns=%0.3f ge320ns=%0d",
+           dq_idle_count,dq_idle_sum,dq_idle_max,dq_idle_over_320);
+  $display("U51 DQ IDLE origin high=%0d low=%0d unknown=%0d max_after_high_ns=%0.3f max_after_low_ns=%0.3f",
+           dq_idle_after_high,dq_idle_after_low,dq_idle_unknown_origin,
+           dq_idle_max_after_high,dq_idle_max_after_low);
+  $display("U51 DQ IDLE reset_interrupted=%0d final_censored_ns=%0.3f",
+           dq_idle_interrupted,dq_idle_begin>=0?$realtime-dq_idle_begin:0.0);
+  $display("OPEN DQ analog slew/retention: high-Z duration is a digital observation only");
   $display("U51 READ OWNERSHIP sram=%0d forwarded=%0d",sram_reads,forwarded_reads);
   $display("U51 CONDITIONAL aperture post_OE=%0d forward_after_disable=%0d max_OE_age=%0.3fns min_observed_bus_hold=%0.3fns",
            reads_after_oe_release,forward_after_disable,max_release_age,min_bus_hold);

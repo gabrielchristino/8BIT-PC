@@ -570,6 +570,94 @@ class Rgb332Dac(unittest.TestCase):
               "characterize actual output I-V, VOL black, package current, "
               "slew, SSO, 75ohm cable, protection and firmware")
 
+    def test_regulated_lvc244_dip_dac_screen(self):
+        # Candidate: keep U301/U302 blanking, U305 LP2950 and U306,
+        # replace U303/U304 by ONE SN74LVC244AN PDIP20 at RGB_VREF.
+        # 66 CIs projected, six outputs for RGB222 (eight for RGB332).
+        # TI SCAS414AG pp5-8: 5.5V-tolerant inputs, VIH2/VIL.8,
+        # VOH>=2.4V at 3V/-12mA, <=85C; VOL<=.2V at 100uA,
+        # 24mA recommended at 3V, 100mA aggregate absolute max,
+        # tpd max5.9ns at 3.3+/-0.3V up to 85C.
+        # Model R=0..Rout independently; not a vendor R guarantee.
+        from itertools import product
+        grids=(
+            ((1100,1150,1210,1240,1300),(510,560,604,620,680),
+             (249,270,287,301,309,330)),
+            ((390,412,430,437,442,453,470,499,510),
+             (249,270,287,301,309,330,348,360)),
+        )
+        low,high=3.201,3.399
+        def metrics(w,s,rout):
+            limits=tuple((r*.99,r*1.01+rout) for r in w)
+            levels=[]
+            for code in range(1<<len(w)):
+                lo=tuple(b if code&(1<<i) else a
+                         for i,(a,b) in enumerate(limits))
+                hi=tuple(a if code&(1<<i) else b
+                         for i,(a,b) in enumerate(limits))
+                levels.append((voltage(code,lo,s*.99,LOAD*.98,1),
+                               voltage(code,hi,s*1.01,LOAD*1.02,1)))
+            return (low*levels[-1][0],high*levels[-1][1],
+                    low*min(b[0]-a[1] for a,b in zip(levels,levels[1:])),
+                    parallel((s*.99,*(r*.99 for r in w))),
+                    parallel((s*1.01,*(r*1.01+rout for r in w))),
+                    high/(.99*min(w)),
+                    high*(3*sum(1/(r*.99) for r in w)+1/(BLEED*.99)))
+        def accept(m,step):
+            a,b,d,zlo,zhi,branch,total=m
+            # Three identical channels is a conservative independent
+            # package current screen, not a combined RGB332 search.
+            return (a>=.665 and b<=.77 and d>step and zlo>=67.5
+                    and zhi<=82.5 and branch<=.012 and total<.065)
+        cases=((0,144,48),(9.8,7,10),(15,0,4),(20,0,0),
+               (25,0,0),(35,0,0),(50,0,0))
+        for rout,n3,n2 in cases:
+            counts=[]
+            for grid,step in zip(grids,(.06,.10),strict=True):
+                counts.append(sum(accept(metrics(w,s,rout),step)
+                                  for w,s in product(product(*grid),
+                                    (120,130,133,137,143,147,150,160))))
+            self.assertEqual(counts,[n3,n2])
+            print("REGULATED LVC DIP CONDITIONAL Rout",rout,"3bit/2bit",*counts)
+        # Representative RGB222 solution in the 15-ohm proxy.
+        w,s=(442,287),143
+        m=metrics(w,s,15)
+        self.assertTrue(accept(m,.10))
+        self.assertFalse(accept(metrics(w,s,20),.10))
+        # Exhaustively solve nominal colors using six independent
+        # outputs; no shared outputs and no output-enable blanking.
+        colors=set()
+        max_dc=0
+        for word in range(64):
+            codes=((word>>4)&3,(word>>2)&3,word&3)
+            v=tuple(voltage(c,w,s,LOAD,high) for c in codes)
+            colors.add(v)
+            current=sum(sum((high-node)/r for i,r in enumerate(w)
+                            if code&(1<<i))
+                        for code,node in zip(codes,v,strict=True))
+            max_dc=max(max_dc,current+high/BLEED)
+        self.assertEqual(len(colors),64)
+        self.assertLess(max_dc,m[-1])
+        # Datasheet loaded voltage points alone are too loose to
+        # guarantee the proxy. Even granting VOH=2.4V as a lower
+        # source endpoint at the operating rail (not specified there),
+        # a fixed ideal divider cannot cover that and 3.399V.
+        self.assertGreater(high/2.4,.77/.665)
+        # 15 ohm at 12mA would require <=180mV droop. The 3V
+        # datasheet point permits 600mV, not a linear Rout inference.
+        self.assertGreater(3.0-2.4,15*.012)
+        # Illustrative black-level sensitivity only; 7mV is the
+        # earlier settling error scale, not a new black acceptance gate.
+        black_gain=voltage(3,w,s,LOAD,1)
+        print("REGULATED LVC DIP candidate",w,s,"white/step/Z/short",m,
+              "nominal DC max mA",1000*max_dc,
+              "equal low voltage for 7mV black",.007/black_gain)
+        print("PASS regulated LVC DIP sensitivity; 64-color candidate "
+              "conditional on independently verified Rout <=15ohm")
+        print("OPEN LVC244: loaded VOH/VOL, output I-V, black, "
+              "supply transients, SSO, short protection, cable and "
+              "actual national stock; no hardware promotion")
+
     def test_common_pth_regulator_reweighted_dac_screen(self):
         # Keep TMUX1134 and the existing eight bits. The LP2950CZ
         # 3.221..3.379V full DC band has only ~0.5mV downward reserve

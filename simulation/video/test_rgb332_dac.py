@@ -1005,6 +1005,55 @@ class Rgb332Dac(unittest.TestCase):
               "Transition excursions require timed switch/cable model; "
               "no physical waveform or final circuit qualification.")
 
+    def test_direct_rgb222_e24_supply_contract(self):
+        # Independent Thevenin proxy endpoints, NOT guaranteed ACT08
+        # output resistance. 23.3/26.7 ohm are sensitivity cases only.
+        # Preserve full 4.5..5.5V rejection; narrower ranges are
+        # hypothetical voltages AT the output driver supply pins.
+        from itertools import product
+        results={}
+        for weights,rail,ron in product(
+                ((806,392),(820,390)),
+                ((4.5,5.5),(4.85,5.15),(4.9,5.1),(4.95,5.05)),
+                (0,10,23.3,26.7)):
+            levels=[]
+            impedances=[]
+            for code in range(4):
+                values=[]
+                for tolerances in product((.99,1.01),repeat=3):
+                    for drivers in product((0,ron),repeat=2):
+                        rs=tuple(w*t+d for w,t,d in zip(weights,tolerances[:2],drivers))
+                        sh=110*tolerances[2]
+                        z=parallel((*rs,sh))
+                        impedances.append(z)
+                        for load,vcc in product((73.5,76.5),rail):
+                            values.append(voltage(code,rs,sh,load,vcc))
+                levels.append((min(values),max(values)))
+            step=min(b[0]-a[1] for a,b in zip(levels,levels[1:]))
+            zlo,zhi=min(impedances),max(impedances)
+            ok=(levels[3][0]>=.665 and levels[3][1]<=.770
+                and step>.100 and zlo>=67.5 and zhi<=82.5)
+            results[weights,rail,ron]=ok
+            print("DIRECT RGB222 E24 CONDITIONAL",weights,rail,ron,
+                  "white",levels[3],"step",step,"Z",zlo,zhi,ok)
+        self.assertEqual(len(results),32)
+        for weights in ((806,392),(820,390)):
+            self.assertFalse(results[weights,(4.5,5.5),0])
+            self.assertTrue(results[weights,(4.85,5.15),10])
+            self.assertFalse(results[weights,(4.85,5.15),23.3])
+            self.assertTrue(results[weights,(4.95,5.05),26.7])
+        self.assertTrue(results[(806,392),(4.9,5.1),23.3])
+        self.assertFalse(results[(820,390),(4.9,5.1),23.3])
+        # Actual output low voltage can lift black above ideal zero.
+        # Stress separately with a fixed offset, not a vendor curve.
+        for weights in ((806,392),(820,390)):
+            rs=tuple(w*.99 for w in weights)
+            black=.44*sum(1/r for r in rs)/(sum(1/r for r in rs)+1/(110*1.01)+1/76.5)
+            self.assertGreater(black,.007)
+            print("DIRECT RGB222 VOL sensitivity (not black limit)",weights,black)
+        print("OPEN actual ACT08 loaded I-V/VOL and local supply ripple/drop; "
+              "no narrower supply contract adopted; E24 not promoted.")
+
     def test_first_order_settling(self):
         # These switching numbers use the datasheet test loads, plus a separately lumped load.
         before_settling_ns = 13 + 10 + 22

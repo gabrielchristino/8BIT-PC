@@ -124,6 +124,11 @@ class Report(unittest.TestCase):
                 self.assertFalse(report["success"])
                 self.assertIn("inventory/raster67-analog-pth-audit",report["missing_required_evidence"])
             analog.write_text("PASS 67 CI analog LP2950CZ TO92 trial, 62 PTH; electrical and fabrication BLOCKED\n")
+            abth=p.parent/"raster67-abth245-audit.txt"
+            for text in (None,"","PASS incomplete ABTH trial\n"):
+                if text is not None: abth.write_text(text)
+                self.assertIn("inventory/raster67-abth245-audit",build(needs,["inventory"],root)["missing_required_evidence"])
+            abth.write_text("PASS 67 CI ABTH245 DIP trial, 63 PTH positions; electrical and fabrication BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

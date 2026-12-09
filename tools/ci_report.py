@@ -28,6 +28,7 @@ def build(needs, selected, root):
             ("raster67-factored-vga","PASS raster67 factored VGA logic equivalence; exploratory only"),
             ("raster67-otp-audit","PASS raster67 OTP alternatives exhaustive comparison; electrical and fabrication qualification BLOCKED"),
             ("raster67-analog-pth-audit","PASS 67 CI analog LP2950CZ TO92 trial, 62 PTH; electrical and fabrication BLOCKED"),
+            ("raster67-abth245-audit","PASS 67 CI ABTH245 DIP trial, 63 PTH positions; electrical and fabrication BLOCKED"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),
             ("raster67-flash5-audit","PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"),
             ("raster67-ram-audit","PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"),

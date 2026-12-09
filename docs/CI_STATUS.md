@@ -3,13 +3,13 @@
 Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEERING_LOG.
 
 - Branch: rev10/development
-- Execução: [#251](https://github.com/gabrielchristino/8BIT-PC/actions/runs/48349205517) / tentativa 1
-- SHA validado: \`09d39d195490a41849391dbf07568d8d8cdc6a60\`
+- Execução: [#252](https://github.com/gabrielchristino/8BIT-PC/actions/runs/48354610249) / tentativa 1
+- SHA validado: \`ea56cacb3aebc11f9a3dffbac0dad446b4b0429a\`
 - Resultado da validação: **SUCCESS**
 - Escopo: parcial
 - Evidências: 682
 - Evidências obrigatórias ausentes: []
-- Último sucesso: #251 / tentativa 1 / 09d39d195490
+- Último sucesso: #252 / tentativa 1 / ea56cacb3aeb
 - Última regressão completa aprovada: #238 / tentativa 1 / d40c5e7e8196
 - Fabricação: **BLOCKED**
 

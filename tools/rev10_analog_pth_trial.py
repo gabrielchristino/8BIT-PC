@@ -330,6 +330,77 @@ def master_clock_act541_termination_screen(comps,pins):
           "SSO and termination waveform. No schematic promotion.")
 
 
+def master_clock_xo_contract(comps,pins):
+    """Audit source loading before replacing U58; no schematic promotion."""
+    from itertools import product
+    # Epson SG-8101series_E_Ver2.0 p2: L_CMOS <=15pF.
+    # https://download.epsondevice.com/td/pdf/app/SG-8101CA_en.pdf
+    # TI SCHS285B p8: ACT541 CI <=10pF, tPLH/tPHL 2.1..7.5ns
+    # at 50pF fixture, -40..85C, min at 5.5V. These independent
+    # limits do not specify skew or guarantee a cascaded pulse.
+    def source_audit(p):
+        for r,k,n in (("X56",1,"+3V3"),("X56",2,"GND"),
+                      ("X56",3,"XO_OUT"),("X56",4,"+3V3"),
+                      ("R3",1,"XO_OUT"),("R3",2,"XO_DAMPED"),
+                      ("J8",1,"XO_DAMPED"),("J8",2,"CLK_SOURCE"),
+                      ("J8",3,"CLK_EXT"),("R5",1,"CLK_SOURCE"),
+                      ("U58",12,"CLK_SOURCE")):
+            expect(p,r,k,n)
+        for key,ends in ((("X56","3"),{("X56","3"),("R3","1")}),
+                         (("R3","2"),{("R3","2"),("J8","1")}),
+                         (("U58","12"),{("U58","12"),("J8","2"),("R5","1")})):
+            require({k for k,v in p.items() if v[0]==p[key][0]}==ends,
+                    "XO source endpoints "+str(key))
+    require(comps["X56"][0]=="SG-8101CA 31.250000MHz TCHPB","XO exact MPN")
+    require(comps["R3"][0]=="22R","XO damping value")
+    source_audit(pins)
+    for k in (("X56","3"),("R3","2"),("J8","1"),("U58","12")):
+        try: source_audit(pins|{k:("BAD_XO",*pins[k][1:])})
+        except ValueError: print("PASS XO negative",k)
+        else: raise ValueError("XO mutation missed "+str(k))
+    # Series resistor does not remove the downstream capacitive
+    # load. Treat source wiring/selector/probe capacitance as a
+    # separate assumed budget, not an extracted value.
+    for n,w in product((1,3,5,8),(0,2,5,10)):
+        load=n*10+w
+        require((load<=15)==(n==1 and w<=5),"XO maximum-C screen")
+        print("ACT541 XO CONDITIONAL",n,"inputs",w,"extra pF",load,load<=15)
+    # Alternative: one common channel drives FOUR second-stage
+    # channels inside the same DIP. ALL loads use the second
+    # stage, so no intentional one-stage/two-stage clock crossing.
+    # Keep ring+FRAME, SRAM and POR pairs together; merge the
+    # two capture-pair sinks with POR. Timing still not closed.
+    def sinks(pin):
+        k=("U58",str(pin))
+        return {a for a,v in pins.items() if v[0]==pins[k][0]}-{k}
+    ring,capture,memory=(sinks(p) for p in (16,3,6))
+    por={("U55","3"),("U55","11")}
+    pair={("U7","3"),("U9","11")}
+    groups=(ring,memory-por,capture-por-pair,por|pair)
+    flat=[k for group in groups for k in group]
+    require(len(flat)==len(set(flat))==19 and set(flat)==ring|capture|memory,
+            "common stage endpoint conservation")
+    require([len(g) for g in groups]==[6,5,4,4],"common stage groups")
+    for n,w in product((3,4,5),(2,5,10)):
+        load=n*10+w
+        print("ACT541 COMMON STAGE CONDITIONAL",n,w,load,load<=50)
+        require((load<=50)==(n<=4),"common stage load fixture")
+    for ci,wire in product((3,5,8,10),(2,5,10)):
+        branch=max(len(g)*ci+wire for g in groups)
+        print("ACT541 FINAL STAGE CONDITIONAL",ci,wire,branch,branch<=50)
+    require(max(len(g)*8+10 for g in groups)==58,"ring still over fixture")
+    # Independent delay extrema at the specified test fixture:
+    # a two-stage common path can narrow pulses in each stage.
+    # Nominal 16ns input; actual oscillator duty and correlated
+    # delays must be established. No claim of actual minimum.
+    spread=7.5-2.1
+    require(abs(16-2*spread-5.2)<1e-9,"two-stage pulse sensitivity")
+    print("ACT541 COMMON STAGE CONDITIONAL nominal pulse proxy ns",16-2*spread)
+    print("OPEN common stage: actual input edge, 15pF XO load, 58pF "
+          "ring branch, stage pulse narrowing, PVT/SSO and interbranch "
+          "timing. Retain CDC328. X56 is itself SMD, counted as X not U.")
+
+
 def receiver_feedback_screen(comps,pins):
     # TI SCLA015 (2001) p9 fig8: positive feedback from a
     # noninverting buffer through Rf can retain an undriven bus.
@@ -539,6 +610,7 @@ def main():
         else: raise ValueError(f"missed master clock mutation {k}")
     master_clock_group_screen(c,cp)
     master_clock_act541_termination_screen(c,cp)
+    master_clock_xo_contract(c,cp)
     receiver_feedback_screen(c,cp)
     receiver_feedback_dynamic_screen()
     receiver_fixed_bias_screen()

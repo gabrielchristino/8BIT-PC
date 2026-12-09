@@ -840,6 +840,60 @@ class Rgb332Dac(unittest.TestCase):
               "noise, PSRR, loop stability, output capacitor, "
               "switch current, distributed cable/settling and layout.")
 
+    def test_reduced_palette_reuse_sync_gate_screen(self):
+        # U306 TPD7S019-15 nominal 15ohm + R313/R314 33.2ohm
+        # approximates 50ohm. REV10_VIDEO.md leaves +/-8mA and
+        # sustained connector short open. Investigate two spare
+        # ACT08 AND gates (RGB222 only), other input tied high.
+        # No change to raster, sync polarity, reset or ESD gates.
+        from itertools import product
+        self.assertEqual(2*4-6,2)
+        self.assertEqual(2*4-8,0)
+        for word,visible,hs,vs in product(range(256),(0,1),(0,1),(0,1)):
+            # Truth-table contract only, not actual netlist.
+            gates=tuple(((word>>i)&1)&visible for i in range(6))
+            outputs=gates+(hs&1,vs&1)
+            self.assertEqual(outputs[6:],(hs,vs))
+            if not visible: self.assertEqual(outputs[:6],(0,)*6)
+        self.assertAlmostEqual(15+33.2,48.2)
+        # SCAS535E p5: SN74ACT08 VOH>=3.76V at 4.5V/-24mA,
+        # VOL<=.44V at 24mA, -40..85C. Assuming monotone DC I-V,
+        # conservatively reuse these endpoints at +/-8mA.
+        # SLLSE33E p5: TPD -15 RT nominal, not guaranteed range.
+        # 45..55ohm is a diagnostic target around nominal 50ohm,
+        # not a new VGA standard or change to acceptance gates.
+        options=(15,22,27,30,33.2,36,39,43,47)
+        for rlo,rhi,expected in ((15,15,3),(15,20,1),(10,35,0),(0,50,0)):
+            accepted=[]
+            for r in options:
+                zmin,zmax=r*.99+rlo,r*1.01+rhi
+                voh=3.76-.008*r*1.01
+                vol=.44+.008*r*1.01
+                if zmin>=45 and zmax<=55 and voh>=2 and vol<=.8:
+                    accepted.append(r)
+            self.assertEqual(len(accepted),expected)
+            print("REUSE SYNC CONDITIONAL Rout",rlo,rhi,
+                  "series ohm options",accepted)
+        r=33.2
+        self.assertGreaterEqual(3.76-.008*r*1.01,2)
+        self.assertLessEqual(.44+.008*r*1.01,.8)
+        # A series resistor alone cannot guarantee <=24mA for a
+        # sustained short with an ideal stiff 5.5V driver. This is
+        # a conservative protection bound, not actual short current.
+        max_r_for_low=(.8-.44)/.008/1.01
+        min_r_for_short=5.5/.024/.99
+        self.assertGreater(min_r_for_short,max_r_for_low)
+        # Transient mismatch indicator for 50ohm cable: source
+        # reflection coefficient at proxy corners, no cable model.
+        gamma=lambda z:(z-50)/(z+50)
+        self.assertLess(abs(gamma(48.2)),.02)
+        self.assertGreater(abs(gamma(33.2*1.01+35)),.10)
+        print("PASS reuse sync gate logical/conditional DC screen",
+              "2048 combinations; no spare gates in RGB332")
+        print("OPEN U306: actual ACT08 I-V, cable and edge/SSO, "
+              "independent short/IEC protection, power-off injection; "
+              "no schematic or IC removal")
+
     def test_first_order_settling(self):
         # These switching numbers use the datasheet test loads, plus a separately lumped load.
         before_settling_ns = 13 + 10 + 22

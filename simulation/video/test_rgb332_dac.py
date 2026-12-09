@@ -953,6 +953,90 @@ class Rgb332Dac(unittest.TestCase):
               "sharing, rail sink/isolation, IEC and layout; "
               "advance other DIP blockers rather than assume protection")
 
+    def test_isolated_vga_clamp_internal_backfeed(self):
+        # User's proposed independent V_CLAMP (1N4148 to 5.1V
+        # Zener, 2.2k bleed, 100nF). DC piecewise-linear sensitivity,
+        # NOT vendor diode I-V, IEC surge or powered-off ACT08 model.
+        # ACT08 output clamp abs max is +/-20mA, recommended
+        # powered output drive +/-24mA (TI SCAS535E).
+        # Include internal upper clamp paths through actual RGB
+        # ladder weights and proposed sync series resistors.
+        from itertools import product
+        def zero(f,high=6.):
+            low=0.
+            for _ in range(36):
+                mid=(low+high)/2
+                if f(mid)>0: low=mid
+                else: high=mid
+            return (low+high)/2
+
+        def solve(faults,series,rs=100.,volts=5.,extvf=.65,
+                  invf=.65,isolated=False,floating=False):
+            # Positive external DC fault sources only. Inactive
+            # connectors are undriven; no monitor load assumed.
+            def branch(kind,rail,clamp):
+                weights=(806,392) if kind=="rgb" else (series,)
+                shunt=110. if kind=="rgb" else math.inf
+                def currents(v):
+                    external=max(0.,(v-clamp-extvf)/5.)
+                    internal=tuple(0. if isolated else
+                                   max(0.,(v-rail-invf)/(w+5.))
+                                   for w in weights)
+                    return external,internal
+                def residual(v):
+                    external,internal=currents(v)
+                    return (volts-v)/rs-v/shunt-external-sum(internal)
+                v=zero(residual,volts)
+                self.assertAlmostEqual(residual(v),0.,delta=1e-8)
+                return currents(v)
+            def at(rail):
+                def residual(clamp):
+                    return (sum(branch(k,rail,clamp)[0] for k in faults)
+                            -clamp/2200.-max(0.,(clamp-5.1)/5.))
+                clamp=zero(residual)
+                self.assertAlmostEqual(residual(clamp),0.,delta=1e-8)
+                currents=tuple(i for k in faults
+                               for i in branch(k,rail,clamp)[1])
+                return clamp,sum(currents),max(currents)
+            # Compare a stiff zero-volt off rail with an unpowered
+            # floating rail represented by 1k bleed at DC equilibrium.
+            # 100nF and supply capacitors cannot prevent DC backfeed.
+            rail=zero(lambda v:at(v)[1]-v/1000.) if floating else 0.
+            clamp,current,peak=at(rail)
+            if floating: self.assertAlmostEqual(current,rail/1000.,delta=1e-8)
+            return rail,clamp,current,peak
+
+        for faults in (("sync",),("rgb",),("sync","sync","rgb","rgb","rgb")):
+            fixed=solve(faults,100)
+            floating=solve(faults,100,floating=True)
+            ideal=solve(faults,100,isolated=True)
+            self.assertGreater(fixed[2],1e-6)
+            self.assertGreater(floating[0],.5) # diagnostic, not POR limit
+            self.assertEqual(ideal[2],0.)
+            print("ISOLATED VGA CLAMP CONDITIONAL",faults,
+                  "fixed rail (V,V,A,A)",fixed,"floating",floating,
+                  "ideal isolation",ideal)
+        # Independent sensitivity to diode drops and external source.
+        for series,rs,extvf,invf in product((82,100,220,270),(50,100),
+                                            (.4,.7),(.4,.7)):
+            _,clamp,current,peak=solve(("sync",),series,rs,5.5,extvf,invf)
+            self.assertGreater(current,1e-6)
+            print("ISOLATED VGA SYNC FAULT",series,rs,extvf,invf,
+                  "clamp V",clamp,"internal A",current,"peak A",peak)
+        # Sustained short to ground at high output: ideal rail source
+        # is a stress fixture, NOT a guaranteed ACT08 short current.
+        for series in (82,100,220,270):
+            current=5.5/series
+            power=current**2*series
+            print("VGA SYNC SHORT CONDITIONAL",series,current,power)
+            self.assertEqual(current<=.024,series==270)
+            self.assertEqual(power<=.25,series>=220)
+        # Lower external clamp forward voltage or a bigger resistor
+        # does not by itself establish powered-off isolation.
+        print("OPEN U306 retain: V_CLAMP alone cannot guarantee isolation; "
+              "actual I-V, pulse rating, negative ESD, shared clamp "
+              "coupling, receiver TTL levels and thermal margin needed.")
+
     def test_max4619_dip_candidate_and_transition_contract(self):
         # MAX4619 Rev4 pp2-3: 13 ohm at VCC=4.5V, 10mA, analog 3V
         # over rated temperature; 18ns transition at 300ohm/35pF.

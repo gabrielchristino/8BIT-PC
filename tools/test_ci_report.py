@@ -129,6 +129,14 @@ class Report(unittest.TestCase):
                 if text is not None: abth.write_text(text)
                 self.assertIn("inventory/raster67-abth245-audit",build(needs,["inventory"],root)["missing_required_evidence"])
             abth.write_text("PASS 67 CI ABTH245 DIP trial, 63 PTH positions; electrical and fabrication BLOCKED\n")
+            rgb=p.parent/"raster64-rgb222-audit.txt"
+            for content in (None,"","PASS 64 CI RGB222 direct trial connectivity\n",
+                            "ValueError: exclusive DAC branch\n"):
+                if content is not None: rgb.write_text(content)
+                report=build(needs,["inventory"],root)
+                self.assertFalse(report["success"])
+                self.assertIn("inventory/raster64-rgb222-audit",report["missing_required_evidence"])
+            rgb.write_text("PASS 64 CI RGB222 direct trial connectivity; electrical and fabrication BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

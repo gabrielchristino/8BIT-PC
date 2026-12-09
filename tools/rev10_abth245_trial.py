@@ -104,6 +104,90 @@ def generate(base,dest):
         tab.write_text(s+"\n")
     print("Generated separate ABTH245 native DIP candidate; NOT FOR FABRICATION")
 
+def startup_contract(comps,pins):
+    """Audit the real POR -> two-stage RUN chain and U51 OE request.
+    This is an ordering contract, NOT a transistor or brownout model.
+    """
+    from itertools import product
+    def audit(p):
+        def net(r,pin): return p[r,str(pin)][0].rsplit("/",1)[-1]
+        expected={
+            ("U55",9):"POR_N",
+            ("U231",12):"POR_N",("U231",13):"+5V",
+            ("U231",11):"ATX_POR_B_N",
+            ("U8",1):"ATX_POR_B_N",("U8",13):"ATX_POR_B_N",
+            ("U8",2):"ATX_REQ_N",("U8",3):"FRAME_CLK",
+            ("U8",5):"REQ_SAMPLE_N",("U8",12):"REQ_SAMPLE_N",
+            ("U8",11):"FRAME_CLK",("U8",9):"RUN_N",
+            ("R51",1):"POR_N",("R51",2):"U51_OE_BASE",
+            ("Q51",2):"U51_OE_BASE",("Q51",3):"U51_OE_N",
+            ("U51",19):"U51_OE_N",
+        }
+        for (r,pin),n in expected.items():
+            require(net(r,pin)==n,f"ABTH startup {r}.{pin} {n}")
+        por=p["U55","9"][0]
+        ends={k for k,v in p.items() if v[0]==por}
+        require({("U55","9"),("R51","1"),("U231","12")}<=ends,
+                "ABTH POR endpoints")
+        require({k for k in ends if p[k][2] in
+                 ("output","tri_state","bidirectional","open_collector",
+                  "open_emitter","power_out")}=={("U55","9")},
+                "ABTH POR driver ownership")
+        return ends
+    require("ACT74" in comps["U8"][0] and "ACT74" in comps["U55"][0],
+            "ABTH startup FF models")
+    ends=audit(pins)
+    for k in (("U8","12"),("U8","13"),("U8","11"),("U231","12"),
+              ("R51","1"),("U51","19")):
+        try: audit(pins|{k:("BAD_STARTUP",*pins[k][1:])})
+        except ValueError as exc: print("PASS ABTH startup negative",k,str(exc))
+        else: raise ValueError("missed ABTH startup mutation "+str(k))
+    print("ABTH POR actual endpoints",sorted(ends))
+    # R51 base current is extra DC load, not a new CMOS input.
+    # Conservative upper bound uses VBE=0 and 5.5V at POR;
+    # no credit from the base divider. ACT74 output VOH fixture
+    # uses 24mA, not a transient/current-budget guarantee.
+    extra=5.5/(1000*.99)
+    require(extra<.024,"POR DC load comparison only")
+    print("ABTH POR additional conditional DC mA",extra*1000)
+    # Ideal two successive FRAME edges: earliest RUN on the second.
+    # ATX_QUAL may postpone release, not bring it forward, provided
+    # both asynchronous resets actually clear and setup/hold holds.
+    # Test first edge coincidence as a worst-case arithmetic model.
+    for first in range(160):
+        sample=run=0
+        for edge in (first,first+160,first+320):
+            run,sample=sample,1
+            if run: break
+        require(edge==first+160,"two-stage startup ordering")
+    # Historical independent 21ns skew/5ns routing screen, 2ns
+    # engineering guard. OE falling is a discrete turn-on delay
+    # (including POR-to-base delay and threshold crossing); the
+    # 6.2ns ABTH enable reference follows a valid OE transition.
+    # Require receiver enabled BEFORE RUN, no first-opcode credit.
+    # Not a measured lower bound on the physical interval.
+    rows=[]
+    for skew,route,turn_on in product((0,10,21),(0,2,5),(0,25,50,100,150,200)):
+        margin=160-skew-route-2-6.2-turn_on
+        rows.append((skew,route,turn_on,margin))
+    require(len(rows)==54,"ABTH startup delay grid")
+    require(all(m>=0 for s,r,t,m in rows if t<=100),"conditional early OE")
+    require(all(m<0 for s,r,t,m in rows if t>=200),"late OE negative")
+    # A broken one-stage release cannot be given the 160ns credit.
+    require(0-21-5-2-6.2<0,"one-stage startup negative")
+    allowance=160-21-5-2-6.2
+    print("ABTH STARTUP CONDITIONAL",len(rows),"corners",
+          sum(m>=0 for s,r,t,m in rows),"pass",
+          "worst allocation for POR-to-OE-low ns",allowance)
+    print("ABTH BENCH REQUIRED: capture local VCC, POR_N, ATX_POR_B_N, "
+          "FRAME_CLK, RUN_N, OE_N and DQ/MEM_DATA with actual probe loads; "
+          "first read after cold start and reset, held clock, brownout, "
+          "supply rise >=200us/V and partial-power Ioff at specified voltages. "
+          "Require OE enabled before RUN on startup; verify real setup/hold, "
+          "5ns/V input slew, turn-off/CE/WE sequencing, no backfeed. "
+          "Do not infer power-down from startup calculation.")
+
+
 def compare(base,candidate):
     b,bp=base
     c,cp=candidate
@@ -137,6 +221,7 @@ def compare(base,candidate):
                          -{("U51",str(old))})|{("U51",str(p))},
                         "ABTH data endpoint delta")
     audit(cp)
+    startup_contract(c,cp)
     for k in (("U51","1"),("U51","19"),("U51","20"),("U51","3"),
               ("Q51","1"),("Q51","2"),("R53","1"),("R51","1")):
         try: audit(cp|{k:("BAD_ABTH",*cp[k][1:])})

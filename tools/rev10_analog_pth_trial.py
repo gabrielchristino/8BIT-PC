@@ -258,6 +258,78 @@ def master_clock_group_screen(comps,pins):
           "reset recovery/capture/SRAM skew and actual minimum Q open. "
           "Do not promote or parallel outputs.")
 
+def master_clock_act541_termination_screen(comps,pins):
+    """Conditional ACT541 load/termination comparison, not a layout model.
+
+    TI CDx4ACT54x Rev B: CI max 10pF, 50pF timing fixture.
+    https://www.ti.com/lit/ds/symlink/cd74act541.pdf
+    No same-package skew guarantee or measured line impedance assumed.
+    """
+    from itertools import product
+    from math import log
+    roots=((16,"CLK_31M25"),(3,"CLK_CAPTURE"),(6,"CLK_SRAM"))
+    groups=[]
+    for pin,name in roots:
+        expect(pins,"U58",pin,name)
+        k=("U58",str(pin))
+        groups.append({a for a,v in pins.items() if v[0]==pins[k][0]}-{k})
+    ring,capture,memory=groups
+    por={("U55","3"),("U55","11")}
+    pair={("U7","3"),("U9","11")}
+    five=(ring,capture-por-pair,pair,memory-por,por)
+    # Eight branches are possible only by separating the four
+    # remaining capture inputs; these crossings need timing review.
+    # Derive maximum from actual endpoints, not a desired fanout.
+    protected=(ring,memory-por,por,pair)
+    rest=set.union(*groups)-set.union(*protected)
+    require(len(rest)==4,"ACT541 remaining capture inputs")
+    maximum=len(protected)+len(rest)
+    require(maximum==8,"ACT541 branch combinatorial ceiling")
+    eight=(*protected,*(set((k,)) for k in sorted(rest)))
+    def audit(layout):
+        flat=[k for g in layout for k in g]
+        require(len(flat)==len(set(flat))==19 and set(flat)==set.union(*groups),
+                "ACT541 endpoint conservation")
+        require(all(any(g<=branch for branch in layout) for g in protected),
+                "ACT541 protected shared branches")
+    for name,layout in (("five",five),("eight",eight)):
+        audit(layout)
+        sizes=sorted(map(len,layout),reverse=True)
+        loads=[n*8+10 for n in sizes]
+        # Eight input channels at max CI vs five; does not include
+        # selector, cable, or wiring, which increase source loading.
+        print("ACT541 CONDITIONAL",name,"sinks",sizes,"loads pF",loads,
+              "source CI max pF",10*len(layout))
+        require(max(loads)==58,"ring branch remains limiting")
+    try: audit((ring-{("U3","11")},*five[1:],{("U3","11")}))
+    except ValueError: print("PASS ACT541 negative split ring")
+    else: raise ValueError("ACT541 split ring missed")
+    # First-reflection proxy for a lossless point-to-point line with
+    # open end. Actual branches have capacitive loads and stubs.
+    # Gamma_S is not a guarantee of overshoot at any real pin.
+    results={}
+    for series in (0,22,33,39,47):
+        vals=[]
+        for rout,z0 in product((5,10,20,30),(40,50,60,75)):
+            gamma=(rout+series-z0)/(rout+series+z0)
+            vals.append(abs(gamma))
+        results[series]=max(vals)
+        # Lumped RC threshold proxy at worst 58pF, no line flight time.
+        # The 0.8..2V uncertain region and falling/rising delays are
+        # reported independently, not added to datasheet tpd (double count).
+        tau=(30+series)*58*.001
+        print("ACT541 TERMINATION CONDITIONAL",series,"worst |GammaS|",max(vals),
+              "RC rise 0.8..2V ns",tau*log((4.5-.8)/(4.5-2)),
+              "RC fall 2..0.8V ns",tau*log(2/.8))
+    require(results[39]<results[0] and results[33]<results[0],
+            "termination reduces reflection proxy")
+    require((10+39-50)/(10+39+50)<0,"reflection sign control")
+    require(abs((10+40-50)/(10+40+50))<1e-12,"ideal match control")
+    print("OPEN ACT541: input drive up to 80pF before wiring, shared ring "
+          "58pF proxy exceeds 50pF fixture, actual skew/hold, stubs, "
+          "SSO and termination waveform. No schematic promotion.")
+
+
 def receiver_feedback_screen(comps,pins):
     # TI SCLA015 (2001) p9 fig8: positive feedback from a
     # noninverting buffer through Rf can retain an undriven bus.
@@ -466,6 +538,7 @@ def main():
         except ValueError as e: print("PASS negative master clock",str(e))
         else: raise ValueError(f"missed master clock mutation {k}")
     master_clock_group_screen(c,cp)
+    master_clock_act541_termination_screen(c,cp)
     receiver_feedback_screen(c,cp)
     receiver_feedback_dynamic_screen()
     receiver_fixed_bias_screen()

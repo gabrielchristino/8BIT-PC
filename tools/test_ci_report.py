@@ -137,6 +137,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(report["success"])
                 self.assertIn("inventory/raster64-rgb222-audit",report["missing_required_evidence"])
             rgb.write_text("PASS 64 CI RGB222 direct trial connectivity; electrical and fabrication BLOCKED\n")
+            passive=p.parent/"raster63-passive-vga-audit.txt"
+            for content in (None,"","PASS 63 CI passive VGA comparison connectivity\n","ValueError: sync mapping\n"):
+                if content is not None: passive.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-passive-vga-audit",result["missing_required_evidence"])
+            passive.write_text("PASS 63 CI passive VGA comparison connectivity; electrical and fabrication BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

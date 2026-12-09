@@ -398,6 +398,18 @@ jobs:
           kicad-cli sch export bom -o reports/raster64-rgb222-bom.csv "$schematic"
           PYTHONPATH=.:tools python3 tools/rev10_rgb222_direct_trial.py reports/raster67-abth245-netlist.xml --compare reports/raster64-rgb222-netlist.xml | tee reports/raster64-rgb222-audit.txt
           tar -czf reports/raster64-rgb222-kicad.tar.gz -C "$candidate" .
+      - name: Separate Gigatron-inspired passive VGA comparison (virtual only)
+        shell: bash
+        run: |
+          candidate=$(mktemp -d)
+          tar -xzf reports/raster64-rgb222-kicad.tar.gz -C "$candidate"
+          PYTHONPATH=.:tools python3 tools/rev10_passive_vga_trial.py reports/raster64-rgb222-netlist.xml --generate "$candidate"
+          schematic="$candidate/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/raster63-passive-vga-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/raster63-passive-vga-netlist.xml "$schematic"
+          kicad-cli sch export bom -o reports/raster63-passive-vga-bom.csv "$schematic"
+          PYTHONPATH=.:tools python3 tools/rev10_passive_vga_trial.py reports/raster64-rgb222-netlist.xml --compare reports/raster63-passive-vga-netlist.xml | tee reports/raster63-passive-vga-audit.txt
+          tar -czf reports/raster63-passive-vga-kicad.tar.gz -C "$candidate" .
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

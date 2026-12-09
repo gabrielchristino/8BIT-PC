@@ -434,6 +434,63 @@ class Rgb332Dac(unittest.TestCase):
               "black level, actual gain/error, stability, settling, "
               "switch parasitics, sourcing and additional IC count")
 
+    def test_discrete_open_drain_dac_current_bound(self):
+        # Explore replacing both TMUX packages by eight TO-92 NMOS
+        # switches: VREF -> pullup -> bit node -> weight -> RGB.
+        # NMOS clamps bit node to ground for black; open for white.
+        # Unlike SPDT, the pullups burn current during blanking.
+        # Ideal RON=0, no leakage, no resistor tolerances: necessary
+        # screen for an envelope that includes zero RON, not proof
+        # about all discrete DAC topologies or actual transistor I-V.
+        # Keep existing white, source Z and 75mA rail budget.
+        zlo,zhi=67.5,82.5
+        vlo,vhi=3.201,3.399
+        dg=1/zlo-1/zhi
+        for load in (73.5,75,76.5):
+            # At white, branch conductance g=1/(Rp+Rw).
+            # White V=VREF*sum(g)/(1/Zwhite+1/load).
+            g=.665/vlo*(1/zhi+1/load)
+            # Black branch conductance is 1/Rw; define
+            # d_i=1/Rw-g_i>0. Sum(d_i)<=dg from the Z gates.
+            # Pullup conductance 1/Rp=g_i+g_i**2/d_i.
+            # Cauchy: sum(g_i**2/d_i)>=sum(g_i)**2/sum(d_i).
+            # All three channels must satisfy white and Z together.
+            imin=3*vhi*(g+g*g/dg)+vhi/(BLEED*1.01)
+            self.assertGreater(imin,.075)
+            self.assertGreater(imin,.15)
+            print("DISCRETE OPEN DRAIN CONDITIONAL load",load,
+                  "ideal black current lower bound mA",1000*imin)
+            # Construct equality witness with ideal component values,
+            # for RGB332 weights; independently solve every color.
+            for bits in (3,2):
+                gs=[g*(1<<i)/((1<<bits)-1) for i in range(bits)]
+                ds=[dg*x/g for x in gs]
+                rw=[1/(x+y) for x,y in zip(gs,ds)]
+                rp=[1/x-r for x,r in zip(gs,rw)]
+                sh=1/(1/zhi-g)
+                self.assertTrue(all(x>0 for x in rp+rw))
+                self.assertAlmostEqual(parallel((sh,*rw)),zlo)
+                self.assertAlmostEqual(parallel((sh,*(a+b for a,b in zip(rp,rw)))),zhi)
+                self.assertAlmostEqual(vhi*sum(1/x for x in rp),
+                                       vhi*(g+g*g/dg))
+                levels=[]
+                for code in range(1<<bits):
+                    weights=tuple(a+b if code&(1<<i) else b
+                                  for i,(a,b) in enumerate(zip(rp,rw)))
+                    levels.append(voltage(code,weights,sh,load,vlo))
+                self.assertEqual(levels[0],0)
+                self.assertAlmostEqual(levels[-1],.665)
+                self.assertTrue(all(b>a for a,b in zip(levels,levels[1:])))
+        # Negative: narrowing the allowed impedance swing makes
+        # the current lower bound even larger, not smaller.
+        tight=1/72-1/78
+        self.assertLess(tight,dg)
+        self.assertGreater(3*vhi*(g+g*g/tight),.3)
+        print("PASS discrete open-drain necessary current screen; "
+              "reject passive pullup topology under current Z/rail gates")
+        print("OPEN alternative push-pull PTH, gate drive/dead time, "
+              "dynamic current, black level, slew, protection and stock")
+
     def test_common_pth_regulator_reweighted_dac_screen(self):
         # Keep TMUX1134 and the existing eight bits. The LP2950CZ
         # 3.221..3.379V full DC band has only ~0.5mV downward reserve

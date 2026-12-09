@@ -491,6 +491,85 @@ class Rgb332Dac(unittest.TestCase):
         print("OPEN alternative push-pull PTH, gate drive/dead time, "
               "dynamic current, black level, slew, protection and stock")
 
+    def test_reduced_palette_native_dip_direct_screen(self):
+        # RGB222 (64) vs RGB221 (32). Keep two existing ACT08
+        # blanking packages, U306, sync, pixel byte and frequency.
+        # Potentially remove U303/U304/U305, NOT a netlist change.
+        # Gigatron manual p55: direct 750/1500ohm at 5V, no claim
+        # that its impedance/rail requirements match ISA-1.
+        from itertools import product
+        from collections import Counter
+        # Use the previously documented RGB222 map; RGB221 is
+        # a separate hypothetical format, not an ISA/firmware change.
+        for bits,expected,packages in (((2,2,2),64,2),((2,2,1),32,2)):
+            n=sum(bits)
+            colors=Counter()
+            for word,visible in product(range(256),(False,True)):
+                code=(word&((1<<n)-1)) if visible else 0
+                b=code&((1<<bits[2])-1)
+                g=(code>>bits[2])&((1<<bits[1])-1)
+                r=code>>(bits[2]+bits[1])
+                if visible: colors[r,g,b]+=1
+                else: self.assertEqual((r,g,b),(0,0,0))
+            self.assertEqual(len(colors),expected)
+            self.assertEqual(set(colors.values()),{256//expected})
+            self.assertEqual((n+3)//4,packages)
+            self.assertEqual((n+2)//3,2) # 4053 packages
+            print("REDUCED PALETTE LOGIC",bits,expected,"blanking gates",n,
+                  "unused",packages*4-n,"4053 packages",2)
+        # Ideal direct resistor DAC at the unchanged logic rail:
+        # white amplitude is proportional to supply for fixed gain.
+        self.assertGreater(5.5/4.5,.77/.665)
+        # At nominal 5V the unshunted 750/1500 example has Z=500ohm.
+        self.assertAlmostEqual(parallel((750,1500)),500)
+        self.assertLess(voltage(3,(1500,750),1e12,75,5),.665)
+        # New one-bit blue grid vs two-bit channels. 1% weights/shunt,
+        # 75ohm +/-2%, same white, step and impedance acceptance.
+        # Thevenin 0..Rout is only a proxy, not a device guarantee.
+        grids=(tuple(product((750,768,787,806,825,845),
+                             (374,383,392,402,412,422))),
+               tuple((r,) for r in (249,255,261,267,274,280,287,294,301)))
+        cases=((.10,0,0,0),(.10,10,0,0),(.05,0,6,0),(.05,10,0,0),
+               (.02,0,120,15),(.02,10,85,8),(.02,20,44,0),
+               (.02,35,1,0),(.01,35,21,0))
+        for tol,rout,expected2,expected1 in cases:
+            counts=[]
+            for grid in grids:
+                count=0
+                for w,s in product(grid,(100,102,105,107,110)):
+                    levels=[]
+                    limits=tuple((r*.99,r*1.01+rout) for r in w)
+                    for code in range(1<<len(w)):
+                        lower=tuple(b if code&(1<<i) else a
+                                    for i,(a,b) in enumerate(limits))
+                        upper=tuple(a if code&(1<<i) else b
+                                    for i,(a,b) in enumerate(limits))
+                        levels.append((voltage(code,lower,s*.99,LOAD*.98,1),
+                                       voltage(code,upper,s*1.01,LOAD*1.02,1)))
+                    low,high=5*(1-tol),5*(1+tol)
+                    zmin=parallel((s*.99,*(r*.99 for r in w)))
+                    zmax=parallel((s*1.01,*(r*1.01+rout for r in w)))
+                    delta=low*min(b[0]-a[1] for a,b in zip(levels,levels[1:]))
+                    count+=(low*levels[-1][0]>=.665 and high*levels[-1][1]<=.77
+                            and delta>.10 and zmin>=67.5 and zmax<=82.5)
+                counts.append(count)
+            self.assertEqual(counts,[expected2,expected1])
+            print("REDUCED PALETTE DIRECT CONDITIONAL tolerance/Rout",
+                  tol,rout,"two-bit/one-bit",*counts)
+        # A 3.3V 4mA/channel buffer (AHC244 example) cannot cover
+        # even the minimum white monitor current using two rated
+        # outputs, regardless of ladder and before source shunt.
+        self.assertGreater(.665/76.5,2*.004)
+        # Under 4.5..5.5V the ACT08 loaded VOH min3.76V
+        # (SCAS535E p5, -24mA) is too loose for a direct DAC
+        # guarantee from those endpoints alone; do not infer Rout.
+        self.assertGreater(5.5/3.76,.77/.665)
+        print("PASS reduced palette screen: 64 colors preferred to 32 "
+              "for direct-drive margin and equal IC package count")
+        print("OPEN direct DAC: narrower regulated supply not approved; "
+              "characterize actual output I-V, VOL black, package current, "
+              "slew, SSO, 75ohm cable, protection and firmware")
+
     def test_common_pth_regulator_reweighted_dac_screen(self):
         # Keep TMUX1134 and the existing eight bits. The LP2950CZ
         # 3.221..3.379V full DC band has only ~0.5mV downward reserve

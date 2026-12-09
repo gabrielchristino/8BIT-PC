@@ -624,6 +624,87 @@ class NativeDipClockTreeScreen(unittest.TestCase):
               "integration; no CD74ACT244E promotion")
 
 
+class HighDriveOscillatorDipScreen(unittest.TestCase):
+    def test_single_stage_high_drive_xo(self):
+        # Abracon ACO family datasheet rev 01.20.16 pp1-2
+        # https://abracon.com/Oscillators/ACO.pdf
+        # 4.5..5.5V, option L -40..85C, C +/-50ppm,
+        # S 45/55 or T1 47.5/52.5%, 50pF option 25..100MHz,
+        # tr/tf max10ns at 50pF. Exact 31.25MHz combination,
+        # availability and joint options NOT confirmed by vendor.
+        # Compare to CD74ACT244E timing at 3ns input edges.
+        # ACO family can drive four 10pF inputs plus 5pF route;
+        # SG-8101CA existing 15pF reference cannot.
+        self.assertLessEqual(4*10+5,50)
+        self.assertGreater(4*10+5,15)
+        self.assertLessEqual(4*10+10,50)
+        self.assertGreater(4*10+15,50)
+        self.assertGreater(10,3) # incompatible timing fixture
+        self.assertGreater(.9*4.5,2)
+        self.assertLess(.1*5.5,.8)
+        # Keep all six ring+FRAME FFs on one output (no inter-output
+        # skew on this path), U55 A/B on another common output.
+        # Historical 19 endpoints from rev10_master_clock_reuse.py.
+        # Separate hypothesis, no new netlist or changed clock phase.
+        ring_frame=(("U1",3),("U1",11),("U2",3),("U2",11),
+                    ("U3",3),("U3",11))
+        capture=(("U5",3),("U5",11),("U6",3),("U6",11),("U7",3))
+        sram=(("U45",3),("U46",3),("U46",11),("U47",3))
+        other=(("U9",3),("U9",11),("U55",3),("U55",11))
+        groups=(ring_frame,capture,sram,other)
+        flat=[pin for group in groups for pin in group]
+        self.assertEqual(len(flat),19)
+        self.assertEqual(len(set(flat)),19)
+        def max_load(c,route):
+            return max(route+c*len(g) for g in groups)
+        for c in (3,6,8,10):
+            for route in (5,10,15):
+                print("HIGH DRIVE XO CONDITIONAL leaf load",c,route,
+                      max_load(c,route),max_load(c,route)<=50)
+        self.assertEqual(max_load(8,10),58)
+        self.assertEqual(max_load(6,10),46)
+        self.assertAlmostEqual((50-10)/6,6.666666666666667)
+        # At a single stage use ACT244E independent delay extrema
+        # from the 50pF/3ns fixture. Add an independent hypothetical
+        # uncertainty in pulse-width distortion due to slower XO
+        # edges and threshold definition, NOT a measured bound.
+        # ACO symmetry reference is VDD/2 (HCMOS) or 1.4V (TTL);
+        # neither implies identical receiver edge times automatically.
+        results=[]
+        for symmetry in (.45,.475):
+            for extra in (0,.5,1,2,3):
+                margins=[]
+                for ppm,duty,rise,fall,route,err in product(
+                        (-50,50),(symmetry,.5,1-symmetry),(2.5,8.7),
+                        (2.5,8.7),(-1,1),tuple(sorted({-extra,extra}))):
+                    period=32/(1+ppm*1e-6)
+                    high=period*duty+fall-rise+route+err
+                    margins.append(min(high,period-high)-7)
+                results.append((symmetry,extra,len(margins),
+                                sum(m>=0 for m in margins),
+                                round(min(margins),3)))
+        expected=[(0.45,0,48,48,0.199),
+                  (0.45,0.5,96,92,-0.301),
+                  (0.45,1,96,92,-0.801),
+                  (0.45,2,96,88,-1.801),
+                  (0.45,3,96,84,-2.801),
+                  (0.475,0,48,48,0.999),
+                  (0.475,0.5,96,96,0.499),
+                  (0.475,1,96,94,-0.001),
+                  (0.475,2,96,88,-1.001),
+                  (0.475,3,96,82,-2.001)]
+        self.assertEqual(results,expected)
+        for row in results:
+            print("HIGH DRIVE XO CONDITIONAL pulse",row)
+        self.assertGreater(results[5][-1],results[0][-1])
+        self.assertLess(results[7][-1],0)
+        self.assertLess(results[-1][-1],0)
+        print("PASS high-drive oscillator comparison; no qualified part")
+        print("OPEN exact 31.25MHz PTH oscillator, joint options, "
+              "10ns slew vs 3ns buffer fixture, load, cross-branch "
+              "PC/KSEL/SRAM/POR timing and physical qualification")
+
+
 def precise_monitor_limits(top, bottom, tolerance):
     falling, rising = [], []
     for a,b,v,i in product((1-tolerance,1+tolerance),

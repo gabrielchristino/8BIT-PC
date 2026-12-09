@@ -953,6 +953,58 @@ class Rgb332Dac(unittest.TestCase):
               "sharing, rail sink/isolation, IEC and layout; "
               "advance other DIP blockers rather than assume protection")
 
+    def test_max4619_dip_candidate_and_transition_contract(self):
+        # MAX4619 Rev4 pp2-3: 13 ohm at VCC=4.5V, 10mA, analog 3V
+        # over rated temperature; 18ns transition at 300ohm/35pF.
+        # Not a full-range RON or cable guarantee. CPE+ is Last Time Buy.
+        # Three triple SPDT packages replace two TMUX, projected 68 CIs.
+        from itertools import product
+        def node(states, weights, shunt, load, rail):
+            # -1 = break-before-make open, 0 = ground, 1 = reference.
+            g = 1/shunt + 1/load
+            active = 0.
+            for state, weight in zip(states, weights, strict=True):
+                if state != -1:
+                    g += 1/weight
+                    active += state/weight
+            return rail*active/g
+        for weights, shunt in ((RED_GREEN,143),((437,301),147)):
+            n=len(weights)
+            for code in range(1<<n):
+                states=tuple((code>>i)&1 for i in range(n))
+                self.assertAlmostEqual(node(states,weights,shunt,75,3.3),
+                                       voltage(code,weights,shunt,75,3.3))
+            # Exhaustively enumerate independent intermediate switch states
+            # for each ordered channel transition, not a timed waveform.
+            count=0
+            excursions=0
+            for a,b in product(range(1<<n),repeat=2):
+                x=tuple((a>>i)&1 for i in range(n))
+                y=tuple((b>>i)&1 for i in range(n))
+                va,vb=(node(z,weights,shunt,75,3.3) for z in (x,y))
+                for z in product(*( (i,) if i==j else (i,-1,j)
+                                    for i,j in zip(x,y,strict=True))):
+                    v=node(z,weights,shunt,75,3.3)
+                    self.assertTrue(0<=v<=3.3)
+                    count+=1
+                    excursions+=not(min(va,vb)-1e-12<=v<=max(va,vb)+1e-12)
+            self.assertEqual(count,8**n)
+            self.assertGreater(excursions,0)
+            print("DAC TRANSITION CONDITIONAL",n,count,"outside endpoint interval",excursions)
+            # Settled blanking must be actively grounded, not merely open.
+            self.assertEqual(node((0,)*n,weights,shunt,75,3.3),0)
+            self.assertGreater(node((1,)+(0,)*(n-1),weights,shunt,75,3.3),0)
+            # Use independent resistance corners: no unproven correlation.
+            lo=voltage((1<<n)-1,tuple(w*1.01+13 for w in weights),
+                       shunt*.99,75*.98,3.201)
+            hi=voltage((1<<n)-1,tuple(w*.99 for w in weights),
+                       shunt*1.01,75*1.02,3.399)
+            print("MAX4619 CONDITIONAL white",n,lo,hi)
+        self.assertEqual(67-2+3,68)
+        print("OPEN MAX4619 CPE+ Last Time Buy; no promotion. "
+              "Transition excursions require timed switch/cable model; "
+              "no physical waveform or final circuit qualification.")
+
     def test_first_order_settling(self):
         # These switching numbers use the datasheet test loads, plus a separately lumped load.
         before_settling_ns = 13 + 10 + 22

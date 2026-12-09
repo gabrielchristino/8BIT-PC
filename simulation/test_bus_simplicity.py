@@ -63,5 +63,70 @@ class BusComparison(unittest.TestCase):
         self.assertLess(deadline-(op+55)-reserve,0)
         print(f"Conditional ns: baseline={baseline_margin:.1f}, serial={serial:.1f}, cascaded={cascaded:.1f}, newer nominal rail={newer:.1f}")
 
+class ReceiverFeedbackScreen(unittest.TestCase):
+    def test_lvc244_feedback_with_startup_bias(self):
+        # U51 only: SN74LVC244AN at 3.3V; one Rf from each
+        # MEM_DATA output back to its DQ input and one Rpd from
+        # each DQ to GND. Requires a separate validated OE startup
+        # contract (current U51 OE is grounded). No schematic change.
+        # TI SCAS414AG pp6-7: VIH=2, VIL=.8 at 2.7..3.6V,
+        # VOH>=2.4 at 3V/-12mA, VOL<=.4 at 2.7V/12mA,
+        # II +/-5uA at 3.6V/VI endpoints, Ioff +/-10uA at VCC=0.
+        # Use 2.4/.4 as conservative conditional driven endpoints
+        # at regulated 3.3V, not an I-V model. AS7C256C-15PCN
+        # (June 2024 datasheet) guarantees 2.4V/-4mA, .4V/8mA.
+        # External resistors bypass high-Z isolation; explicitly
+        # do not equate resistor feedback with the LVTH bus holder.
+        from itertools import product
+
+        def corners(rf,rpd,leak):
+            rows=[]
+            for a,b in product((.99,1.01),repeat=2):
+                r,s=rf*a,rpd*b
+                # Independent adverse total leakage proxy into DQ.
+                # OE disabled, both external bus drivers high-Z:
+                # combined leakage includes MEM_DATA via Rf.
+                g=1/r+1/s
+                rows.append(((2.4/r-leak)/g,(.4/r+leak)/g,
+                             leak*s,
+                             2.4/r+2.4/s+leak,
+                             (3.6-.4)/r+leak,
+                             5.5/r+leak))
+            return (min(x[0] for x in rows),
+                    *tuple(max(x[i] for x in rows) for i in range(1,6)))
+
+        def accept(m):
+            high,low,off,source,sink,fb=m
+            return (high>=2 and low<=.8 and off<=.8 and
+                    source<=.004 and sink<=.008 and fb<=.012)
+
+        grid=(1000,1500,2200,3300,4700,6800,10000)
+        pulls=(10000,15000,22000,33000,47000,68000,100000)
+        for leak,expected in ((5e-6,34),(25e-6,9),(40e-6,5),(50e-6,4)):
+            count=sum(accept(corners(r,p,leak)) for r,p in product(grid,pulls))
+            self.assertEqual(count,expected)
+            print("U51 FEEDBACK BIAS CONDITIONAL",leak*1e6,"uA",
+                  count,"/49")
+        candidate=corners(1500,15000,40e-6)
+        self.assertTrue(accept(candidate))
+        self.assertTrue(accept(corners(1500,15000,50e-6)))
+        self.assertFalse(accept(corners(10000,10000,40e-6)))
+        self.assertFalse(accept(corners(1500,100000,40e-6)))
+        self.assertFalse(accept(corners(220,15000,40e-6)))
+        # Power-off control: Ioff applies to the device, NOT
+        # a resistor across input/output. A clamped-low downstream
+        # node can be fed from an active 5.5V DQ fault/driver.
+        # This is conditional external current, not internal Ioff.
+        bypass=5.5/(1500*.99)
+        self.assertGreater(bypass,10e-6)
+        print("U51 FEEDBACK BIAS candidate 1.5k/15k",candidate,
+              "conditional off bypass mA/pin",1000*bypass,
+              "all eight mA",8000*bypass)
+        print("PASS U51 passive feedback/static bias sensitivity; "
+              "16 additional resistors, not an approved substitution")
+        print("OPEN U51: output-enable/reset ordering, actual DQ/MEM_DATA "
+              "leakage and power sequencing, reverse current at VO>VCC, "
+              "feedback stability/slew and timing, national sourcing")
+
 if __name__=="__main__":
     unittest.main(verbosity=2)

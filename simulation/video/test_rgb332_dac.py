@@ -1037,6 +1037,75 @@ class Rgb332Dac(unittest.TestCase):
               "actual I-V, pulse rating, negative ESD, shared clamp "
               "coupling, receiver TTL levels and thermal margin needed.")
 
+    def test_power_off_tolerant_octals_rgb_sync_contract(self):
+        # New role comparison: one octal buffer handles six RGB222
+        # signals AFTER ACT08 blanking, and HSYNC/VSYNC. It would
+        # replace U306, not be inserted on top of the 64-CI trial.
+        # TI SCAS414AG pp6-7,12: SN74LVC244AN VCC 1.65..3.6,
+        # Ioff +/-10uA at VCC=0, VI or VO=5.5V, -40..85C;
+        # +/-20uA to 125C. VOH>=2.4V at VCC=3V, -12mA.
+        # TI SCBS099J p4: SN74ABT244AN Ioff +/-100uA at VCC=0,
+        # VI or VO<=5.5V; VOH>=2V at 4.5V/-32mA;
+        # VOL<=.55V at 4.5V/64mA. Neither Ioff rating covers
+        # intermediate supply voltage or powered enabled faults.
+        from itertools import product
+        for part,leak in (("LVC85",10e-6),("LVC125",20e-6),("ABT85",100e-6)):
+            # Sum independent worst-case terminal leakages at the
+            # specified off condition, not actual injection into VCC.
+            for pins in (1,2,8):
+                total=pins*leak
+                self.assertGreater(total,1e-6)
+                self.assertLessEqual(total,.0008)
+                print("VGA IOFF TERMINAL BUDGET",part,pins,total)
+        # Necessary overlap in ideal passive gain for all-white,
+        # using independent conservative loaded-high and ideal
+        # high-rail stress endpoints. No assumption that a particular
+        # low-current driver actually reaches either stress endpoint.
+        # Existing LVC RGB-only fixture uses (442,287), shunt 143,
+        # dedicated 3.3V +/-3% reference. Sharing U57 XO rail is
+        # not authorized; restoring U305 would add one CI to 64.
+        for part,lo,hi,w,sh in (
+                ("LVC",2.4,3.399,(442,287),143),
+                ("ABT",2.0,5.5,(806,392),110)):
+            lower_gain=.665/lo
+            upper_gain=.770/hi
+            self.assertGreater(lower_gain,upper_gain)
+            vmin=voltage(3,w,sh,75,lo)
+            vmax=voltage(3,w,sh,75,hi)
+            self.assertLess(vmin,.665)
+            print("VGA OCTAL CONSERVATIVE GAIN",part,lower_gain,upper_gain,
+                  "existing network white proxy",vmin,vmax)
+        # A positive synthetic control: closely bounded high output
+        # voltage CAN make the fixed passive attenuation feasible.
+        self.assertLessEqual(.665/3.201,.770/3.399)
+        # Sync: retain previous +/-8mA screening load, TTL 2/.8V.
+        # Use conservative datasheet loaded endpoints with monotone
+        # I-V assumption, independent 1% R. Powered short criterion
+        # is an ideal-source stress, not a guaranteed fault current.
+        for part,voh,vol,rail,source,sink in (
+                ("LVC",2.4,.55,3.6,.024,.024),
+                ("ABT",2.,.55,5.5,.032,.064)):
+            feasible=[]
+            for r in (22,33.2,39,47,82,100,150,220,270):
+                high=voh-.008*r*1.01
+                low=vol+.008*r*1.01
+                short=rail/(r*.99)
+                ok=high>=2 and low<=.8 and short<=min(source,sink)
+                if ok: feasible.append(r)
+                print("VGA OCTAL SYNC CONDITIONAL",part,r,high,low,short,ok)
+            self.assertFalse(feasible)
+        # Six color outputs and two sync outputs use every channel.
+        # Preserve active-low sync and black during blanking without
+        # tri-state blanking (which changes DAC source impedance).
+        for word,visible,hs,vs in product(range(256),(0,1),(0,1),(0,1)):
+            gated=tuple(((word>>bit)&1)&visible for bit in range(6))
+            y=gated+(hs,vs)
+            self.assertEqual(y[-2:],(hs,vs))
+            self.assertEqual(sum(y[:6]),(word&63).bit_count() if visible else 0)
+        print("OPEN IOFF OCTALS: loaded I-V, dedicated rail/PDN, OE startup, "
+              "powered faults, ESD and cable required; retain U306. "
+              "No zero-leakage claim or schematic promotion.")
+
     def test_max4619_dip_candidate_and_transition_contract(self):
         # MAX4619 Rev4 pp2-3: 13 ohm at VCC=4.5V, 10mA, analog 3V
         # over rated temperature; 18ns transition at 300ohm/35pF.

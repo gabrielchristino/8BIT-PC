@@ -144,6 +144,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-passive-vga-audit",result["missing_required_evidence"])
             passive.write_text("PASS 63 CI passive VGA comparison connectivity; electrical and fabrication BLOCKED\n")
+            tuned=p.parent/"raster63-tuned-vga-audit.txt"
+            for content in (None,"","PASS 63 CI tuned passive VGA resistor delta\n","ValueError: unintended component or pin delta\n"):
+                if content is not None: tuned.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-tuned-vga-audit",result["missing_required_evidence"])
+            tuned.write_text("PASS 63 CI tuned passive VGA resistor delta; electrical and fabrication BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

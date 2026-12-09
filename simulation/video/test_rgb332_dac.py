@@ -21,7 +21,123 @@ def voltage_ratio_bounds(code, weights, shunt):
             voltage(code, upper_branches, shunt * 1.01, LOAD * (1 + LOAD_TOLERANCE), 1))
 
 
+def solve_channel_iv(rail, weights, shunt, load, code, pin_curves):
+    """Solve monotone (pin volts, outward amps) curves at a fixed rail.
+
+    Each pin supplies a pair (high_curve, low_curve). Tables must
+    include the operating interval; no extrapolation. Return node V,
+    local source differential Z at that node, and pin currents.
+    The load is excluded from Z but included in the DC operating point.
+    Curves must include the appropriate clamp currents and references
+    before calling this solver; it is not itself an IBIS parser.
+    """
+    from bisect import bisect_right
+    tables = []
+    for bit, (weight, curves) in enumerate(zip(weights, pin_curves, strict=True)):
+        if weight <= 0:
+            raise ValueError('nonpositive weight')
+        curve = curves[0 if code & (1 << bit) else 1]
+        if len(curve) < 2 or not all(b[0] > a[0] and b[1] <= a[1]
+                                    for a,b in zip(curve,curve[1:])):
+            raise ValueError('nonmonotone I-V table')
+        table = tuple((v-weight*i, i) for v,i in curve)
+        if table[0][0] > 0 or table[-1][0] < rail:
+            raise ValueError('I-V table does not span node interval')
+        tables.append((tuple(v for v,_ in table),table))
+
+    def branch(v, xs, table):
+        k=min(len(xs)-2,max(0,bisect_right(xs,v)-1))
+        a,b=table[k:k+2]
+        slope=(b[1]-a[1])/(b[0]-a[0])
+        return a[1]+slope*(v-a[0]),slope
+
+    a,b=0.,rail
+    for _ in range(45):
+        v=(a+b)/2
+        currents=[branch(v,*t) for t in tables]
+        if sum(i for i,_ in currents)>v/shunt+(v/load if load else 0): a=v
+        else: b=v
+    v=(a+b)/2
+    currents=[branch(v,*t) for t in tables]
+    z=1/(1/shunt-sum(s for _,s in currents))
+    amps=tuple(i for i,_ in currents)
+    if abs(sum(amps)-v/shunt-(v/load if load else 0))>1e-10:
+        raise ValueError('KCL residual')
+    return v,z,amps
+
+
+def synthetic_iv(rail,rh,rl,knee):
+    # Synthetic piecewise-linear fixture, NOT TI data.
+    delta=sorted(set((0,.025,.05,.1,.2,rail/2,rail)))
+    def amp(d,r):
+        return min(d,.1)/r+max(d-.1,0)/(r+knee)
+    return (tuple(sorted((rail-d,amp(d,rh)) for d in delta)),
+            tuple((d,-amp(d,rl)) for d in delta))
+
+
 class Rgb332Dac(unittest.TestCase):
+    def test_regulated_lvc_nonlinear_iv_fixture(self):
+        # Prepare measured/vendor I-V table ingestion without inventing
+        # TI curves. SCAM008 Rev C is advertised at TI product page:
+        # https://www.ti.com/lit/ibs/SCAM008 (not retrieved locally).
+        # No vendor model embedded or downloaded during CI.
+        from itertools import product
+        w=(442,287)
+        s=143
+        rail=3.3
+        linear=synthetic_iv(rail,10,10,0)
+        for code in range(4):
+            v,z,_=solve_channel_iv(rail,w,s,75,code,(linear,linear))
+            self.assertAlmostEqual(v,voltage(code,(452,297),s,75,rail))
+            self.assertAlmostEqual(z,parallel((s,452,297)))
+        with self.assertRaisesRegex(ValueError,'nonmonotone'):
+            solve_channel_iv(rail,w,s,75,3,((linear[0][::-1],linear[1]),linear))
+        with self.assertRaisesRegex(ValueError,'span'):
+            solve_channel_iv(rail,w,s,75,3,((linear[0][1:-1],linear[1]),linear))
+        solves=0
+        for name,profiles,expected in (
+                ('synthetic 5..15ohm',((5,5,0),(12,12,3)),True),
+                ('weak high negative',((35,10,0),),False),
+                ('weak low negative',((10,100,0),),False)):
+            passed=True
+            min_white,max_white,min_step=math.inf,-math.inf,math.inf
+            zlo,zhi=math.inf,-math.inf
+            worst_current=0
+            for rail in (3.201,3.399):
+                levels=[[] for _ in range(4)]
+                curves=[synthetic_iv(rail,*p) for p in profiles]
+                for w0,w1,s,l in product((442*.99,442*1.01),(287*.99,287*1.01),
+                                          (143*.99,143*1.01),(73.5,76.5)):
+                    for pin_curves in product(curves,repeat=2):
+                        for code in range(4):
+                            v,z,i=solve_channel_iv(rail,(w0,w1),s,l,code,pin_curves)
+                            _,z_open,_=solve_channel_iv(rail,(w0,w1),s,None,code,pin_curves)
+                            solves+=2
+                            levels[code].append(v)
+                            zlo=min(zlo,z,z_open)
+                            zhi=max(zhi,z,z_open)
+                            worst_current=max(worst_current,*map(abs,i))
+                self.assertLess(max(levels[0]),1e-10)
+                min_white=min(min_white,min(levels[-1]))
+                max_white=max(max_white,max(levels[-1]))
+                min_step=min(min_step,min(min(b)-max(a)
+                                         for a,b in zip(levels,levels[1:])))
+            passed=(min_white>=.665 and max_white<=.77 and min_step>.10
+                    and zlo>=67.5 and zhi<=82.5 and worst_current<.012)
+            self.assertEqual(passed,expected)
+            if name=='weak high negative':
+                self.assertLess(min_white,.665)
+            if name=='weak low negative':
+                self.assertGreater(zhi,82.5)
+            print("LVC IV SYNTHETIC",name,"white",min_white,max_white,
+                  "step",min_step,"Z",zlo,zhi,"pin max mA",1000*worst_current,
+                  "pass",passed)
+        self.assertEqual(solves,1536)
+        print("PASS LVC nonlinear IV solver synthetic controls",solves)
+        print("OPEN SCAM008 not imported; measured/vendor curves at rail/PVT, "
+              "clamps, SSO, package parasitics, dynamic behavior and actual "
+              "DIP sourcing still required; no LVC qualification")
+
     def test_dc_amplitude_impedance_and_levels(self):
         for name, weights, shunt, step_limit in (
                 ("red/green", RED_GREEN, RG_SHUNT, .06), ("blue", BLUE, BLUE_SHUNT, .10)):

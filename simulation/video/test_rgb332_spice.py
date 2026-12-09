@@ -84,6 +84,79 @@ def measure(load_pf, *, cable, length_m=5.0, weights=RED_GREEN, shunt=RG_SHUNT,
 
 
 class Rgb332Spice(unittest.TestCase):
+    def test_direct_rgb222_transient_contract(self):
+        # Independent direct-output Thevenin fixture, NOT a switch DAC
+        # and NOT a vendor ACT08 model. Three channels switch together.
+        # Shared supply perturbation is imposed, not predicted PDN/SSO.
+        from itertools import product
+        def direct(weights, rail, rout, skew, receiver_pf, droop):
+            lines=["RGB222 direct driver conditional fixture",
+                   ".options method=gear reltol=1e-6",
+                   f"Vrail supply 0 PWL(0 {rail} 200n {rail} 201n {rail-droop} 680n {rail-droop} 681n {rail})"]
+            steps=((200,2),(360,3),(520,0))
+            for channel in range(3):
+                prefix=f"c{channel}"
+                node=prefix+"src"
+                output=prefix+"out"
+                lines.extend((f"Rsh{channel} {node} 0 110",
+                              f"Csrc{channel} {node} 0 24p",
+                              f"Rload{channel} {output} 0 75",
+                              f"Cload{channel} {output} 0 {receiver_pf}p"))
+                # Same 1.5m distributed RLC fixture as the RGB332 test.
+                for section in range(64):
+                    start=node if section==0 else f"{prefix}n{section}"
+                    end=output if section==63 else f"{prefix}n{section+1}"
+                    mid=f"{prefix}m{section}"
+                    lines.extend((f"R{prefix}{section} {start} {mid} {0.15/64}",
+                                  f"L{prefix}{section} {mid} {end} {562.5e-9/64}",
+                                  f"C{prefix}{section} {end} 0 {100e-12/64}"))
+                for bit,w in enumerate(weights):
+                    points=[("0",(1>>bit)&1)]
+                    old=(1>>bit)&1
+                    for instant,code in steps:
+                        new=(code>>bit)&1
+                        if new!=old:
+                            edge=instant+(skew if bit==1 else 0)
+                            points.extend(((f"{edge}n",old),(f"{edge+2}n",new)))
+                            old=new
+                    pwl=" ".join(f"{t} {v}" for t,v in points)
+                    tag=f"{prefix}b{bit}"
+                    lines.extend((f"V{tag} {tag}ctl 0 PWL({pwl})",
+                                  f"B{tag} {tag}drv 0 V=V(supply)*V({tag}ctl)",
+                                  f"R{tag} {tag}drv {node} {w+rout}"))
+                for label,(instant,_) in zip(("carry","white","blank"),steps):
+                    for edge in ("min","max"):
+                        lines.append(f".meas tran {prefix}_{label}_{edge} {edge} v({output}) FROM={instant+128}n TO={instant+159}n")
+            lines.extend((".tran 0.1n 700n 0 0.1n",".end"))
+            with tempfile.TemporaryDirectory() as tmp:
+                circuit=Path(tmp)/"direct.cir"
+                circuit.write_text("\n".join(lines)+"\n",encoding="ascii")
+                result=subprocess.run(["ngspice","-b",str(circuit)],check=True,
+                                      stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                                      text=True,timeout=30)
+            matches=re.findall(r"(?m)^(c[0-2]_(?:carry|white|blank)_(?:min|max))\s*=\s*([-+\d.eE]+)",result.stdout)
+            self.assertEqual(len(matches),18,result.stdout)
+            errors=[]
+            # Compare to undisturbed rail target; no credit for droop.
+            for label,value in matches:
+                code={"carry":2,"white":3,"blank":0}[label.split("_")[1]]
+                target=voltage(code,tuple(w+rout for w in weights),110,75.15,rail)*75/75.15
+                errors.append(abs(float(value)-target))
+            return max(errors)
+        for weights,rout in product(((806,392),(820,390)),(10,26.7)):
+            for rail in (4.95,5.05):
+                error=direct(weights,rail,rout,9,30,0)
+                print("DIRECT RGB222 transient conditional",weights,rout,rail,"worst V",error)
+                self.assertLessEqual(error,.007)
+        # Known failing controls: sustained supply sag, excessive load.
+        sag=direct((806,392),5,10,9,30,.2)
+        slow=direct((806,392),5,10,9,2000,0)
+        print("DIRECT RGB222 transient negatives",sag,slow)
+        self.assertGreater(sag,.007)
+        self.assertGreater(slow,.007)
+        print("OPEN ACT08 I-V, real PDN, SSO, ESD and short qualification; "
+              "three simultaneous ideal outputs do not predict rail current.")
+
     def test_lumped_load(self):
         results = measure(400, cable=False)
         weights = tuple(weight + RON for weight in RED_GREEN)

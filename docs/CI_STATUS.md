@@ -3,14 +3,14 @@
 Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEERING_LOG.
 
 - Branch: rev10/development
-- Execução: [#271](https://github.com/gabrielchristino/8BIT-PC/actions/runs/48535763493) / tentativa 1
-- SHA validado: \`0792a7c50c5730673ff451e158d9fe0b5418a6ad\`
+- Execução: [#272](https://github.com/gabrielchristino/8BIT-PC/actions/runs/48541645080) / tentativa 1
+- SHA validado: \`9407a128e07dabc661047a43d777cf2213371338\`
 - Resultado da validação: **SUCCESS**
 - Escopo: completo
-- Evidências: 815
+- Evidências: 819
 - Evidências obrigatórias ausentes: []
-- Último sucesso: #271 / tentativa 1 / 0792a7c50c57
-- Última regressão completa aprovada: #271 / tentativa 1 / 0792a7c50c57
+- Último sucesso: #272 / tentativa 1 / 9407a128e07d
+- Última regressão completa aprovada: #272 / tentativa 1 / 9407a128e07d
 - Fabricação: **BLOCKED**
 
 | Módulo | Resultado |
@@ -31,7 +31,7 @@ Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEE
 
 ## Última contagem de CIs observada em XML exportado
 
-SHA: \`0792a7c50c5730673ff451e158d9fe0b5418a6ad\` / execução #271 / tentativa 1.
+SHA: \`9407a128e07dabc661047a43d777cf2213371338\` / execução #272 / tentativa 1.
 Pode pertencer a revisão anterior; não implica promoção do candidato.
 
 | Projeto | CIs | Tipos |

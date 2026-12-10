@@ -200,6 +200,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-digital-alu-bank-audit",result["missing_required_evidence"])
             alu.write_text("PASS Digital v0.31 ALU feedback bank 18432 rows and two functional negatives\n")
+            pc=p.parent/"raster63-digital-pc-rom-audit.txt"
+            for content in (None,"","PASS Digital v0.31 PC ROM\n","no test cases given\n"):
+                if content is not None: pc.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-pc-rom-audit",result["missing_required_evidence"])
+            pc.write_text("PASS Digital v0.31 PC ROM 3168 rows and two functional negatives\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

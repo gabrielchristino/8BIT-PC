@@ -677,6 +677,17 @@ jobs:
             grep -Fq 'ISA1_KEYBOARD: failed (' "reports/digital-keyboard/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 keyboard latch 15360 rows and three functional negatives' | tee reports/raster63-digital-keyboard-audit.txt
+          python3 tools/rev10_digital_keyboard_matrix.py --netlist reports/raster63-tuned-vga-netlist.xml --output reports/digital-keyboard-matrix
+          java -Xmx1g -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-keyboard-matrix/matrix.dig | tee reports/digital-keyboard-matrix/positive.log
+          grep -Fq 'ISA1_KEYBOARD_MATRIX: passed' reports/digital-keyboard-matrix/positive.log
+          for mutant in row column unselected; do
+            rc=0
+            java -Xmx1g -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-keyboard-matrix/matrix-$mutant.dig" > "reports/digital-keyboard-matrix/negative-$mutant.log" 2>&1 || rc=$?
+            cat "reports/digital-keyboard-matrix/negative-$mutant.log"
+            test "$rc" -eq 1
+            grep -Fq 'ISA1_KEYBOARD_MATRIX: failed (' "reports/digital-keyboard-matrix/negative-$mutant.log"
+          done
+          echo 'PASS Digital v0.31 keyboard matrix 12672 rows 1152 cases and three functional negatives' | tee reports/raster63-digital-keyboard-matrix-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

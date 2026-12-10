@@ -284,6 +284,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-digital-keyboard-audit",result["missing_required_evidence"])
             keyboard.write_text("PASS Digital v0.31 keyboard latch 15360 rows and three functional negatives\n")
+            matrix=p.parent/"raster63-digital-keyboard-matrix-audit.txt"
+            for content in (None,"","PASS Digital v0.31 keyboard matrix\n","no test cases given\n"):
+                if content is not None: matrix.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-keyboard-matrix-audit",result["missing_required_evidence"])
+            matrix.write_text("PASS Digital v0.31 keyboard matrix 12672 rows 1152 cases and three functional negatives\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

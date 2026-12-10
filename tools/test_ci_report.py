@@ -277,6 +277,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-digital-raster-audit",result["missing_required_evidence"])
             raster.write_text("PASS Digital v0.31 raster full frame 417916 rows and CPU raster 2950 rows four functional negatives\n")
+            keyboard=p.parent/"raster63-digital-keyboard-audit.txt"
+            for content in (None,"","PASS Digital v0.31 keyboard latch\n","no test cases given\n"):
+                if content is not None: keyboard.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-keyboard-audit",result["missing_required_evidence"])
+            keyboard.write_text("PASS Digital v0.31 keyboard latch 15360 rows and three functional negatives\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

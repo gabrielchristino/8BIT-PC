@@ -649,6 +649,23 @@ jobs:
             grep -Fq 'ISA1_CPU_VGA: failed (' "reports/digital-cpu-vga/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 CPU VGA 2950 rows seven program colors and three functional negatives' | tee reports/raster63-digital-cpu-vga-audit.txt
+          python3 tools/rev10_digital_raster.py --netlist reports/raster63-tuned-vga-netlist.xml --rom reports/raster67.bin --images . --output reports/digital-raster
+          java -Xmx2g -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-raster/raster.dig | tee reports/digital-raster/positive-raster.log
+          grep -Fq 'ISA1_RASTER: passed' reports/digital-raster/positive-raster.log
+          java -Xmx2g -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-raster/cpu-raster.dig | tee reports/digital-raster/positive-cpu.log
+          grep -Fq 'ISA1_CPU_RASTER: passed' reports/digital-raster/positive-cpu.log
+          for mutant in raster-carry raster-sample raster-rom cpu-raster-run; do
+            rc=0
+            java -Xmx2g -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-raster/$mutant.dig" > "reports/digital-raster/negative-$mutant.log" 2>&1 || rc=$?
+            cat "reports/digital-raster/negative-$mutant.log"
+            test "$rc" -eq 1
+            if [[ "$mutant" == cpu-raster-run ]]; then
+              grep -Fq 'ISA1_CPU_RASTER: failed (' "reports/digital-raster/negative-$mutant.log"
+            else
+              grep -Fq 'ISA1_RASTER: failed (' "reports/digital-raster/negative-$mutant.log"
+            fi
+          done
+          echo 'PASS Digital v0.31 raster full frame 417916 rows and CPU raster 2950 rows four functional negatives' | tee reports/raster63-digital-raster-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

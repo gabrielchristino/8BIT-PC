@@ -424,6 +424,25 @@ jobs:
           kicad-cli sch export bom -o reports/raster63-tuned-vga-bom.csv "$schematic"
           python3 tools/rev10_tuned_passive_vga_trial.py compare reports/raster63-passive-vga-netlist.xml reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-tuned-vga-audit.txt
           tar -czf reports/raster63-tuned-vga-kicad.tar.gz -C "$work/tuned" .
+      - name: Digital v0.31 netlist-backed VGA functional experiment
+        shell: bash
+        run: |
+          python3 tools/rev10_digital_vga.py --selftest
+          python3 tools/rev10_digital_vga.py --netlist reports/raster63-tuned-vga-netlist.xml --output reports/digital-vga
+          work=$(mktemp -d)
+          curl --fail --location --retry 2 --max-time 120 https://github.com/hneemann/Digital/releases/download/v0.31/Digital.zip -o "$work/Digital.zip"
+          unzip -q "$work/Digital.zip" -d "$work"
+          jar=$(find "$work" -type f -name Digital.jar -print -quit)
+          test -n "$jar"
+          java -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-vga/isa1-vga.dig | tee reports/digital-vga/positive.log
+          grep -q ': passed' reports/digital-vga/positive.log
+          if java -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-vga/isa1-vga-mutant.dig > reports/digital-vga/negative.log 2>&1; then
+            cat reports/digital-vga/negative.log
+            exit 1
+          fi
+          cat reports/digital-vga/negative.log
+          grep -Fq ': failed (' reports/digital-vga/negative.log
+          echo 'PASS Digital v0.31 tuned VGA logic 1024 vectors and swapped-input negative; functional only' | tee reports/raster63-digital-vga-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

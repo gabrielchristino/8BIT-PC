@@ -151,6 +151,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-tuned-vga-audit",result["missing_required_evidence"])
             tuned.write_text("PASS 63 CI tuned passive VGA resistor delta; electrical and fabrication BLOCKED\n")
+            digital=p.parent/"raster63-digital-vga-audit.txt"
+            for content in (None,"","PASS Digital v0.31 tuned VGA logic\n","no test cases given\n"):
+                if content is not None: digital.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-vga-audit",result["missing_required_evidence"])
+            digital.write_text("PASS Digital v0.31 tuned VGA logic 1024 vectors and swapped-input negative; functional only\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

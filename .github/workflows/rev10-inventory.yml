@@ -554,6 +554,24 @@ jobs:
             grep -Fq 'ISA1_CPU_PROGRAM: failed (' "reports/digital-cpu-program/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 integrated CPU program 25344 rows and two interconnect negatives' | tee reports/raster63-digital-cpu-program-audit.txt
+          python3 tools/rev10_digital_sram_path.py --netlist reports/raster63-tuned-vga-netlist.xml --output reports/digital-sram-path
+          for positive in sram sram-full; do
+            java -Xmx1g -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-sram-path/$positive.dig" | tee "reports/digital-sram-path/positive-$positive.log"
+            grep -Fq 'ISA1_SRAM_PATH: passed' "reports/digital-sram-path/positive-$positive.log"
+          done
+          for mutant in ce clock rx; do
+            rc=0
+            java -Xmx1g -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-sram-path/sram-$mutant.dig" > "reports/digital-sram-path/negative-$mutant.log" 2>&1 || rc=$?
+            cat "reports/digital-sram-path/negative-$mutant.log"
+            test "$rc" -eq 1
+            grep -Fq 'ISA1_SRAM_PATH: failed (' "reports/digital-sram-path/negative-$mutant.log"
+          done
+          rc=0
+          java -Xmx1g -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-sram-path/sram-overlap.dig > reports/digital-sram-path/negative-overlap.log 2>&1 || rc=$?
+          cat reports/digital-sram-path/negative-overlap.log
+          test "$rc" -eq 2
+          grep -Fq 'More than one output is active on a wire, causing a short circuit.' reports/digital-sram-path/negative-overlap.log
+          echo 'PASS Digital v0.31 SRAM path 32768 addresses 266408 rows and four functional negatives' | tee reports/raster63-digital-sram-path-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

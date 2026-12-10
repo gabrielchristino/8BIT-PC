@@ -40,6 +40,7 @@ def build(needs, selected, root):
             ("raster63-digital-decode-bank-audit","PASS Digital v0.31 registered decoder bank 4608 rows and two functional negatives"),
             ("raster63-digital-alu-bank-audit","PASS Digital v0.31 ALU feedback bank 18432 rows and two functional negatives"),
             ("raster63-digital-pc-rom-audit","PASS Digital v0.31 PC ROM 3168 rows and two functional negatives"),
+            ("raster63-digital-cpu-program-audit","PASS Digital v0.31 integrated CPU program 25344 rows and two interconnect negatives"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),
             ("raster67-flash5-audit","PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"),
             ("raster67-ram-audit","PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"),

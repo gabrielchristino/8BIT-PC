@@ -540,6 +540,20 @@ jobs:
             grep -Fq 'ISA1_PC_ROM: failed (' "reports/digital-pc-rom/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 PC ROM 3168 rows and two functional negatives' | tee reports/raster63-digital-pc-rom-audit.txt
+          python3 tools/rev10_digital_cpu_program.py --netlist reports/raster63-tuned-vga-netlist.xml --images . --output reports/digital-cpu-program
+          for positive in fixture real; do
+            java -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-cpu-program/cpu-$positive.dig" | tee "reports/digital-cpu-program/positive-$positive.log"
+            grep -Fq 'ISA1_CPU_PROGRAM: passed' "reports/digital-cpu-program/positive-$positive.log"
+          done
+          for mutant in imm mar; do
+            if java -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-cpu-program/cpu-$mutant.dig" > "reports/digital-cpu-program/negative-$mutant.log" 2>&1; then
+              cat "reports/digital-cpu-program/negative-$mutant.log"
+              exit 1
+            fi
+            cat "reports/digital-cpu-program/negative-$mutant.log"
+            grep -Fq 'ISA1_CPU_PROGRAM: failed (' "reports/digital-cpu-program/negative-$mutant.log"
+          done
+          echo 'PASS Digital v0.31 integrated CPU program 25344 rows and two interconnect negatives' | tee reports/raster63-digital-cpu-program-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

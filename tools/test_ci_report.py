@@ -207,6 +207,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-digital-pc-rom-audit",result["missing_required_evidence"])
             pc.write_text("PASS Digital v0.31 PC ROM 3168 rows and two functional negatives\n")
+            cpu=p.parent/"raster63-digital-cpu-program-audit.txt"
+            for content in (None,"","PASS Digital v0.31 integrated CPU program\n","no test cases given\n"):
+                if content is not None: cpu.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-cpu-program-audit",result["missing_required_evidence"])
+            cpu.write_text("PASS Digital v0.31 integrated CPU program 25344 rows and two interconnect negatives\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

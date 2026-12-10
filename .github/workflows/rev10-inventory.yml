@@ -477,6 +477,19 @@ jobs:
           cat reports/digital-out-vga/negative.log
           grep -Fq 'ISA1_OUT_VGA: failed (' reports/digital-out-vga/negative.log
           echo 'PASS Digital v0.31 integrated U32 OUT and VGA 2048 rows and swapped-bit negative; functional only' | tee reports/raster63-digital-out-vga-audit.txt
+          python3 tools/rev10_digital_register_bank.py --selftest
+          python3 tools/rev10_digital_register_bank.py --netlist reports/raster63-tuned-vga-netlist.xml --output reports/digital-register-bank
+          java -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-register-bank/bank.dig | tee reports/digital-register-bank/positive.log
+          grep -Fq 'ISA1_REGISTER_BANK: passed' reports/digital-register-bank/positive.log
+          for mutant in data clock; do
+            if java -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-register-bank/bank-$mutant.dig" > "reports/digital-register-bank/negative-$mutant.log" 2>&1; then
+              cat "reports/digital-register-bank/negative-$mutant.log"
+              exit 1
+            fi
+            cat "reports/digital-register-bank/negative-$mutant.log"
+            grep -Fq 'ISA1_REGISTER_BANK: failed (' "reports/digital-register-bank/negative-$mutant.log"
+          done
+          echo 'PASS Digital v0.31 five-register bank 5120 rows and two functional negatives' | tee reports/raster63-digital-register-bank-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

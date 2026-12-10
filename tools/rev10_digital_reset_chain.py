@@ -14,7 +14,8 @@ EXTRA='POR_STAGE POR_N RAM_CE_N ATX_POR_A_N ATX_POR_B_N ATX_PG_BAD ATX_PG_CLEAN 
 OUTPUTS=[n for n in phase.OUTPUTS if n!='EXEC_ALLOW']+ctl.OUTPUTS+EXTRA
 PINS={
  'U55':{1:'POWER_GOOD_N',2:'+5V',3:'CLK_SRAM',4:'+5V',5:'POR_STAGE',7:'GND',8:'RAM_CE_N',9:'POR_N',10:'+5V',11:'CLK_CAPTURE',12:'POR_STAGE',13:'POWER_GOOD_N',14:'+5V'},
- 'U59':{1:'POWER_GOOD_N',2:'GND',3:'+5V'},
+ # MCP100-475DI/TO D bondout; see rev10_dip_trial.py pth_plan.
+ 'U59':{1:'POWER_GOOD_N',2:'+5V',3:'GND'},
  'U105':{9:'ATX_PG_RAW',8:'ATX_PG_BAD',11:'ATX_PG_BAD',10:'ATX_PG_CLEAN'},
  'U230':{1:'POR_N',2:'+5V',3:'ATX_PG_BAD',4:'+5V',6:'ATX_FAULT_N',7:'GND',9:'ATX_QUAL',10:'+5V',11:'PH2',12:'ATX_PERMIT',13:'ATX_POR_B_N',14:'+5V'},
  'U231':{1:'RESET_REQ_N',2:'ATX_QUAL',3:'ATX_REQ_N',4:'EXEC_ALLOW',5:'ATX_QUAL',6:'ATX_ADMIT',7:'GND',8:'ATX_POR_A_N',9:'POR_N',10:'+5V',11:'ATX_POR_B_N',12:'POR_N',13:'+5V',14:'+5V'},
@@ -26,6 +27,7 @@ PINS={
 def audit(root):
     phase.audit(root); ctl.audit(root)
     comps={c.get('ref'):c.findtext('value') for c in root.findall('./components/comp')}
+    if comps.get('U59')!='MCP100-475DI/TO': raise ValueError('U59 PTH supervisor model')
     for r,f in {'U55':'ACT74','U230':'ACT74','U8':'ACT74','U231':'ACT08','U54':'ACT08','U105':'HCT14','U51':'ABTH245','Q51':'2N3904'}.items():
         if f not in comps.get(r,''): raise ValueError(f'{r} model')
     pins={}; names={}
@@ -41,6 +43,23 @@ def audit(root):
         for p,n in ns.items():
             if pins.get((r,p))!=n: raise ValueError(f'{r}.{p}: {pins.get((r,p))} != {n}')
     print('PASS reset/ATX/POR/CE exact pin contract')
+
+
+def audit_supervisor_negatives(root):
+    # Exercise the real netlist audit on copies, never alter the candidate.
+    from copy import deepcopy
+    swapped=deepcopy(root)
+    for node in swapped.findall("./nets/net/node[@ref='U59']"):
+        if node.get('pin') in ('2','3'):
+            node.set('pin','3' if node.get('pin')=='2' else '2')
+    wrong_model=deepcopy(root)
+    wrong_model.find("./components/comp[@ref='U59']/value").text='MCP100T-475I/TT'
+    for case,expected in ((swapped,'U59.2:'),(wrong_model,'U59 PTH supervisor model')):
+        try: audit(case)
+        except ValueError as exc:
+            if not str(exc).startswith(expected): raise
+            print('PASS negative U59 supervisor',str(exc))
+        else: raise ValueError('missed U59 supervisor mutation')
 
 
 def vectors():
@@ -159,7 +178,8 @@ def render(mut=None):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--netlist',type=Path);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
-    if a.netlist: audit(ET.parse(a.netlist).getroot())
+    if a.netlist:
+        root=ET.parse(a.netlist).getroot(); audit(root); audit_supervisor_negatives(root)
     a.output.mkdir(parents=True,exist_ok=True)
     for n,m in [('reset-chain',None),('reset-fault','fault'),('reset-manual','manual'),('reset-ce','ce')]: ET.ElementTree(render(m)).write(a.output/f'{n}.dig',encoding='utf-8',xml_declaration=True)
 

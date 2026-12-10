@@ -605,6 +605,17 @@ jobs:
             grep -Fq 'ISA1_PHASE_CLOCK: failed (' "reports/digital-phase-clock/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 phase PC clock 5208 rows 256 frames and three functional negatives' | tee reports/raster63-digital-phase-clock-audit.txt
+          python3 tools/rev10_digital_clocked_cpu.py --netlist reports/raster63-tuned-vga-netlist.xml --images . --output reports/digital-clocked-cpu
+          java -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-clocked-cpu/clocked-cpu.dig | tee reports/digital-clocked-cpu/positive.log
+          grep -Fq 'ISA1_CLOCKED_CPU: passed' reports/digital-clocked-cpu/positive.log
+          for mutant in ring store; do
+            rc=0
+            java -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-clocked-cpu/clocked-$mutant.dig" > "reports/digital-clocked-cpu/negative-$mutant.log" 2>&1 || rc=$?
+            cat "reports/digital-clocked-cpu/negative-$mutant.log"
+            test "$rc" -eq 1
+            grep -Fq 'ISA1_CLOCKED_CPU: failed (' "reports/digital-clocked-cpu/negative-$mutant.log"
+          done
+          echo 'PASS Digital v0.31 clocked CPU SRAM 4202 rows 120 instructions 25 writes 45 read captures and two functional negatives' | tee reports/raster63-digital-clocked-cpu-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

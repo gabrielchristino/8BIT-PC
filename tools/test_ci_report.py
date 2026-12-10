@@ -221,6 +221,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-digital-sram-path-audit",result["missing_required_evidence"])
             sram.write_text("PASS Digital v0.31 SRAM path 32768 addresses 266408 rows and four functional negatives\n")
+            control=p.parent/"raster63-digital-sram-control-audit.txt"
+            for content in (None,"","PASS Digital v0.31 SRAM authorization\n","no test cases given\n"):
+                if content is not None: control.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-sram-control-audit",result["missing_required_evidence"])
+            control.write_text("PASS Digital v0.31 SRAM authorization 29696 rows and three functional negatives\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

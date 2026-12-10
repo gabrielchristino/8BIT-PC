@@ -193,6 +193,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-digital-decode-bank-audit",result["missing_required_evidence"])
             decoder.write_text("PASS Digital v0.31 registered decoder bank 4608 rows and two functional negatives\n")
+            alu=p.parent/"raster63-digital-alu-bank-audit.txt"
+            for content in (None,"","PASS Digital v0.31 ALU feedback bank\n","no test cases given\n"):
+                if content is not None: alu.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-alu-bank-audit",result["missing_required_evidence"])
+            alu.write_text("PASS Digital v0.31 ALU feedback bank 18432 rows and two functional negatives\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

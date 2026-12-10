@@ -490,6 +490,18 @@ jobs:
             grep -Fq 'ISA1_REGISTER_BANK: failed (' "reports/digital-register-bank/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 five-register bank 5120 rows and two functional negatives' | tee reports/raster63-digital-register-bank-audit.txt
+          python3 tools/rev10_digital_mux_bank.py --netlist reports/raster63-tuned-vga-netlist.xml --output reports/digital-mux-bank
+          java -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-mux-bank/mux-bank.dig | tee reports/digital-mux-bank/positive.log
+          grep -Fq 'ISA1_MUX_BANK: passed' reports/digital-mux-bank/positive.log
+          for mutant in select source; do
+            if java -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-mux-bank/mux-$mutant.dig" > "reports/digital-mux-bank/negative-$mutant.log" 2>&1; then
+              cat "reports/digital-mux-bank/negative-$mutant.log"
+              exit 1
+            fi
+            cat "reports/digital-mux-bank/negative-$mutant.log"
+            grep -Fq 'ISA1_MUX_BANK: failed (' "reports/digital-mux-bank/negative-$mutant.log"
+          done
+          echo 'PASS Digital v0.31 six-mux register bank 5120 rows and two functional negatives' | tee reports/raster63-digital-mux-bank-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

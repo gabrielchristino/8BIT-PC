@@ -179,6 +179,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-digital-register-bank-audit",result["missing_required_evidence"])
             bank.write_text("PASS Digital v0.31 five-register bank 5120 rows and two functional negatives\n")
+            mux=p.parent/"raster63-digital-mux-bank-audit.txt"
+            for content in (None,"","PASS Digital v0.31 six-mux register bank\n","no test cases given\n"):
+                if content is not None: mux.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-mux-bank-audit",result["missing_required_evidence"])
+            mux.write_text("PASS Digital v0.31 six-mux register bank 5120 rows and two functional negatives\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

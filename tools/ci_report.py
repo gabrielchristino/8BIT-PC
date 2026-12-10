@@ -36,6 +36,7 @@ def build(needs, selected, root):
             ("raster63-digital-out-audit","PASS Digital v0.31 U32 OUT register 1024 sequence rows and swapped-bit negative; functional only"),
             ("raster63-digital-out-vga-audit","PASS Digital v0.31 integrated U32 OUT and VGA 2048 rows and swapped-bit negative; functional only"),
             ("raster63-digital-register-bank-audit","PASS Digital v0.31 five-register bank 5120 rows and two functional negatives"),
+            ("raster63-digital-mux-bank-audit","PASS Digital v0.31 six-mux register bank 5120 rows and two functional negatives"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),
             ("raster67-flash5-audit","PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"),
             ("raster67-ram-audit","PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"),

@@ -249,6 +249,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-digital-clocked-cpu-audit",result["missing_required_evidence"])
             clocked.write_text("PASS Digital v0.31 clocked CPU SRAM 4202 rows 120 instructions 25 writes 45 read captures and two functional negatives\n")
+            reset=p.parent/"raster63-digital-reset-chain-audit.txt"
+            for content in (None,"","PASS Digital v0.31 reset chain\n","no test cases given\n"):
+                if content is not None: reset.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-reset-chain-audit",result["missing_required_evidence"])
+            reset.write_text("PASS Digital v0.31 reset chain 3465 rows 15 interruption cases and three functional negatives\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

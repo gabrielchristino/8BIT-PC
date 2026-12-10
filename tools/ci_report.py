@@ -46,6 +46,7 @@ def build(needs, selected, root):
             ("raster63-digital-cpu-sram-audit","PASS Digital v0.31 CPU SRAM 3721 rows 120 instructions 25 writes 45 read captures and three functional negatives"),
             ("raster63-digital-phase-clock-audit","PASS Digital v0.31 phase PC clock 5208 rows 256 frames and three functional negatives"),
             ("raster63-digital-clocked-cpu-audit","PASS Digital v0.31 clocked CPU SRAM 4202 rows 120 instructions 25 writes 45 read captures and two functional negatives"),
+            ("raster63-digital-reset-chain-audit","PASS Digital v0.31 reset chain 3465 rows 15 interruption cases and three functional negatives"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),
             ("raster67-flash5-audit","PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"),
             ("raster67-ram-audit","PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"),

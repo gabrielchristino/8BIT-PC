@@ -443,6 +443,17 @@ jobs:
           cat reports/digital-vga/negative.log
           grep -Fq ': failed (' reports/digital-vga/negative.log
           echo 'PASS Digital v0.31 tuned VGA logic 1024 vectors and swapped-input negative; functional only' | tee reports/raster63-digital-vga-audit.txt
+          python3 tools/rev10_digital_out.py --selftest
+          python3 tools/rev10_digital_out.py --netlist reports/raster63-tuned-vga-netlist.xml --output reports/digital-out
+          java -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-out/isa1-out.dig | tee reports/digital-out/positive.log
+          grep -Fq 'ISA1_OUT_REGISTER: passed' reports/digital-out/positive.log
+          if java -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-out/isa1-out-mutant.dig > reports/digital-out/negative.log 2>&1; then
+            cat reports/digital-out/negative.log
+            exit 1
+          fi
+          cat reports/digital-out/negative.log
+          grep -Fq 'ISA1_OUT_REGISTER: failed (' reports/digital-out/negative.log
+          echo 'PASS Digital v0.31 U32 OUT register 1024 sequence rows and swapped-bit negative; functional only' | tee reports/raster63-digital-out-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

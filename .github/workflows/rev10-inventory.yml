@@ -583,6 +583,17 @@ jobs:
             grep -Fq 'ISA1_SRAM_CONTROL: failed (' "reports/digital-sram-control/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 SRAM authorization 29696 rows and three functional negatives' | tee reports/raster63-digital-sram-control-audit.txt
+          python3 tools/rev10_digital_cpu_sram.py --netlist reports/raster63-tuned-vga-netlist.xml --images . --output reports/digital-cpu-sram
+          java -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-cpu-sram/cpu-sram.dig | tee reports/digital-cpu-sram/positive.log
+          grep -Fq 'ISA1_CPU_SRAM: passed' reports/digital-cpu-sram/positive.log
+          for mutant in source clock address; do
+            rc=0
+            java -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-cpu-sram/cpu-sram-$mutant.dig" > "reports/digital-cpu-sram/negative-$mutant.log" 2>&1 || rc=$?
+            cat "reports/digital-cpu-sram/negative-$mutant.log"
+            test "$rc" -eq 1
+            grep -Fq 'ISA1_CPU_SRAM: failed (' "reports/digital-cpu-sram/negative-$mutant.log"
+          done
+          echo 'PASS Digital v0.31 CPU SRAM 3721 rows 120 instructions 25 writes 45 read captures and three functional negatives' | tee reports/raster63-digital-cpu-sram-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

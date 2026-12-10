@@ -424,14 +424,26 @@ jobs:
           kicad-cli sch export bom -o reports/raster63-tuned-vga-bom.csv "$schematic"
           python3 tools/rev10_tuned_passive_vga_trial.py compare reports/raster63-passive-vga-netlist.xml reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-tuned-vga-audit.txt
           tar -czf reports/raster63-tuned-vga-kicad.tar.gz -C "$work/tuned" .
+      - name: Cache pinned Digital v0.31 archive
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/isa1-digital/Digital.zip
+          key: digital-v0.31-12f014c8b99140554f8f7464ebc771bbe3de6af39c83c20463492bcb892afc69
       - name: Digital v0.31 netlist-backed VGA functional experiment
         shell: bash
         run: |
           python3 tools/rev10_digital_vga.py --selftest
           python3 tools/rev10_digital_vga.py --netlist reports/raster63-tuned-vga-netlist.xml --output reports/digital-vga
           work=$(mktemp -d)
-          curl --fail --location --retry 2 --max-time 120 https://github.com/hneemann/Digital/releases/download/v0.31/Digital.zip -o "$work/Digital.zip"
-          unzip -q "$work/Digital.zip" -d "$work"
+          archive="$RUNNER_TEMP/isa1-digital/Digital.zip"
+          mkdir -p "$(dirname "$archive")"
+          if [ ! -f "$archive" ]; then
+            curl --fail --location --retry 2 --max-time 120 https://github.com/hneemann/Digital/releases/download/v0.31/Digital.zip -o "$archive.tmp"
+            echo '12f014c8b99140554f8f7464ebc771bbe3de6af39c83c20463492bcb892afc69  '"$archive.tmp" | sha256sum -c -
+            mv "$archive.tmp" "$archive"
+          fi
+          echo '12f014c8b99140554f8f7464ebc771bbe3de6af39c83c20463492bcb892afc69  '"$archive" | sha256sum -c -
+          unzip -q "$archive" -d "$work"
           jar=$(find "$work" -type f -name Digital.jar -print -quit)
           test -n "$jar"
           java -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-vga/isa1-vga.dig | tee reports/digital-vga/positive.log
@@ -454,6 +466,17 @@ jobs:
           cat reports/digital-out/negative.log
           grep -Fq 'ISA1_OUT_REGISTER: failed (' reports/digital-out/negative.log
           echo 'PASS Digital v0.31 U32 OUT register 1024 sequence rows and swapped-bit negative; functional only' | tee reports/raster63-digital-out-audit.txt
+          python3 tools/rev10_digital_out_vga.py --selftest
+          python3 tools/rev10_digital_out_vga.py --netlist reports/raster63-tuned-vga-netlist.xml --output reports/digital-out-vga
+          java -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-out-vga/isa1-out-vga.dig | tee reports/digital-out-vga/positive.log
+          grep -Fq 'ISA1_OUT_VGA: passed' reports/digital-out-vga/positive.log
+          if java -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-out-vga/isa1-out-vga-mutant.dig > reports/digital-out-vga/negative.log 2>&1; then
+            cat reports/digital-out-vga/negative.log
+            exit 1
+          fi
+          cat reports/digital-out-vga/negative.log
+          grep -Fq 'ISA1_OUT_VGA: failed (' reports/digital-out-vga/negative.log
+          echo 'PASS Digital v0.31 integrated U32 OUT and VGA 2048 rows and swapped-bit negative; functional only' | tee reports/raster63-digital-out-vga-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

@@ -34,6 +34,7 @@ def build(needs, selected, root):
             ("raster63-tuned-vga-audit","PASS 63 CI tuned passive VGA resistor delta; electrical and fabrication BLOCKED"),
             ("raster63-digital-vga-audit","PASS Digital v0.31 tuned VGA logic 1024 vectors and swapped-input negative; functional only"),
             ("raster63-digital-out-audit","PASS Digital v0.31 U32 OUT register 1024 sequence rows and swapped-bit negative; functional only"),
+            ("raster63-digital-out-vga-audit","PASS Digital v0.31 integrated U32 OUT and VGA 2048 rows and swapped-bit negative; functional only"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),
             ("raster67-flash5-audit","PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"),
             ("raster67-ram-audit","PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"),

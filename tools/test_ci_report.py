@@ -165,6 +165,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-digital-out-audit",result["missing_required_evidence"])
             out.write_text("PASS Digital v0.31 U32 OUT register 1024 sequence rows and swapped-bit negative; functional only\n")
+            integrated=p.parent/"raster63-digital-out-vga-audit.txt"
+            for content in (None,"","PASS Digital v0.31 integrated U32 OUT and VGA\n","no test cases given\n"):
+                if content is not None: integrated.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-out-vga-audit",result["missing_required_evidence"])
+            integrated.write_text("PASS Digital v0.31 integrated U32 OUT and VGA 2048 rows and swapped-bit negative; functional only\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

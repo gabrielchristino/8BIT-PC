@@ -69,6 +69,7 @@ def build(needs, selected, root):
             ("raster63-sram-shutdown-audit","PASS 63 IC SRAM shutdown screen 6 topology negatives 8 normal 64 async proxy corners; physical qualification BLOCKED"),
             ("raster63-power-hold-audit","PASS 63 IC power hold screen 73 rail capacitors 324 proxy corners five topology negatives; physical qualification BLOCKED"),
             ("raster63-warning-budget-audit","PASS 63 IC external warning screen 10 net contracts 108 rail corners five leads two targets five negatives; physical qualification BLOCKED"),
+            ("raster63-warning-strict-audit","PASS 63 IC original warning window 108 rail corners five leads six negatives; physical qualification BLOCKED"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),
             ("raster67-flash5-audit","PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"),
             ("raster67-ram-audit","PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"),

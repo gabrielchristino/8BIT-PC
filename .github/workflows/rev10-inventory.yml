@@ -820,6 +820,8 @@ jobs:
           grep -Fxq 'PASS 63 IC power hold screen 73 rail capacitors 324 proxy corners five topology negatives; physical qualification BLOCKED' reports/raster63-power-hold-audit.txt
           python3 tools/rev10_warning_budget.py reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-warning-budget-audit.txt
           grep -Fxq 'PASS 63 IC external warning screen 10 net contracts 108 rail corners five leads two targets five negatives; physical qualification BLOCKED' reports/raster63-warning-budget-audit.txt
+          python3 tools/rev10_warning_strict.py reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-warning-strict-audit.txt
+          grep -Fxq 'PASS 63 IC original warning window 108 rail corners five leads six negatives; physical qualification BLOCKED' reports/raster63-warning-strict-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

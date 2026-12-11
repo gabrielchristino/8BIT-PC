@@ -416,6 +416,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-warning-budget-audit",result["missing_required_evidence"])
             warning_budget.write_text("PASS 63 IC external warning screen 10 net contracts 108 rail corners five leads two targets five negatives; physical qualification BLOCKED\n")
+            warning_strict=p.parent/"raster63-warning-strict-audit.txt"
+            for content in (None,"","PASS 63 IC original warning window\n","no test cases given\n"):
+                if content is not None: warning_strict.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-warning-strict-audit",result["missing_required_evidence"])
+            warning_strict.write_text("PASS 63 IC original warning window 108 rail corners five leads six negatives; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

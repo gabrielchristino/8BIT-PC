@@ -828,6 +828,8 @@ jobs:
           grep -Fxq 'PASS 63 IC DC source budget 324 design corners six negatives; physical qualification BLOCKED' reports/raster63-dc-source-budget-audit.txt
           python3 tools/rev10_pdn_screen.py reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-pdn-audit.txt
           grep -Fxq 'PASS 63 IC PDN screen 64 supply pin allocations 216 transient proxies six negatives; physical qualification BLOCKED' reports/raster63-pdn-audit.txt
+          python3 tools/rev10_vga_termination_screen.py reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-vga-termination-audit.txt
+          grep -Fxq 'PASS 63 IC VGA termination screen 2048 DC evaluations six negatives; physical qualification BLOCKED' reports/raster63-vga-termination-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

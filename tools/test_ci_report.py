@@ -444,6 +444,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-pdn-audit",result["missing_required_evidence"])
             pdn.write_text("PASS 63 IC PDN screen 64 supply pin allocations 216 transient proxies six negatives; physical qualification BLOCKED\n")
+            vga_termination=p.parent/"raster63-vga-termination-audit.txt"
+            for content in (None,"","PASS 63 IC VGA termination screen\n","no test cases given\n"):
+                if content is not None: vga_termination.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-vga-termination-audit",result["missing_required_evidence"])
+            vga_termination.write_text("PASS 63 IC VGA termination screen 2048 DC evaluations six negatives; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

@@ -60,6 +60,7 @@ def build(needs, selected, root):
             ("raster63-sync-firmware-audit","PASS sync firmware 104475 abstract phases, 11 actual boot replays, both residues, max 215935 cycles, two negatives"),
             ("raster63-digital-system-sync-audit","PASS Digital v0.31 integrated synchronized ROM 3137301 rows 209149 instructions entry 208950 first OUT at raster origin and two functional negatives"),
             ("raster63-rgb222-firmware-audit","PASS RGB222 native firmware 64 colors 6 frames 3 panels 584 OUT sites 3 negatives exact DAC mapping"),
+            ("raster63-digital-rgb222-audit","PASS Digital v0.31 integrated RGB222 ROM 104475 positions 64 colors 80 keyboard samples 80 sample writes and two functional negatives"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),
             ("raster67-flash5-audit","PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"),
             ("raster67-ram-audit","PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"),

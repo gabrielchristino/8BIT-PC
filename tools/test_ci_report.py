@@ -353,6 +353,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-rgb222-firmware-audit",result["missing_required_evidence"])
             rgb222.write_text("PASS RGB222 native firmware 64 colors 6 frames 3 panels 584 OUT sites 3 negatives exact DAC mapping\n")
+            digital_rgb222=p.parent/"raster63-digital-rgb222-audit.txt"
+            for content in (None,"","PASS Digital v0.31 integrated RGB222 ROM\n","PASS Digital v0.31 integrated RGB222 ROM 104475 positions 64 colors 80 keyboard samples 80 sample writes and two functional negatives\nerror\n"):
+                if content is not None: digital_rgb222.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-rgb222-audit",result["missing_required_evidence"])
+            digital_rgb222.write_text("PASS Digital v0.31 integrated RGB222 ROM 104475 positions 64 colors 80 keyboard samples 80 sample writes and two functional negatives\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

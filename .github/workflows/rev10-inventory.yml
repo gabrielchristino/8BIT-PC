@@ -782,6 +782,20 @@ jobs:
           grep -Fxq 'PASS RGB222 native firmware 64 colors 6 frames 3 panels 584 OUT sites 3 negatives exact DAC mapping' reports/rgb222-firmware.log
           printf '%s  %s\n' '3c1226a6a79e40cf145c44e766bfa7bb56e1eca246eab35d661245062a086287' reports/rgb222-firmware/rgb222-op.bin 'af6aac1067f0a680e2f32ae95f7440cc4d756382d24c414b13015f98f6b87ea3' reports/rgb222-firmware/rgb222-imm.bin | sha256sum -c -
           echo 'PASS RGB222 native firmware 64 colors 6 frames 3 panels 584 OUT sites 3 negatives exact DAC mapping' | tee reports/raster63-rgb222-firmware-audit.txt
+          mkdir -p reports/digital-rgb222
+          python3 tools/rev10_digital_rgb222.py --system reports/digital-system/system.dig --sync reports/sync-firmware --images reports/rgb222-firmware --output reports/digital-rgb222/full.dig | tee reports/digital-rgb222/oracle.log
+          grep -Fxq 'PASS RGB222 Digital oracle 104475 positions 64 colors 80 keyboard samples 80 sample writes; boot 208950 cycles' reports/digital-rgb222/oracle.log
+          java -Xmx2g -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-rgb222/full.dig | tee reports/digital-rgb222/positive.log
+          grep -Fxq 'ISA1_SYSTEM_RGB222: passed' reports/digital-rgb222/positive.log
+          for mutant in color porch; do
+            python3 tools/rev10_digital_rgb222.py --system reports/digital-system/system.dig --sync reports/sync-firmware --images reports/rgb222-firmware --output "reports/digital-rgb222/$mutant.dig" --mutant "$mutant"
+            rc=0
+            java -Xmx2g -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-rgb222/$mutant.dig" > "reports/digital-rgb222/negative-$mutant.log" 2>&1 || rc=$?
+            cat "reports/digital-rgb222/negative-$mutant.log"
+            test "$rc" -eq 1
+            grep -Fq 'ISA1_SYSTEM_RGB222: failed (' "reports/digital-rgb222/negative-$mutant.log"
+          done
+          echo 'PASS Digital v0.31 integrated RGB222 ROM 104475 positions 64 colors 80 keyboard samples 80 sample writes and two functional negatives' | tee reports/raster63-digital-rgb222-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

@@ -395,6 +395,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-reset-load-audit",result["missing_required_evidence"])
             reset_load.write_text("PASS 63 IC reset load screen 14 pin contracts 19 RUN_N inputs five negatives; physical qualification BLOCKED\n")
+            shutdown=p.parent/"raster63-sram-shutdown-audit.txt"
+            for content in (None,"","PASS 63 IC SRAM shutdown screen\n","no test cases given\n"):
+                if content is not None: shutdown.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-sram-shutdown-audit",result["missing_required_evidence"])
+            shutdown.write_text("PASS 63 IC SRAM shutdown screen 6 topology negatives 8 normal 64 async proxy corners; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

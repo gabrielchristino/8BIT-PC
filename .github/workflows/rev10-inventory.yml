@@ -763,6 +763,21 @@ jobs:
           printf '%s  %s\n' '3c1226a6a79e40cf145c44e766bfa7bb56e1eca246eab35d661245062a086287' reports/sync-firmware/sync-op.bin 'f831c1c9e521f71837da8bfff51c8df0f170749e2f5e112db0032275fb33fcd1' reports/sync-firmware/sync-imm.bin | sha256sum -c -
           # The consolidator requires the exact final line, after successful checksums.
           printf '%s\n' 'PASS sync firmware 104475 abstract phases, 11 actual boot replays, both residues, max 215935 cycles, two negatives' >> reports/raster63-sync-firmware-audit.txt
+          mkdir -p reports/digital-system-sync
+          python3 tools/rev10_digital_system_sync.py --system reports/digital-system/system.dig --images reports/sync-firmware --output reports/digital-system-sync/full.dig | tee reports/digital-system-sync/oracle.log
+          grep -Fxq 'PASS sync Digital oracle 3137301 rows 209149 instructions; entry 208950; first OUT True; sync levels [0, 1]' reports/digital-system-sync/oracle.log
+          java -Xmx5g -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-system-sync/full.dig | tee reports/digital-system-sync/positive.log
+          grep -Fq 'ISA1_SYSTEM_SYNC_ROM: passed' reports/digital-system-sync/positive.log
+          for mutant in bypass sync-low; do
+            python3 tools/rev10_digital_system_sync.py --system reports/digital-system/system.dig --images reports/sync-firmware --output "reports/digital-system-sync/$mutant.dig" --mutant "$mutant" | tee "reports/digital-system-sync/oracle-$mutant.log"
+            grep -Fxq 'PASS sync Digital oracle 24591 rows 1635 instructions; entry None; first OUT False; sync levels [1]' "reports/digital-system-sync/oracle-$mutant.log"
+            rc=0
+            java -Xmx2g -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-system-sync/$mutant.dig" > "reports/digital-system-sync/negative-$mutant.log" 2>&1 || rc=$?
+            cat "reports/digital-system-sync/negative-$mutant.log"
+            test "$rc" -eq 1
+            grep -Fq 'ISA1_SYSTEM_SYNC_ROM: failed (' "reports/digital-system-sync/negative-$mutant.log"
+          done
+          echo 'PASS Digital v0.31 integrated synchronized ROM 3137301 rows 209149 instructions entry 208950 first OUT at raster origin and two functional negatives' | tee reports/raster63-digital-system-sync-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

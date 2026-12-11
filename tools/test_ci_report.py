@@ -339,6 +339,13 @@ class Report(unittest.TestCase):
             self.assertFalse(result["success"])
             self.assertIn("inventory/raster63-sync-firmware-audit",result["missing_required_evidence"])
             sync_rom.write_text(sync_log+"PASS sync firmware 104475 abstract phases, 11 actual boot replays, both residues, max 215935 cycles, two negatives\n")
+            digital_sync=p.parent/"raster63-digital-system-sync-audit.txt"
+            for content in (None,"","PASS Digital v0.31 integrated synchronized ROM\n","no test cases given\n","PASS Digital v0.31 integrated synchronized ROM 3137301 rows 209149 instructions entry 208950 first OUT at raster origin and two functional negatives\nerror\n"):
+                if content is not None: digital_sync.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-system-sync-audit",result["missing_required_evidence"])
+            digital_sync.write_text("PASS Digital v0.31 integrated synchronized ROM 3137301 rows 209149 instructions entry 208950 first OUT at raster origin and two functional negatives\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

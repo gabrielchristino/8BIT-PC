@@ -1088,3 +1088,5 @@ Não depender de MPN obsoleto, Last Time Buy ou oferta exclusivamente residual p
 2026-12-11: #289 full success confirms 63-IC integrated Digital diagnostic (see automatic CI_STATUS and ENGINEERING_LOG). Complete 104475-position frame with CPU polling IN7 passed locally on exact #289 system checkpoint; two stuck-VSYNC mutants detected. New CI pending. Production ROM integration and electrical/protection/BOM gates remain open; no hardware delta or fabrication approval.
 
 2026-12-11: #290 full success confirms complete integrated raster frame. Original boot/demo ROM replay passed locally on the exact #290 system; 2048 instructions and verified SRAM counter, two corruption negatives detected. Tagged keyboard firmware remains to be integrated; no hardware delta or fabrication approval.
+
+2026-12-11: #291 full success confirms original ROM. Exact retimed event firmware replay passed locally on integrated 63-IC model, four scans and one accepted press, first-sweep overlap blocked, two functional negatives. New CI pending. Boot/raster phase lock and legacy color encoding remain open, as do electrical/protection/BOM gates. No hardware delta or fabrication approval.

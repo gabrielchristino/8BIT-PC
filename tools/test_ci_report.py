@@ -319,6 +319,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-digital-system-rom-audit",result["missing_required_evidence"])
             rom.write_text("PASS Digital v0.31 integrated legacy ROM 30786 rows 2048 instructions 4 writes 3 reads and two functional negatives\n")
+            keyboard_rom=p.parent/"raster63-digital-system-keyboard-rom-audit.txt"
+            for content in (None,"","PASS Digital v0.31 integrated tagged keyboard ROM\n","no test cases given\n"):
+                if content is not None: keyboard_rom.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-system-keyboard-rom-audit",result["missing_required_evidence"])
+            keyboard_rom.write_text("PASS Digital v0.31 integrated tagged keyboard ROM 579591 rows 38635 instructions 32 selections one accepted press overlap blocked and two functional negatives\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

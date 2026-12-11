@@ -739,6 +739,25 @@ jobs:
             grep -Fq 'ISA1_SYSTEM_ROM: failed (' "reports/digital-system-rom/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 integrated legacy ROM 30786 rows 2048 instructions 4 writes 3 reads and two functional negatives' | tee reports/raster63-digital-system-rom-audit.txt
+          mkdir -p reports/digital-system-keyboard-rom
+          PYTHONPATH=. python3 simulation/keyboard/gen_retimed_vga.py --events | tee reports/digital-system-keyboard-rom/rom-generation.log
+          python3 tools/rev10_digital_system_keyboard_rom.py --system reports/digital-system/system.dig --images reports --output reports/digital-system-keyboard-rom/full.dig | tee reports/digital-system-keyboard-rom/full-oracle.log
+          grep -Fq 'PASS tagged ROM oracle 579591 rows 38635 instructions 2136 writes 3052 reads 32 selections 1 accepted presses; raster 29,194' reports/digital-system-keyboard-rom/full-oracle.log
+          java -Xmx2600m -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-system-keyboard-rom/full.dig | tee reports/digital-system-keyboard-rom/full-positive.log
+          grep -Fq 'ISA1_SYSTEM_KEYBOARD_ROM: passed' reports/digital-system-keyboard-rom/full-positive.log
+          python3 tools/rev10_digital_system_keyboard_rom.py --system reports/digital-system/system.dig --images reports --output reports/digital-system-keyboard-rom/overlap.dig --chunks 8 --overlap | tee reports/digital-system-keyboard-rom/overlap-oracle.log
+          grep -Fq 'PASS tagged ROM oracle 96021 rows 6397 instructions 912 writes 718 reads 8 selections 0 accepted presses; raster 29,32' reports/digital-system-keyboard-rom/overlap-oracle.log
+          java -Xmx2600m -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-system-keyboard-rom/overlap.dig | tee reports/digital-system-keyboard-rom/overlap-positive.log
+          grep -Fq 'ISA1_SYSTEM_KEYBOARD_ROM: passed' reports/digital-system-keyboard-rom/overlap-positive.log
+          for mutant in key mask; do
+            python3 tools/rev10_digital_system_keyboard_rom.py --system reports/digital-system/system.dig --images reports --output "reports/digital-system-keyboard-rom/$mutant.dig" --chunks 8 --mutant "$mutant"
+            rc=0
+            java -Xmx2600m -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-system-keyboard-rom/$mutant.dig" > "reports/digital-system-keyboard-rom/negative-$mutant.log" 2>&1 || rc=$?
+            cat "reports/digital-system-keyboard-rom/negative-$mutant.log"
+            test "$rc" -eq 1
+            grep -Fq 'ISA1_SYSTEM_KEYBOARD_ROM: failed (' "reports/digital-system-keyboard-rom/negative-$mutant.log"
+          done
+          echo 'PASS Digital v0.31 integrated tagged keyboard ROM 579591 rows 38635 instructions 32 selections one accepted press overlap blocked and two functional negatives' | tee reports/raster63-digital-system-keyboard-rom-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

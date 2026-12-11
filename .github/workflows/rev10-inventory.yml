@@ -710,6 +710,21 @@ jobs:
             grep -Fq 'ISA1_SYSTEM: failed (' "reports/digital-system/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 integrated system 6516 rows 198 instructions 30 writes 30 reads and three functional negatives' | tee reports/raster63-digital-system-audit.txt
+          mkdir -p reports/digital-system-frame
+          python3 tools/rev10_digital_system_frame.py --system reports/digital-system/system.dig --output reports/digital-system-frame/full.dig | tee reports/digital-system-frame/oracle.log
+          grep -Fq 'PASS frame oracle 1567191 rows 104475 positions 398 VSYNC-low positions 52236 CPU reads, bits [0, 1]' reports/digital-system-frame/oracle.log
+          java -Xmx2600m -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-system-frame/full.dig | tee reports/digital-system-frame/positive.log
+          grep -Fq 'ISA1_SYSTEM_FRAME: passed' reports/digital-system-frame/positive.log
+          python3 tools/rev10_digital_system_frame.py --system reports/digital-system/system.dig --output reports/digital-system-frame/sync-high.dig --mutant sync-high
+          python3 tools/rev10_digital_system_frame.py --system reports/digital-system/system.dig --output reports/digital-system-frame/sync-low.dig --positions 300 --mutant sync-low
+          for mutant in sync-high sync-low; do
+            rc=0
+            java -Xmx2600m -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-system-frame/$mutant.dig" > "reports/digital-system-frame/negative-$mutant.log" 2>&1 || rc=$?
+            cat "reports/digital-system-frame/negative-$mutant.log"
+            test "$rc" -eq 1
+            grep -Fq 'ISA1_SYSTEM_FRAME: failed (' "reports/digital-system-frame/negative-$mutant.log"
+          done
+          echo 'PASS Digital v0.31 integrated frame 1567191 rows 104475 positions 52236 CPU reads 398 VSYNC-low positions and two functional negatives' | tee reports/raster63-digital-system-frame-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

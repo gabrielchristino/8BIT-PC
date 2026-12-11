@@ -63,6 +63,7 @@ def build(needs, selected, root):
             ("raster63-digital-rgb222-audit","PASS Digital v0.31 integrated RGB222 ROM 104475 positions 64 colors 80 keyboard samples 80 sample writes and two functional negatives"),
             ("raster63-reliability-audit","PASS 63 IC reliability inventory 63 rail contracts 64 reference delta six negatives; physical qualification BLOCKED"),
             ("raster63-u58-dip-audit","PASS U58 DIP feasibility 19 clock sinks 7 direct FF paths four negatives; replacement BLOCKED"),
+            ("raster63-cdc-adapter-audit","PASS CDC328AD adapter screen 19 sinks 7 FF paths 4 load profiles 5 negatives; physical qualification BLOCKED"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),
             ("raster67-flash5-audit","PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"),
             ("raster67-ram-audit","PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"),

@@ -54,6 +54,7 @@ def build(needs, selected, root):
             ("raster63-digital-keyboard-matrix-audit","PASS Digital v0.31 keyboard matrix 12672 rows 1152 cases and three functional negatives"),
             ("raster63-digital-ksel-audit","PASS Digital v0.31 KSEL opcode matrix 9248 rows 544 cases and three functional negatives"),
             ("raster63-digital-system-audit","PASS Digital v0.31 integrated system 6516 rows 198 instructions 30 writes 30 reads and three functional negatives"),
+            ("raster63-digital-interactive-audit","PASS Digital v0.31 manual interactive panel 72 inputs 203 outputs original regression and VSYNC negative"),
             ("raster63-digital-system-frame-audit","PASS Digital v0.31 integrated frame 1567191 rows 104475 positions 52236 CPU reads 398 VSYNC-low positions and two functional negatives"),
             ("raster63-digital-system-rom-audit","PASS Digital v0.31 integrated legacy ROM 30786 rows 2048 instructions 4 writes 3 reads and two functional negatives"),
             ("raster63-digital-system-keyboard-rom-audit","PASS Digital v0.31 integrated tagged keyboard ROM 579591 rows 38635 instructions 32 selections one accepted press overlap blocked and two functional negatives"),

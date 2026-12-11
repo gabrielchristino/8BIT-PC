@@ -710,6 +710,16 @@ jobs:
             grep -Fq 'ISA1_SYSTEM: failed (' "reports/digital-system/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 integrated system 6516 rows 198 instructions 30 writes 30 reads and three functional negatives' | tee reports/raster63-digital-system-audit.txt
+          python3 tools/rev10_digital_interactive.py --system reports/digital-system/system.dig --output reports/digital-interactive/system-interactive.dig
+          java -Xmx2g -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-interactive/system-interactive.dig | tee reports/digital-interactive/positive.log
+          grep -Fxq 'ISA1_SYSTEM: passed' reports/digital-interactive/positive.log
+          python3 tools/rev10_digital_interactive.py --system reports/digital-system/system-vsync.dig --output "$RUNNER_TEMP/interactive-vsync.dig"
+          rc=0
+          java -Xmx2g -Djava.awt.headless=true -cp "$jar" CLI test "$RUNNER_TEMP/interactive-vsync.dig" > reports/digital-interactive/negative-vsync.log 2>&1 || rc=$?
+          cat reports/digital-interactive/negative-vsync.log
+          test "$rc" -eq 1
+          grep -Fq 'ISA1_SYSTEM: failed (' reports/digital-interactive/negative-vsync.log
+          echo 'PASS Digital v0.31 manual interactive panel 72 inputs 203 outputs original regression and VSYNC negative' | tee reports/raster63-digital-interactive-audit.txt
           mkdir -p reports/digital-system-frame
           python3 tools/rev10_digital_system_frame.py --system reports/digital-system/system.dig --output reports/digital-system-frame/full.dig | tee reports/digital-system-frame/oracle.log
           grep -Fq 'PASS frame oracle 1567191 rows 104475 positions 398 VSYNC-low positions 52236 CPU reads, bits [0, 1]' reports/digital-system-frame/oracle.log

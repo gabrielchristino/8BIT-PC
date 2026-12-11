@@ -305,6 +305,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-digital-system-audit",result["missing_required_evidence"])
             system.write_text("PASS Digital v0.31 integrated system 6516 rows 198 instructions 30 writes 30 reads and three functional negatives\n")
+            interactive=p.parent/"raster63-digital-interactive-audit.txt"
+            for content in (None,"","PASS Digital v0.31 manual interactive panel\n","no test cases given\n"):
+                if content is not None: interactive.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-interactive-audit",result["missing_required_evidence"])
+            interactive.write_text("PASS Digital v0.31 manual interactive panel 72 inputs 203 outputs original regression and VSYNC negative\n")
             frame=p.parent/"raster63-digital-system-frame-audit.txt"
             for content in (None,"","PASS Digital v0.31 integrated frame\n","no test cases given\n"):
                 if content is not None: frame.write_text(content)

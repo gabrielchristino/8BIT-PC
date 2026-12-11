@@ -360,6 +360,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-digital-rgb222-audit",result["missing_required_evidence"])
             digital_rgb222.write_text("PASS Digital v0.31 integrated RGB222 ROM 104475 positions 64 colors 80 keyboard samples 80 sample writes and two functional negatives\n")
+            reliability=p.parent/"raster63-reliability-audit.txt"
+            for content in (None,"","PASS 63 IC reliability inventory\n","PASS 63 IC reliability inventory 63 rail contracts 64 reference delta six negatives; physical qualification BLOCKED\nerror\n"):
+                if content is not None: reliability.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-reliability-audit",result["missing_required_evidence"])
+            reliability.write_text("PASS 63 IC reliability inventory 63 rail contracts 64 reference delta six negatives; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

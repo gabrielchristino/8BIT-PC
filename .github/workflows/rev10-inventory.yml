@@ -796,6 +796,8 @@ jobs:
             grep -Fq 'ISA1_SYSTEM_RGB222: failed (' "reports/digital-rgb222/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 integrated RGB222 ROM 104475 positions 64 colors 80 keyboard samples 80 sample writes and two functional negatives' | tee reports/raster63-digital-rgb222-audit.txt
+          python3 tools/rev10_reliability_screen.py reports/raster63-tuned-vga-netlist.xml reports/raster64-rgb222-netlist.xml | tee reports/raster63-reliability-audit.txt
+          grep -Fxq 'PASS 63 IC reliability inventory 63 rail contracts 64 reference delta six negatives; physical qualification BLOCKED' reports/raster63-reliability-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

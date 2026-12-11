@@ -298,6 +298,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-digital-ksel-audit",result["missing_required_evidence"])
             ksel.write_text("PASS Digital v0.31 KSEL opcode matrix 9248 rows 544 cases and three functional negatives\n")
+            system=p.parent/"raster63-digital-system-audit.txt"
+            for content in (None,"","PASS Digital v0.31 integrated system\n","no test cases given\n"):
+                if content is not None: system.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-system-audit",result["missing_required_evidence"])
+            system.write_text("PASS Digital v0.31 integrated system 6516 rows 198 instructions 30 writes 30 reads and three functional negatives\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

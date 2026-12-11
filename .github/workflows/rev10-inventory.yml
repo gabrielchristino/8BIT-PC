@@ -778,6 +778,10 @@ jobs:
             grep -Fq 'ISA1_SYSTEM_SYNC_ROM: failed (' "reports/digital-system-sync/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 integrated synchronized ROM 3137301 rows 209149 instructions entry 208950 first OUT at raster origin and two functional negatives' | tee reports/raster63-digital-system-sync-audit.txt
+          python3 tools/rev10_rgb222_firmware.py --images reports/sync-firmware --netlist reports/raster63-tuned-vga-netlist.xml --output reports/rgb222-firmware | tee reports/rgb222-firmware.log
+          grep -Fxq 'PASS RGB222 native firmware 64 colors 6 frames 3 panels 584 OUT sites 3 negatives exact DAC mapping' reports/rgb222-firmware.log
+          printf '%s  %s\n' '3c1226a6a79e40cf145c44e766bfa7bb56e1eca246eab35d661245062a086287' reports/rgb222-firmware/rgb222-op.bin 'af6aac1067f0a680e2f32ae95f7440cc4d756382d24c414b13015f98f6b87ea3' reports/rgb222-firmware/rgb222-imm.bin | sha256sum -c -
+          echo 'PASS RGB222 native firmware 64 colors 6 frames 3 panels 584 OUT sites 3 negatives exact DAC mapping' | tee reports/raster63-rgb222-firmware-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

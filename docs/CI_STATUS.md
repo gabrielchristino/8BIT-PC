@@ -3,14 +3,14 @@
 Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEERING_LOG.
 
 - Branch: rev10/development
-- Execução: [#293](https://github.com/gabrielchristino/8BIT-PC/actions/runs/48782498657) / tentativa 1
-- SHA validado: \`8707d3d79b3807b9c4568c9ebfcac80c666672c5\`
-- Resultado da validação: **FAILURE**
+- Execução: [#294](https://github.com/gabrielchristino/8BIT-PC/actions/runs/48786936072) / tentativa 1
+- SHA validado: \`24154f1835a70ed84d9ab679c98479a0dd7e0dd0\`
+- Resultado da validação: **SUCCESS**
 - Escopo: completo
 - Evidências: 920
-- Evidências obrigatórias ausentes: ['inventory/raster63-sync-firmware-audit']
-- Último sucesso: #292 / tentativa 1 / 172478921153
-- Última regressão completa aprovada: #292 / tentativa 1 / 172478921153
+- Evidências obrigatórias ausentes: []
+- Último sucesso: #294 / tentativa 1 / 24154f1835a7
+- Última regressão completa aprovada: #294 / tentativa 1 / 24154f1835a7
 - Fabricação: **BLOCKED**
 
 | Módulo | Resultado |
@@ -27,11 +27,11 @@ Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEE
 | keyboard | success |
 | keyboard-core | success |
 | video | success |
-| consolidate | failure |
+| consolidate | success |
 
 ## Última contagem de CIs observada em XML exportado
 
-SHA: \`8707d3d79b3807b9c4568c9ebfcac80c666672c5\` / execução #293 / tentativa 1.
+SHA: \`24154f1835a70ed84d9ab679c98479a0dd7e0dd0\` / execução #294 / tentativa 1.
 Pode pertencer a revisão anterior; não implica promoção do candidato.
 
 | Projeto | CIs | Tipos |

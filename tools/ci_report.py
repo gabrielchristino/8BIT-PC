@@ -55,6 +55,7 @@ def build(needs, selected, root):
             ("raster63-digital-ksel-audit","PASS Digital v0.31 KSEL opcode matrix 9248 rows 544 cases and three functional negatives"),
             ("raster63-digital-system-audit","PASS Digital v0.31 integrated system 6516 rows 198 instructions 30 writes 30 reads and three functional negatives"),
             ("raster63-digital-system-frame-audit","PASS Digital v0.31 integrated frame 1567191 rows 104475 positions 52236 CPU reads 398 VSYNC-low positions and two functional negatives"),
+            ("raster63-digital-system-rom-audit","PASS Digital v0.31 integrated legacy ROM 30786 rows 2048 instructions 4 writes 3 reads and two functional negatives"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),
             ("raster67-flash5-audit","PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"),
             ("raster67-ram-audit","PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"),

@@ -725,6 +725,20 @@ jobs:
             grep -Fq 'ISA1_SYSTEM_FRAME: failed (' "reports/digital-system-frame/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 integrated frame 1567191 rows 104475 positions 52236 CPU reads 398 VSYNC-low positions and two functional negatives' | tee reports/raster63-digital-system-frame-audit.txt
+          mkdir -p reports/digital-system-rom
+          python3 tools/rev10_digital_system_rom.py --system reports/digital-system/system.dig --real reports/digital-cpu-program/cpu-real.dig --images . --output reports/digital-system-rom/legacy.dig | tee reports/digital-system-rom/oracle.log
+          grep -Fq 'PASS legacy ROM oracle 30786 rows 2048 instructions 4 writes 3 reads 10 OUT values 7 jumps PC=e0f2' reports/digital-system-rom/oracle.log
+          java -Xmx2g -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-system-rom/legacy.dig | tee reports/digital-system-rom/positive.log
+          grep -Fq 'ISA1_SYSTEM_ROM: passed' reports/digital-system-rom/positive.log
+          for mutant in color store; do
+            python3 tools/rev10_digital_system_rom.py --system reports/digital-system/system.dig --real reports/digital-cpu-program/cpu-real.dig --images . --output "reports/digital-system-rom/$mutant.dig" --mutant "$mutant"
+            rc=0
+            java -Xmx2g -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-system-rom/$mutant.dig" > "reports/digital-system-rom/negative-$mutant.log" 2>&1 || rc=$?
+            cat "reports/digital-system-rom/negative-$mutant.log"
+            test "$rc" -eq 1
+            grep -Fq 'ISA1_SYSTEM_ROM: failed (' "reports/digital-system-rom/negative-$mutant.log"
+          done
+          echo 'PASS Digital v0.31 integrated legacy ROM 30786 rows 2048 instructions 4 writes 3 reads and two functional negatives' | tee reports/raster63-digital-system-rom-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

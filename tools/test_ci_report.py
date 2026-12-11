@@ -312,6 +312,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-digital-system-frame-audit",result["missing_required_evidence"])
             frame.write_text("PASS Digital v0.31 integrated frame 1567191 rows 104475 positions 52236 CPU reads 398 VSYNC-low positions and two functional negatives\n")
+            rom=p.parent/"raster63-digital-system-rom-audit.txt"
+            for content in (None,"","PASS Digital v0.31 integrated legacy ROM\n","no test cases given\n"):
+                if content is not None: rom.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-system-rom-audit",result["missing_required_evidence"])
+            rom.write_text("PASS Digital v0.31 integrated legacy ROM 30786 rows 2048 instructions 4 writes 3 reads and two functional negatives\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

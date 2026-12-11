@@ -816,6 +816,8 @@ jobs:
           grep -Fxq 'PASS 63 IC reset load screen 14 pin contracts 19 RUN_N inputs five negatives; physical qualification BLOCKED' reports/raster63-reset-load-audit.txt
           python3 tools/rev10_sram_shutdown_screen.py reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-sram-shutdown-audit.txt
           grep -Fxq 'PASS 63 IC SRAM shutdown screen 6 topology negatives 8 normal 64 async proxy corners; physical qualification BLOCKED' reports/raster63-sram-shutdown-audit.txt
+          python3 tools/rev10_power_hold_screen.py reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-power-hold-audit.txt
+          grep -Fxq 'PASS 63 IC power hold screen 73 rail capacitors 324 proxy corners five topology negatives; physical qualification BLOCKED' reports/raster63-power-hold-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

@@ -388,6 +388,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-cdc-adapter-audit",result["missing_required_evidence"])
             cdc_adapter.write_text("PASS CDC328AD adapter screen 19 sinks 7 FF paths 4 load profiles 5 negatives; physical qualification BLOCKED\n")
+            reset_load=p.parent/"raster63-reset-load-audit.txt"
+            for content in (None,"","PASS 63 IC reset load screen\n","no test cases given\n"):
+                if content is not None: reset_load.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-reset-load-audit",result["missing_required_evidence"])
+            reset_load.write_text("PASS 63 IC reset load screen 14 pin contracts 19 RUN_N inputs five negatives; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

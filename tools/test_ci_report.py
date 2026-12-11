@@ -332,7 +332,13 @@ class Report(unittest.TestCase):
                 result=build(needs,["inventory"],root)
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-sync-firmware-audit",result["missing_required_evidence"])
-            sync_rom.write_text("PASS sync firmware 104475 abstract phases, 11 actual boot replays, both residues, max 215935 cycles, two negatives\n")
+            # #293: successful script prints hashes after its PASS line.
+            sync_log = "PASS sync firmware 104475 abstract phases, 11 actual boot replays, both residues, max 215935 cycles, two negatives\nop 3c1226a6a79e40cf145c44e766bfa7bb56e1eca246eab35d661245062a086287\nimm f831c1c9e521f71837da8bfff51c8df0f170749e2f5e112db0032275fb33fcd1\n"
+            sync_rom.write_text(sync_log)
+            result=build(needs,["inventory"],root)
+            self.assertFalse(result["success"])
+            self.assertIn("inventory/raster63-sync-firmware-audit",result["missing_required_evidence"])
+            sync_rom.write_text(sync_log+"PASS sync firmware 104475 abstract phases, 11 actual boot replays, both residues, max 215935 cycles, two negatives\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

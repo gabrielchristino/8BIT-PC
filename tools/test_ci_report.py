@@ -367,6 +367,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-reliability-audit",result["missing_required_evidence"])
             reliability.write_text("PASS 63 IC reliability inventory 63 rail contracts 64 reference delta six negatives; physical qualification BLOCKED\n")
+            u58_dip=p.parent/"raster63-u58-dip-audit.txt"
+            for content in (None,"","PASS U58 DIP feasibility\n","PASS U58 DIP feasibility 19 clock sinks 7 direct FF paths four negatives; replacement BLOCKED\nerror\n"):
+                if content is not None: u58_dip.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-u58-dip-audit",result["missing_required_evidence"])
+            u58_dip.write_text("PASS U58 DIP feasibility 19 clock sinks 7 direct FF paths four negatives; replacement BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

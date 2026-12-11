@@ -423,6 +423,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-warning-strict-audit",result["missing_required_evidence"])
             warning_strict.write_text("PASS 63 IC original warning window 108 rail corners five leads six negatives; physical qualification BLOCKED\n")
+            supervisor=p.parent/"raster63-supervisor-envelope-audit.txt"
+            for content in (None,"","PASS 63 IC supervisor envelope\n","no test cases given\n"):
+                if content is not None: supervisor.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-supervisor-envelope-audit",result["missing_required_evidence"])
+            supervisor.write_text("PASS 63 IC supervisor envelope 144 design corners six negatives; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

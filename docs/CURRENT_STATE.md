@@ -1090,3 +1090,5 @@ Não depender de MPN obsoleto, Last Time Buy ou oferta exclusivamente residual p
 2026-12-11: #290 full success confirms complete integrated raster frame. Original boot/demo ROM replay passed locally on the exact #290 system; 2048 instructions and verified SRAM counter, two corruption negatives detected. Tagged keyboard firmware remains to be integrated; no hardware delta or fabrication approval.
 
 2026-12-11: #291 full success confirms original ROM. Exact retimed event firmware replay passed locally on integrated 63-IC model, four scans and one accepted press, first-sweep overlap blocked, two functional negatives. New CI pending. Boot/raster phase lock and legacy color encoding remain open, as do electrical/protection/BOM gates. No hardware delta or fabrication approval.
+
+2026-12-11: #292 confirms integrated tagged keyboard firmware. Separate software sync candidate passes all 104475 abstract phases and 11 instruction-level boot replays locally, two negatives detected. Fixed symmetric receiver latency assumed; integrated Digital confirmation and RGB222 color contract remain open. CI pending, 63 IC unchanged, no fabrication approval.

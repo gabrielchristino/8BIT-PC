@@ -758,6 +758,9 @@ jobs:
             grep -Fq 'ISA1_SYSTEM_KEYBOARD_ROM: failed (' "reports/digital-system-keyboard-rom/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 integrated tagged keyboard ROM 579591 rows 38635 instructions 32 selections one accepted press overlap blocked and two functional negatives' | tee reports/raster63-digital-system-keyboard-rom-audit.txt
+          python3 tools/rev10_sync_firmware.py --images reports --output reports/sync-firmware | tee reports/raster63-sync-firmware-audit.txt
+          grep -Fq 'PASS sync firmware 104475 abstract phases, 11 actual boot replays, both residues, max 215935 cycles, two negatives' reports/raster63-sync-firmware-audit.txt
+          printf '%s  %s\n' '3c1226a6a79e40cf145c44e766bfa7bb56e1eca246eab35d661245062a086287' reports/sync-firmware/sync-op.bin 'f831c1c9e521f71837da8bfff51c8df0f170749e2f5e112db0032275fb33fcd1' reports/sync-firmware/sync-imm.bin | sha256sum -c -
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

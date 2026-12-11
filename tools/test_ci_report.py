@@ -326,6 +326,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-digital-system-keyboard-rom-audit",result["missing_required_evidence"])
             keyboard_rom.write_text("PASS Digital v0.31 integrated tagged keyboard ROM 579591 rows 38635 instructions 32 selections one accepted press overlap blocked and two functional negatives\n")
+            sync_rom=p.parent/"raster63-sync-firmware-audit.txt"
+            for content in (None,"","PASS sync firmware\n","no test cases given\n"):
+                if content is not None: sync_rom.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-sync-firmware-audit",result["missing_required_evidence"])
+            sync_rom.write_text("PASS sync firmware 104475 abstract phases, 11 actual boot replays, both residues, max 215935 cycles, two negatives\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

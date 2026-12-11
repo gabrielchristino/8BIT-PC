@@ -52,6 +52,7 @@ def build(needs, selected, root):
             ("raster63-digital-raster-audit","PASS Digital v0.31 raster full frame 417916 rows and CPU raster 2950 rows four functional negatives"),
             ("raster63-digital-keyboard-audit","PASS Digital v0.31 keyboard latch 15360 rows and three functional negatives"),
             ("raster63-digital-keyboard-matrix-audit","PASS Digital v0.31 keyboard matrix 12672 rows 1152 cases and three functional negatives"),
+            ("raster63-digital-ksel-audit","PASS Digital v0.31 KSEL opcode matrix 9248 rows 544 cases and three functional negatives"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),
             ("raster67-flash5-audit","PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"),
             ("raster67-ram-audit","PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"),

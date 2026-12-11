@@ -688,6 +688,17 @@ jobs:
             grep -Fq 'ISA1_KEYBOARD_MATRIX: failed (' "reports/digital-keyboard-matrix/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 keyboard matrix 12672 rows 1152 cases and three functional negatives' | tee reports/raster63-digital-keyboard-matrix-audit.txt
+          python3 tools/rev10_digital_ksel.py --netlist reports/raster63-tuned-vga-netlist.xml --output reports/digital-ksel
+          java -Xmx1g -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-ksel/ksel.dig | tee reports/digital-ksel/positive.log
+          grep -Fq 'ISA1_KSEL: passed' reports/digital-ksel/positive.log
+          for mutant in tag block clock; do
+            rc=0
+            java -Xmx1g -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-ksel/ksel-$mutant.dig" > "reports/digital-ksel/negative-$mutant.log" 2>&1 || rc=$?
+            cat "reports/digital-ksel/negative-$mutant.log"
+            test "$rc" -eq 1
+            grep -Fq 'ISA1_KSEL: failed (' "reports/digital-ksel/negative-$mutant.log"
+          done
+          echo 'PASS Digital v0.31 KSEL opcode matrix 9248 rows 544 cases and three functional negatives' | tee reports/raster63-digital-ksel-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

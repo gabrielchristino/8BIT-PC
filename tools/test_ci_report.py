@@ -437,6 +437,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-dc-source-budget-audit",result["missing_required_evidence"])
             dc_source.write_text("PASS 63 IC DC source budget 324 design corners six negatives; physical qualification BLOCKED\n")
+            pdn=p.parent/"raster63-pdn-audit.txt"
+            for content in (None,"","PASS 63 IC PDN screen\n","no test cases given\n"):
+                if content is not None: pdn.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-pdn-audit",result["missing_required_evidence"])
+            pdn.write_text("PASS 63 IC PDN screen 64 supply pin allocations 216 transient proxies six negatives; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

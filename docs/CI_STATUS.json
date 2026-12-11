@@ -2,15 +2,15 @@
   "schema_version": 1,
   "branch": "rev10/development",
   "latest": {
-    "sha": "17247892115376596e4dab75f7923e4fca4fcdfd",
+    "sha": "8707d3d79b3807b9c4568c9ebfcac80c666672c5",
     "branch": "rev10/development",
     "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 48775463816,
-    "run_number": 292,
+    "run_id": 48782498657,
+    "run_number": 293,
     "attempt": 1,
-    "validation_status": "success",
+    "validation_status": "failure",
     "plan": "success",
-    "consolidate": "success",
+    "consolidate": "failure",
     "selected": [
       "inventory",
       "digital",
@@ -39,8 +39,10 @@
     },
     "full_regression": true,
     "report_verified": true,
-    "evidence_files": 919,
-    "missing_required_evidence": [],
+    "evidence_files": 920,
+    "missing_required_evidence": [
+      "inventory/raster63-sync-firmware-audit"
+    ],
     "fabrication_approved": false,
     "netlist_counts": {
       "reference_72": {
@@ -251,9 +253,9 @@
     }
   },
   "last_inventory": {
-    "sha": "17247892115376596e4dab75f7923e4fca4fcdfd",
-    "run_id": 48775463816,
-    "run_number": 292,
+    "sha": "8707d3d79b3807b9c4568c9ebfcac80c666672c5",
+    "run_id": 48782498657,
+    "run_number": 293,
     "attempt": 1,
     "counts": {
       "reference_72": {

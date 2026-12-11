@@ -824,6 +824,8 @@ jobs:
           grep -Fxq 'PASS 63 IC original warning window 108 rail corners five leads six negatives; physical qualification BLOCKED' reports/raster63-warning-strict-audit.txt
           python3 tools/rev10_supervisor_envelope.py reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-supervisor-envelope-audit.txt
           grep -Fxq 'PASS 63 IC supervisor envelope 144 design corners six negatives; physical qualification BLOCKED' reports/raster63-supervisor-envelope-audit.txt
+          python3 tools/rev10_dc_source_budget.py reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-dc-source-budget-audit.txt
+          grep -Fxq 'PASS 63 IC DC source budget 324 design corners six negatives; physical qualification BLOCKED' reports/raster63-dc-source-budget-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

@@ -27,7 +27,7 @@ jobs:
         run: |
           sudo add-apt-repository --yes ppa:kicad/kicad-9.0-releases
           sudo apt-get -o Acquire::Retries=5 update
-          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends kicad kicad-symbols kicad-footprints
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends kicad kicad-symbols kicad-footprints python3-numpy python3-scipy
           kicad-cli version | grep -E '^9\.'
       - name: Export and audit baseline
         run: |
@@ -832,6 +832,9 @@ jobs:
           grep -Fxq 'PASS 63 IC VGA termination screen 2048 DC evaluations six negatives; physical qualification BLOCKED' reports/raster63-vga-termination-audit.txt
           python3 tools/rev10_vga_reflection_screen.py reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-vga-reflection-audit.txt
           grep -Fxq 'PASS 63 IC VGA reflection screen 1296 transitions six controls; physical qualification BLOCKED' reports/raster63-vga-reflection-audit.txt
+          /usr/bin/python3 -c 'import numpy, scipy; print(numpy.__version__, scipy.__version__)'
+          OPENBLAS_NUM_THREADS=1 /usr/bin/python3 tools/rev10_vga_rlc_screen.py reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-vga-rlc-audit.txt
+          grep -Fxq 'PASS 63 IC VGA RLC screen 2592 transitions convergence controls; physical qualification BLOCKED' reports/raster63-vga-rlc-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

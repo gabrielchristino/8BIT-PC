@@ -52,3 +52,21 @@ Os footprints SMD foram preservados; não presumir equivalentes THT nem aprovaç
 ## Reprodutibilidade
 
 A comparação da variante ESD em tools/rev10_vga_esd_trial.py agora emite a tabela de referências agrupada por classe/valor/footprint no relatório de auditoria, com quatro negativos de inventário e estado explícito de bloqueio. Não equivale a BOM de compra: faltam qualificação de componentes, fornecedor nacional, preço, montagem, alimentação/supervisor e aprovação física. Preservar 64 CIs protegidos e demais referências. Próximo passo: identificar fonte real e fechar proteção independente; depois consolidar lista de compra e montagem.
+
+## Especificação preliminar de passivos — 2026-12-12
+
+Netlist real de #323 (artefato 16635722267) confirma 118 passivos, sem mudanças de valor ou footprint. Referências de catálogo para cotação, não qualificação nem estoque nacional confirmado:
+
+| Valor e quantidade | Família/modelo candidato | Requisitos |
+|---|---|---|
+| 100nF ×67 | Murata GRM21BR71H104KA01 (sufixo de embalagem a confirmar) | 0805, 50V, X7R, ±10%; 66 em +5V, 1 em +3V3 |
+| 4.7uF ×8 | Murata GRM31CR71E475KA88 | 1206, 25V, X7R, ±10%; 6 em +5V, 2 em +3V3 |
+| 22uF ×1 | Murata GRM31CZ71C226ME15 | 1206, 16V, X7R conforme classificação Murata, ±20%; C63 +5V |
+| Resistores SMD ×28 | Yageo RC0805FR ou equivalente documentado | 0805, ±1%, 0,125W a 70°C; R3 22R requer avaliação de pulso e ringing |
+| Resistores axiais ×14 | Yageo MFR-25 ±1% ou equivalente documentado | 0,25W, passo conforme footprint; 768R/392R/110R preservados exatamente para DAC |
+
+Fontes de catálogo: [Murata lista de MLCC](https://www.murata.com/-/media/webrenewal/tool/library/common-pdf/dynamic-model/component-list-d-mlcc-2608e.ashx?la=en-sg), [Yageo RC0805FR exemplo da série](https://www.yageogroup.com/component-documentation/download/specsheet/RC0805FR-071ML), [MFR-25 768R](https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-768R/12989), [392R](https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-392R/12919), [110R](https://www.digikey.com.br/pt/products/detail/yageo/MFR-25FBF52-110R/12804), [Microchip MCP1825S](https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/MCP1825-Family-Data-Sheet-DS20002056.pdf). Consultados 2026-12-12; confirmar sufixos, disponibilidade e curvas reais antes de seleção final.
+
+Triagem de potência: 5,25V sobre resistência mínima a 1% (exceto R3 e shunts). R3: modelo de carga capacitiva 15pF/3,6V/31,25MHz, CV²f=6,075mW, não cobre contenção, picos nem ringing. Shunts 110R: divisor com dois drivers altos, sem fonte externa; não aprova backfeed. Máxima potência média/proxy do conjunto 84,366mW, abaixo das potências nominais propostas; derating, pulsos e temperatura reais ainda abertos. Não aplicar curto intencional. U57 exige mínimo efetivo de 1uF na saída; C61=4,7uF local, 50% nominal daria 2,35uF, 20% daria 0,94uF (não atende sozinho). C67 adicional no mesmo rail não substitui automaticamente desacoplamento local. Capacitâncias nominais não equivalem a efetivas: verificar DC bias, temperatura, envelhecimento, ESR/ESL, posição e desempenho com carga. Manter 50nF efetivos como hipótese da triagem PDN, não garantia do MPN. Não comprar C63 como solução de hold-up externo. Não adicionar o 470uF hipotético à BOM.
+
+Reservas preliminares sugeridas para passivos baratos: 10 de 100nF, 2 de 4,7uF, 1 de 22uF e 2 por grupo de resistor (26 no total); separados da placa. Conservar footprints SMD na PCB. Para protoboard, desacoplamento local com placas adaptadoras junto aos pinos ou equivalente THT de desempenho demonstrado; não usar fios longos em série com capacitores/TVS. R3/C56/C58/C62 ficam no módulo de clock; não duplicar. Adaptadores PLCC32 e SOIC16, conectores e fixação precisam de pinagem/continuidade e avaliação elétrica própria. Goldentec GT200R segue candidata única, U59 não qualificado. Sem compra/fabricação.

@@ -472,6 +472,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-vga-driver-audit",result["missing_required_evidence"])
             vga_driver.write_text("PASS 63 IC VGA driver DC screen 6144 palette cases six controls; physical qualification BLOCKED\n")
+            vga_sync_series=p.parent/"raster63-vga-sync-series-audit.txt"
+            for content in (None,"","PASS 63 IC VGA sync series screen\n","no test cases given\n"):
+                if content is not None: vga_sync_series.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-vga-sync-series-audit",result["missing_required_evidence"])
+            vga_sync_series.write_text("PASS 63 IC VGA sync series screen 216 RC corners six controls; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

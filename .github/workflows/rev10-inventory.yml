@@ -424,6 +424,21 @@ jobs:
           kicad-cli sch export bom -o reports/raster63-tuned-vga-bom.csv "$schematic"
           python3 tools/rev10_tuned_passive_vga_trial.py compare reports/raster63-passive-vga-netlist.xml reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-tuned-vga-audit.txt
           tar -czf reports/raster63-tuned-vga-kicad.tar.gz -C "$work/tuned" .
+      - name: Stage separate terminated RGB222 VGA candidate
+        shell: bash
+        run: |
+          work=$(mktemp -d)
+          mkdir "$work/base"
+          tar -xzf reports/raster63-tuned-vga-kicad.tar.gz -C "$work/base"
+          python3 tools/rev10_vga_terminated_trial.py selftest reports/raster63-tuned-vga-netlist.xml
+          python3 tools/rev10_vga_terminated_trial.py generate "$work/base" "$work/terminated"
+          schematic="$work/terminated/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/raster63-terminated-vga-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/raster63-terminated-vga-netlist.xml "$schematic"
+          kicad-cli sch export bom -o reports/raster63-terminated-vga-bom.csv "$schematic"
+          python3 tools/rev10_vga_terminated_trial.py compare reports/raster63-tuned-vga-netlist.xml reports/raster63-terminated-vga-netlist.xml | tee reports/raster63-terminated-vga-audit.txt
+          grep -Fxq 'PASS 63 IC terminated VGA variant exact eight resistor changes three shunts; physical qualification BLOCKED' reports/raster63-terminated-vga-audit.txt
+          tar -czf reports/raster63-terminated-vga-kicad.tar.gz -C "$work/terminated" .
       - name: Cache pinned Digital v0.31 archive
         uses: actions/cache@v4
         with:

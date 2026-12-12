@@ -86,6 +86,47 @@ def selftest(base):
     print('OPEN ACT08 unpowered backfeed; TVS to ground is not isolation.')
 
 
+from collections import Counter, defaultdict
+
+
+def draft_bom(parts):
+    """Group installed references, not a release or procurement approval."""
+    import re
+    classes = Counter()
+    groups = defaultdict(list)
+    for ref, (value, footprint) in parts.items():
+        match = re.fullmatch(r'([A-Z]+)[0-9]+', ref)
+        assert match and value and footprint, ref
+        kind = match[1]
+        classes[kind] += 1
+        groups[kind, value, footprint].append(ref)
+    assert classes == {'U':63,'X':1,'C':76,'R':42,'Q':9,'D':5,'J':10,'TP':6}, classes
+    assert {r for r in parts if r.startswith('D')} == {'D301','D302','D303','D304','D305'}
+    assert sum(v=='SST39SF020A-55-4I-NHE' for v,f in parts.values()) == 5
+    assert parts['U59'][0] == 'MCP100-475DI/TO'
+    rows=[]
+    for (kind,value,footprint),refs in sorted(groups.items()):
+        # Only IC reserves proposed here. Non-IC spares, sockets, adapters,
+        # keyboard, PSU and fixture are outside this installed inventory.
+        reserve = (1 if value in ('SST39SF020A-55-4I-NHE','AS7C256C-15PCN','MCP1825S-3302E/AB','CDC328AD') else 2) if kind=='U' and 'U59' not in refs else 0
+        status = 'PROVISIONAL_U59' if 'U59' in refs else 'EXPLORATORY_NOT_PURCHASE_APPROVED'
+        rows.append((kind,value,footprint,len(refs),reserve,status,','.join(sorted(refs))))
+    assert sum(row[3] for row in rows)==len(parts)==212
+    assert sum(row[3] for row in rows if row[0]=='U')==63
+    return rows
+
+
+def bom_selftest(parts):
+    rows=draft_bom(parts)
+    for bad in ({r:v for r,v in parts.items() if r!='U59'}, parts|{'D999':parts['D301']}, parts|{'U59':('unknown',parts['U59'][1])}, parts|{'C1':(parts['C1'][0],'')}):
+        try: draft_bom(bad)
+        except AssertionError: pass
+        else: raise AssertionError('invalid draft BOM accepted')
+    print('PASS draft BOM 212 references 63 ICs four negatives; purchase and fabrication BLOCKED')
+    print('kind\tvalue\tfootprint\tinstalled\tproposed_IC_reserve\tstatus\treferences')
+    for row in rows: print('\t'.join(map(str,row)))
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__); sub=p.add_subparsers(dest='cmd',required=True)
     g=sub.add_parser('generate'); g.add_argument('source',type=Path); g.add_argument('dest',type=Path)
@@ -100,7 +141,11 @@ def main():
         (a.dest/SHEET).write_text(sch,encoding='utf-8'); (a.dest/LIB).write_text(lib,encoding='utf-8')
         print('VIRTUAL ONLY: five connector TVS branches, powered-off isolation still open')
     elif a.cmd=='selftest': selftest(read(a.base))
-    else: audit(read(a.base),read(a.variant)); print(MARKER)
+    else:
+        variant=read(a.variant)
+        audit(read(a.base),variant)
+        bom_selftest(variant[0])
+        print(MARKER)
 
 
 if __name__=='__main__': main()

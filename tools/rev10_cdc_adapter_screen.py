@@ -179,8 +179,82 @@ def module_negatives(parts, pins):
         print('Proposed header',2*i+1,signal,2*i+2,ret)
 
 
+def bench_template(groups, edges):
+    # Blank measurement form: not an example of passing hardware.
+    def pin(k): return '.'.join(k)
+    return {'schema':1, 'fixture':None, 'instrument':None, 'capture':None,
+            'voltage_error_v':None, 'time_error_ns':None,
+            'rails':{p:{'min_v':None,'max_v':None} for p in ('U58.11','U58.14')},
+            'clocks':{pin(k):{'net':n,'low_max_v':None,'high_min_v':None,
+                      'low_min_ns':None,'high_min_ns':None,'cycles':None,
+                      'missing_edges':None,'extra_edges':None}
+                      for n,g in sorted(groups.items()) for k in sorted(g)},
+            'paths':{f'{pin(a)}->{pin(b)}:{n}':{'setup_min_ns':None,'hold_min_ns':None}
+                     for a,b,n in sorted(edges)}}
+
+
+def bench_check(data, groups, edges):
+    """Limited record screen. Never certifies a module or releases hardware."""
+    import math
+    expected=bench_template(groups,edges)
+    def require(condition, message):
+        if not condition: raise ValueError(message)
+    def num(v):
+        require(type(v) in (float,int) and math.isfinite(v), 'missing/nonfinite measurement')
+        return v
+    require(set(data)==set(expected) and data['schema']==1, 'record schema')
+    for k in ('fixture','instrument','capture'):
+        require(isinstance(data[k],str) and bool(data[k].strip()), k)
+    ve,te=num(data['voltage_error_v']),num(data['time_error_ns'])
+    require(ve>=0 and te>=0, 'negative uncertainty')
+    for section in ('rails','clocks','paths'):
+        require(set(data[section])==set(expected[section]), section+' coverage')
+        for key,row in data[section].items():
+            require(set(row)==set(expected[section][key]), key+' fields')
+    for k,row in data['rails'].items():
+        lo,hi=num(row['min_v']),num(row['max_v'])
+        require(4.76<=lo-ve<=hi+ve<=5.25 and lo<=hi,k+' rail')
+    for k,row in data['clocks'].items():
+        require(row['net']==expected['clocks'][k]['net'], k+' net')
+        require(num(row['low_max_v'])+ve<=.8 and num(row['high_min_v'])-ve>=2.,k+' levels')
+        require(min(num(row['low_min_ns']),num(row['high_min_ns']))-te>=6.,k+' pulse')
+        require(type(row['cycles']) is int and row['cycles']>0,k+' cycles')
+        require(all(type(row[x]) is int and row[x]==0 for x in ('missing_edges','extra_edges')),k+' edges')
+    for k,row in data['paths'].items():
+        # Prior design guard: 3.5ns setup + 1ns reserve; 1ns hold
+        # guard + 1ns reserve. Measured intervals include uncertainty.
+        require(num(row['setup_min_ns'])-te>=4.5 and num(row['hold_min_ns'])-te>=2.,k+' data timing')
+    return 'RECORD SCREEN PASS; physical qualification BLOCKED'
+
+
+def bench_selftest(groups,edges):
+    from copy import deepcopy
+    d=bench_template(groups,edges)
+    assert len(d['clocks'])==19 and len(d['paths'])==7
+    def reject(x):
+        try: bench_check(x,groups,edges)
+        except ValueError: return
+        raise AssertionError('invalid bench record accepted')
+    reject(d)
+    d.update(fixture='SYNTHETIC',instrument='SYNTHETIC',capture='SYNTHETIC',voltage_error_v=.02,time_error_ns=.2)
+    for row in d['rails'].values(): row.update(min_v=4.90,max_v=5.10)
+    for row in d['clocks'].values(): row.update(low_max_v=.3,high_min_v=3.,low_min_ns=13.,high_min_ns=13.,cycles=100,missing_edges=0,extra_edges=0)
+    for row in d['paths'].values(): row.update(setup_min_ns=5.,hold_min_ns=2.5)
+    assert bench_check(d,groups,edges).startswith('RECORD SCREEN PASS')
+    c=next(iter(d['clocks'])); p=next(iter(d['paths']))
+    for section,key,field,value in [('rails','U58.11','min_v',4.77),('clocks',c,'low_min_ns',6.),('clocks',c,'extra_edges',1),('clocks',c,'high_min_v',float('nan')),('paths',p,'hold_min_ns',2.)]:
+        m=deepcopy(d); m[section][key][field]=value; reject(m)
+    m=deepcopy(d); del m['clocks'][c]; reject(m)
+    m=deepcopy(d); m['time_error_ns']=-.1; reject(m)
+    print('PASS clock bench record selftest 19 sinks 7 data paths 8 negatives; physical qualification BLOCKED')
+
+
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('netlist',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('netlist',type=Path)
+    options=p.add_mutually_exclusive_group()
+    options.add_argument('--bench-template',type=Path,help='create blank measurement JSON (no overwrite)')
+    options.add_argument('--bench-check',type=Path,help='screen a filled measurement JSON, not signoff')
+    a=p.parse_args()
     parts,pins=read(a.netlist);groups,edges=audit(parts,pins)
     for k,n in ((('U58','15'),'+5V'),(('U58','2'),'CLK_CAPTURE'),(('U55','12'),'GND'),(('J8','1'),'CLK_SOURCE'),(('X56','4'),'+5V')):
         try:audit(parts,pins|{k:(n,pins[k][1])})
@@ -190,6 +264,15 @@ def main():
     evaluate(groups,edges)
     joint_budget(groups,edges)
     module_negatives(parts,pins)
+    bench_selftest(groups,edges)
+    if a.bench_template or a.bench_check:
+        import json
+        if a.bench_template:
+            with a.bench_template.open('x',encoding='utf-8') as out:
+                json.dump(bench_template(groups,edges),out,indent=2)
+                out.write('\n')
+        else:
+            print(bench_check(json.loads(a.bench_check.read_text(encoding='utf-8')),groups,edges))
     print(MARKER)
 
 if __name__=='__main__':main()

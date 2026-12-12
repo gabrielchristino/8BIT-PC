@@ -835,6 +835,8 @@ jobs:
           /usr/bin/python3 -c 'import numpy, scipy; print(numpy.__version__, scipy.__version__)'
           OPENBLAS_NUM_THREADS=1 /usr/bin/python3 tools/rev10_vga_rlc_screen.py reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-vga-rlc-audit.txt
           grep -Fxq 'PASS 63 IC VGA RLC screen 2592 transitions convergence controls; physical qualification BLOCKED' reports/raster63-vga-rlc-audit.txt
+          python3 tools/rev10_vga_driver_screen.py reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-vga-driver-audit.txt
+          grep -Fxq 'PASS 63 IC VGA driver DC screen 6144 palette cases six controls; physical qualification BLOCKED' reports/raster63-vga-driver-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

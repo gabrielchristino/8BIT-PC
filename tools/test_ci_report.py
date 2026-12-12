@@ -465,6 +465,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-vga-rlc-audit",result["missing_required_evidence"])
             vga_rlc.write_text("PASS 63 IC VGA RLC screen 2592 transitions convergence controls; physical qualification BLOCKED\n")
+            vga_driver=p.parent/"raster63-vga-driver-audit.txt"
+            for content in (None,"","PASS 63 IC VGA driver DC screen\n","no test cases given\n"):
+                if content is not None: vga_driver.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-vga-driver-audit",result["missing_required_evidence"])
+            vga_driver.write_text("PASS 63 IC VGA driver DC screen 6144 palette cases six controls; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

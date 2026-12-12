@@ -55,12 +55,42 @@ def screen():
     print('OPEN: actual candidate, thresholds, response at real ramp, source regulation, reset release, DQ and physical PDN; no hardware change.')
 
 
+def tps3840_screen():
+    # TI SNVSB03E (May 2026), pp. 4, 6, 7. SOT23-5 PL output
+    # pins 1/2/3 match function, not footprint; MR/CT additional.
+    # PL48DBVR is listed active; PL49 is a family option, not verified
+    # orderable. No claim that 30 us applies at small overdrive.
+    for nominal in (4.8, 4.9):
+        low, high = nominal*.985, nominal*1.015
+        release = high+.225
+        # The max delay test ends at 10% below the falling threshold.
+        # That endpoint is outside the CDC's recommended window.
+        test_end = low*.9
+        startup = 4.979-release-.010  # prior 5.10 V / 15 mohm case
+        budget = max(0., (low-4.75-.010)/.05)
+        print(f'TPS3840PL {nominal:.1f}V: trip {low:.4f}..{high:.4f} V, '
+              f'release max {release:.4f} V, startup margin {startup:.4f} V, '
+              f'reaction budget {budget:.3f} us, delay-test endpoint {test_end:.4f} V')
+        assert startup < 0 and test_end < 4.75
+        assert budget < 30  # even ignoring the incompatible test condition
+        if nominal == 4.8:
+            assert low < 4.75
+        else:
+            assert low > 4.76 and release+.010 > 5.10
+    # ATX interface contract: spec-level PWR_OK is not a board-level
+    # timing guarantee. R60 47k to GND, independent of HCT leakage.
+    assert 2.4/47000 < .0002
+    print('OPEN: actual PWR_OK lead to local emergency threshold; '
+          'no TPS3840 replacement approved; preserve independent cut.')
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('netlist',type=Path)
     a=p.parse_args()
     audit(E.parse(a.netlist).getroot())
     screen()
+    tps3840_screen()
     print(MARKER)
 
 

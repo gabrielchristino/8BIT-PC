@@ -47,3 +47,38 @@ Reutilizar os resultados aprovados de `tools/rev10_dc_source_budget.py`, `tools/
 ## Registro mínimo
 
 Para cada etapa salvar SHA e artefato, montagem e MPNs, fonte/cabo/carga, instrumentos/configuração, condições de teste, valores mínimo/máximo, captura de waveform quando pertinente, resultado PASS/FAIL/INCONCLUSIVO e ação. Não transformar INCONCLUSIVO em PASS. Manter o bloqueio de fabricação até evidência e revisão dos gates.
+
+## Consolidação após a regressão #323 — preparação da montagem
+
+A execução #323 (49016685675, tentativa 1, SHA técnico 5389dff282782a6e9ebdfaeb4e786153e44ef1be) confirmou regressão completa, ERC zero da variante ESD e BOM de 212 referências/63 CIs, quatro negativos; ver [BOM preliminar](REV10_BOM_DRAFT.md). Isso autoriza preparar documentação, não compra ou fabricação.
+
+### Materiais e interfaces fora da BOM instalada
+
+| Item | Quantidade de trabalho | Condição pendente |
+|---|---:|---|
+| Soquete PLCC32 THT | 5 | Pinagem, orientação e encaixe dos cinco Flash |
+| Adaptador PLCC32 para protoboard | 5 | Continuidade pino a pino, isolação, carga e temporização |
+| Módulo compacto de clock | 1 | U58/X56, R3/R5, J8 e C58/C62/C56 transferidos, não duplicados; layout físico não aprovado |
+| Interface 2x6 polarizada do módulo | 1 par | Seis retornos adjacentes; orientação e pinagem propostas conforme #319 |
+| Teclado 8x8, físico QWERTY | 1 | Montagem e interface J101 conforme netlist; não inferir pinagem mecânica |
+| Terminação VGA 75 ohm | 3 | Carga artificial RGB, tolerância e potência verificadas; não usar para sync |
+| Fonte/cabo/carga artificial | A definir | Identificar fonte real e limites; sem compra ou ajuste de tensão por tentativa |
+| Protoboards, interligações, adaptadores de passivos/MOSFETs | A definir | Geometria, retorno, corrente, pinagem e parasitas ainda abertos |
+
+Os seis TP da BOM são pads, não seis componentes de compra. A reserva externa de energia e supervisor ajustável continuam propostas, fora da lista instalada.
+
+### Gate da fonte real — antes de conectar ao ISA-1
+
+Registrar fabricante/modelo e foto da etiqueta, corrente nominal de +5 V, documentação de PWR_OK e condições de carga mínima/regulação cruzada, cabo e conector. Usar apenas saída de baixa tensão de fonte comercial íntegra, com carga artificial adequada; não abrir a fonte ou intervir na rede. Não aplicar PWR_OK ao circuito sem conferir níveis, referência comum, pinagem de J60 e condição de alimentação parcial. Não curto-circuitar a fonte.
+
+A hipótese de #322 usa 5,01475..5,08525 V no ponto de carga, 3 A, reserva efetiva 376 uF e resistência incremental total de descarga 10 miliohm: 4,220 us até o limiar histórico mais guarda (4,951077 V). A 20 miliohm restam 0,460 us. Não assumir que um capacitor nominal de 470 uF garante capacitância, ESR ou isolamento. Confirmar inrush, estabilidade, descarga, temperatura, condução reversa e comportamento sob perda de alimentação; não adicionar reserva antes de revisar a arquitetura. O limiar histórico não é o limiar real do U59.
+
+Para a etapa integrada, os verificadores existentes de captura de warning/emergência e escrita SRAM (simulation/video/test_atx_capture_contract.py) são triagens separadas. Exigir a janela de 3,32 us e drain de até 1,32 us nas condições do contrato original, além de prova independente de corte local acima do limite do clock e integridade da SRAM. Medir readback e sincronizar capturas; não interpretar dados abaixo do limite de tensão como válidos. TPS389001 e MCP100 não estão aprovados como proteção local. Se não houver especificação/medição suficiente da fonte, registrar INCONCLUSIVO e manter o bloqueio.
+
+### Clock e montagem
+
+Usar a interface proposta #319: pinos ímpares 1 +5V, 3 +3V3, 5 CLK_EXT, 7 CLK_31M25, 9 CLK_CAPTURE, 11 CLK_SRAM; pares 2/4/6/8/10/12 GND. U57 permanece na placa principal. Selecionar J8 apenas desenergizado, sem drivers concorrentes. Antes de energizar, verificar continuidade e ausência de curto, retorno local e desacoplamento. Em bancada qualificada, iniciar com clock controlado para diagnóstico, depois verificar nominal 31,25 MHz; frequência baixa não qualifica nominal. O verificador de #320 pode gerar e analisar registros:
+`python tools/rev10_cdc_adapter_screen.py reports/raster63-tuned-vga-netlist.xml --bench-template clock-measurements.json`
+ou `--bench-check clock-measurements.json`. Os limites do registro não substituem inspeção de formas de onda, slew, overshoot, demais caminhos temporais e adequação dos instrumentos.
+
+Próxima decisão: escolher fonte real com documentação suficiente e arquitetura de proteção independente, antes de fechar BOM de compra e energização integrada. Não repetir varreduras puramente exploratórias de clock ou VGA.

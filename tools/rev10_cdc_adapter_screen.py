@@ -89,6 +89,36 @@ def evaluate(groups,edges):
     print('OPEN unequal-load skew, voltage thresholds/slew, source jumper state, actual parasitics, cross-domain reset/WE and all other timing; no schematic change')
 
 
+def joint_budget(groups, edges):
+    from rev10_pdn_screen import droop_mv
+    from rev10_dc_source_budget import limits
+    # Reuse prior illustrative source and local pulse conditions; these
+    # are allocations, not measured parasitics or a regulator selection.
+    lo, hi = limits(5.1, .01, .025, 3., .015)
+    floor, reserve = 4.75, .010
+    assert hi <= 5.25
+    cross = [e for e in edges if not any(e[0] in g and e[1] in g for g in groups.values())]
+    assert len(cross) == 1
+    rows = {}
+    for name, extra, skew, loop in (('compact',5,.25,2),('short',10,.5,5),('adapter',15,1,10),('stress',25,2.5,20)):
+        load = max(len(g)*5+extra for g in groups.values())
+        xo = 5+extra  # same overhead proxy at source, not actual routing
+        hold = 3-1-1-skew-.5
+        drop = droop_mv(25,2,32,50,loop)
+        rail = lo-drop/1000
+        margin = rail-floor-reserve
+        ok = load <= 50 and xo <= 15 and hold > 0 and margin > 0
+        rows[name] = ok
+        print(f'Joint clock/PDN {name}: leaf {load}pF, XO {xo}pF, hold {hold:.3f}ns, droop {drop:.2f}mV, rail {rail:.5f}V, guard {margin:.5f}V, conditional pass {ok}')
+    assert rows == {'compact':True,'short':False,'adapter':False,'stress':False}
+    # Stronger imposed pulse rejects even a 5nH loop at the same supply.
+    assert lo-droop_mv(50,1,32,50,5)/1000 < floor+reserve
+    assert lo-droop_mv(25,2,32,50,20)/1000 < floor+reserve
+    # Upper DC limit is not an overshoot bound; VGA has a narrower envelope.
+    assert hi > 5.1
+    print('OPEN measured skew/load/PDN, rail overshoot, actual source, VGA rail and independent supervisor. Prefer compact clock module for physical trial; no signoff.')
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('netlist',type=Path);a=p.parse_args()
     parts,pins=read(a.netlist);groups,edges=audit(parts,pins)
@@ -98,6 +128,7 @@ def main():
         else:raise AssertionError('negative accepted '+str(k))
     print('PASS five topology negatives')
     evaluate(groups,edges)
+    joint_budget(groups,edges)
     print(MARKER)
 
 if __name__=='__main__':main()

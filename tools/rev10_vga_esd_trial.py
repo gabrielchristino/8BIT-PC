@@ -127,6 +127,74 @@ def bom_selftest(parts):
     for row in rows: print('\t'.join(map(str,row)))
 
 
+def passive_contract(parts, pins):
+    """Installed passive specification; no physical or procurement release."""
+    caps = {'100nF': ('0805',67), '4.7uF': ('1206',8), '22uF': ('1206',1)}
+    expected_rails = {('100nF','+5V'):66, ('100nF','+3V3'):1,
+                      ('4.7uF','+5V'):6, ('4.7uF','+3V3'):2, ('22uF','+5V'):1}
+    counts = Counter()
+    for ref,(value,fp) in parts.items():
+        if not ref.startswith('C'): continue
+        assert value in caps and fp == {'0805':'Capacitor_SMD:C_0805_2012Metric','1206':'Capacitor_SMD:C_1206_3216Metric'}[caps[value][0]], ref
+        assert pins[ref,'2'][0]=='GND', ref
+        counts[value,pins[ref,'1'][0]] += 1
+    assert counts == expected_rails
+    for ref,rail in [('C56','+3V3'),('C58','+5V'),('C62','+5V'),('C60','+5V'),('C61','+3V3'),('C67','+3V3'),('C63','+5V')]:
+        assert pins[ref,'1'][0]==rail
+        assert parts[ref][0]==('100nF' if ref in ('C56','C58','C62') else '22uF' if ref=='C63' else '4.7uF')
+    groups = {'SMD':{'22R':1,'10k':1,'47k':2,'330R':8,'100k':8,'6.8k':8},
+              'THT':{'1k':1,'2.2k':1,'680R':1,'768R':3,'392R':3,'110R':3,'330R':2}}
+    fps={'SMD':'Resistor_SMD:R_0805_2012Metric','THT':'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal'}
+    values = Counter()
+    watts = {}
+    for ref,(value,fp) in parts.items():
+        if not ref.startswith('R'): continue
+        kind = next((k for k,v in fps.items() if v==fp),None)
+        assert kind in groups and value in groups[kind],ref
+        values[kind,value]+=1
+        r=float(value[:-1])*(1000 if value.endswith('k') else 1)
+        if ref=='R3':
+            # Imposed 15pF, 3.6V, 31.25MHz charge/discharge energy proxy.
+            # Not a bound for reflections, DC contention or peak pulse stress.
+            assert value=='22R' and {pins[ref,p][0] for p in ('1','2')}=={'XO_OUT','XO_DAMPED'}
+            power=15e-12*3.6**2*31.25e6
+        elif ref in ('R309','R310','R311'):
+            # No external driving source; passive divider with two high drivers.
+            assert value=='110R' and pins[ref,'2'][0]=='GND'
+            net=pins[ref,'1'][0]
+            feeders=[v for k,(v,f) in parts.items() if k.startswith('R') and k!=ref and any(pins[k,p][0]==net for p in ('1','2'))]
+            assert sorted(feeders)==['392R','768R']
+            parallel=1/(1/(392*.99)+1/(768*.99))
+            vmax=5.25*(110*1.01)/(parallel+110*1.01)
+            power=vmax**2/(110*.99)
+        else:
+            # Conservative full rail difference at 1% minimum resistance.
+            power=5.25**2/(r*.99)
+        rating=.125 if kind=='SMD' else .25
+        assert power < rating,ref
+        watts[ref]=power
+    assert values=={(k,v):n for k,g in groups.items() for v,n in g.items()}
+    assert len(watts)==42
+    # U57 minimum effective output capacitance: 1uF; C61 local allocation
+    # at 50% nominal is illustrative, not a measured DC bias/temperature bound.
+    assert 4.7*.5>1 and 4.7*.2<1
+    print('Passive contract 76 capacitors, 42 resistors; max illustrative resistor mW',round(max(watts.values())*1000,3))
+    print('OPEN DC bias, ageing, temperature, pulse/ESL/ESR and physical placement; no procurement approval')
+
+
+def passive_selftest(parts,pins):
+    passive_contract(parts,pins)
+    for c,p in ((parts|{'C61':('22uF',parts['C61'][1])},pins),
+                (parts,pins|{('C56','1'):('+5V',*pins['C56','1'][1:])}),
+                (parts|{'R3':('22R',parts['R301'][1])},pins),
+                (parts|{'R309':('100R',parts['R309'][1])},pins),
+                (parts,pins|{('R302','2'):('GND',*pins['R302','2'][1:])})):
+        try: passive_contract(c,p)
+        except AssertionError: pass
+        else: raise AssertionError('invalid passive configuration accepted')
+    print('PASS passive contract 118 references five negatives; physical qualification BLOCKED')
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__); sub=p.add_subparsers(dest='cmd',required=True)
     g=sub.add_parser('generate'); g.add_argument('source',type=Path); g.add_argument('dest',type=Path)
@@ -145,6 +213,7 @@ def main():
         variant=read(a.variant)
         audit(read(a.base),variant)
         bom_selftest(variant[0])
+        passive_selftest(*variant)
         print(MARKER)
 
 

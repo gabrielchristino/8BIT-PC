@@ -79,6 +79,7 @@ def build(needs, selected, root):
             ("raster63-vga-driver-audit","PASS 63 IC VGA driver DC screen 6144 palette cases six controls; physical qualification BLOCKED"),
             ("raster63-vga-sync-series-audit","PASS 63 IC VGA sync series screen 216 RC corners six controls; physical qualification BLOCKED"),
             ("raster63-terminated-vga-audit","PASS 63 IC terminated VGA variant exact eight resistor changes three shunts; physical qualification BLOCKED"),
+            ("raster63-esd-vga-audit","PASS 63 IC VGA TVS variant five diode branches two sync changes; physical qualification BLOCKED"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),
             ("raster67-flash5-audit","PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"),
             ("raster67-ram-audit","PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"),

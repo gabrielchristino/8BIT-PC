@@ -439,6 +439,21 @@ jobs:
           python3 tools/rev10_vga_terminated_trial.py compare reports/raster63-tuned-vga-netlist.xml reports/raster63-terminated-vga-netlist.xml | tee reports/raster63-terminated-vga-audit.txt
           grep -Fxq 'PASS 63 IC terminated VGA variant exact eight resistor changes three shunts; physical qualification BLOCKED' reports/raster63-terminated-vga-audit.txt
           tar -czf reports/raster63-terminated-vga-kicad.tar.gz -C "$work/terminated" .
+      - name: Stage separate VGA connector TVS candidate
+        shell: bash
+        run: |
+          work=$(mktemp -d)
+          mkdir "$work/base"
+          tar -xzf reports/raster63-terminated-vga-kicad.tar.gz -C "$work/base"
+          python3 tools/rev10_vga_esd_trial.py selftest reports/raster63-terminated-vga-netlist.xml
+          python3 tools/rev10_vga_esd_trial.py generate "$work/base" "$work/esd"
+          schematic="$work/esd/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/raster63-esd-vga-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/raster63-esd-vga-netlist.xml "$schematic"
+          kicad-cli sch export bom -o reports/raster63-esd-vga-bom.csv "$schematic"
+          python3 tools/rev10_vga_esd_trial.py compare reports/raster63-terminated-vga-netlist.xml reports/raster63-esd-vga-netlist.xml | tee reports/raster63-esd-vga-audit.txt
+          grep -Fxq 'PASS 63 IC VGA TVS variant five diode branches two sync changes; physical qualification BLOCKED' reports/raster63-esd-vga-audit.txt
+          tar -czf reports/raster63-esd-vga-kicad.tar.gz -C "$work/esd" .
       - name: Cache pinned Digital v0.31 archive
         uses: actions/cache@v4
         with:

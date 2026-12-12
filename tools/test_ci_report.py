@@ -486,6 +486,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-terminated-vga-audit",result["missing_required_evidence"])
             terminated_vga.write_text("PASS 63 IC terminated VGA variant exact eight resistor changes three shunts; physical qualification BLOCKED\n")
+            esd_vga=p.parent/"raster63-esd-vga-audit.txt"
+            for content in (None,"","PASS 63 IC VGA TVS variant\n","no test cases given\n"):
+                if content is not None: esd_vga.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-esd-vga-audit",result["missing_required_evidence"])
+            esd_vga.write_text("PASS 63 IC VGA TVS variant five diode branches two sync changes; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

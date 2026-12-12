@@ -84,6 +84,42 @@ def tps3840_screen():
           'no TPS3840 replacement approved; preserve independent cut.')
 
 
+def source_reserve_contract():
+    # Target at the critical load, not a selected PSU specification.
+    lo, hi = 5.05*.995-.010, 5.05*1.005+.010
+    threshold = 4.941077434887237+.010
+    assert threshold < lo < hi <= 5.1
+    def reserve_us(c_uf, resistance, current, warned=True):
+        if not warned or min(c_uf,current)<=0 or resistance<0:
+            return None
+        return max(0.,lo-threshold-current*resistance)*c_uf/current
+    # Proposed isolated external reserve, after a valid early warning.
+    # C is effective, R includes ESR + all incremental discharge paths.
+    need=3*3.32/(lo-threshold-3*.010)
+    print('Source target at load',lo,hi,'required effective uF at 3A/10mohm',need)
+    for name,c,r in [('existing proxy',56.8*.5,.010),('external 470uF proxy',470*.8,.010),('high resistance',470*.8,.020)]:
+        print(name,reserve_us(c,r,3))
+    assert reserve_us(470*.8,.010,3)>3.32
+    assert reserve_us(56.8*.5,.010,3)<3.32
+    assert reserve_us(470*.8,.020,3)<3.32
+    assert reserve_us(470*.8,.010,3,False) is None
+    assert reserve_us(470*.8,-.010,3) is None
+    # TPS389001 adjustable static trial only. SLVSD65A pp3,5,13.
+    # Use 100nA input-current magnitude as a conservative proxy at the
+    # specified 5V test; actual sense current at 1.15V needs confirmation.
+    bounds=[]
+    for t,b,v,bias in product((.999,1.001),(.999,1.001),(.99,1.01),(-1e-7,1e-7)):
+        rt,rb=32400*t,10000*b
+        bounds.append((1.15*v*(1+rt/rb)+bias*rt,
+                       1.157*v*(1+rt/rb)+bias*rt))
+    falling=min(x[0] for x in bounds),max(x[0] for x in bounds)
+    release=max(x[1] for x in bounds)
+    print('TPS389001 static proxy trip',falling,'release max',release,'startup guard',lo-release-.010,'5% overdrive endpoint',falling[0]*.95)
+    assert falling[0]>4.76 and release+.010<lo
+    assert falling[0]*.95<4.75  # typical delay test outside safe rail
+    print('OPEN dynamic supervisor bound, isolation/inrush/discharge, real capacitor and source, local short; no approval.')
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('netlist',type=Path)
@@ -91,6 +127,7 @@ def main():
     audit(E.parse(a.netlist).getroot())
     screen()
     tps3840_screen()
+    source_reserve_contract()
     print(MARKER)
 
 

@@ -119,6 +119,66 @@ def joint_budget(groups, edges):
     print('OPEN measured skew/load/PDN, rail overshoot, actual source, VGA rail and independent supervisor. Prefer compact clock module for physical trial; no signoff.')
 
 
+MODULE = {'U58','X56','R3','R5','J8','C58','C62','C56'}
+HEADER = (('+5V','GND'),('+3V3','GND'),('CLK_EXT','GND'),
+          ('CLK_31M25','GND'),('CLK_CAPTURE','GND'),('CLK_SRAM','GND'))
+EXPECTED_SINKS = {
+    'CLK_31M25': 'U1.3 U1.11 U2.3 U2.11 U3.3 U3.11',
+    'CLK_CAPTURE': 'U5.3 U5.11 U55.11 U6.3 U6.11 U7.3 U9.11',
+    'CLK_SRAM': 'U45.3 U46.3 U46.11 U47.3 U55.3 U9.3',
+}
+
+
+def module_contract(parts, pins, header=HEADER):
+    local = {k:v[0] for k,v in pins.items() if k[0] in MODULE}
+    expected = {}
+    def add(ref, net, numbers):
+        for number in numbers.split():
+            expected[ref,number] = net
+    add('U58','GND','1 4 7 9 10 13 15')
+    add('U58','+5V','11 14')
+    for p,n in [('12','CLK_SOURCE'),('16','CLK_31M25'),('3','CLK_CAPTURE'),('6','CLK_SRAM')]:
+        add('U58',n,p)
+    for p in ('2','5','8'):
+        net,typ = pins['U58',p]
+        assert net.startswith('unconnected-') and typ == 'output+no_connect'
+        assert sum(v[0]==net for v in pins.values()) == 1
+        add('U58',net,p)
+    add('X56','+3V3','1 4'); add('X56','GND','2'); add('X56','XO_OUT','3')
+    add('R3','XO_OUT','1'); add('R3','XO_DAMPED','2')
+    add('R5','CLK_SOURCE','1'); add('R5','GND','2')
+    for p,n in [('1','XO_DAMPED'),('2','CLK_SOURCE'),('3','CLK_EXT')]: add('J8',n,p)
+    for ref,rail in [('C58','+5V'),('C62','+5V'),('C56','+3V3')]:
+        assert parts[ref]=='100nF'
+        add(ref,rail,'1'); add(ref,'GND','2')
+    assert local == expected, 'module pin mismatch'
+    external = {v[0] for k,v in pins.items() if k[0] not in MODULE}
+    boundary = set(local.values()) & external
+    assert header == HEADER and all(g=='GND' for _,g in header)
+    assert boundary == {n for pair in header for n in pair}, 'module boundary mismatch'
+    for net,sinks in EXPECTED_SINKS.items():
+        actual = {r+'.'+p for (r,p),v in pins.items() if v[0]==net and r not in MODULE}
+        assert actual == set(sinks.split()), net
+    assert {k for k,v in pins.items() if v[0]=='CLK_EXT'} == {('J8','3'),('J1','3')}
+    return boundary
+
+
+def module_negatives(parts, pins):
+    module_contract(parts,pins)
+    for ref,pin,net in [('C58','1','+3V3'),('C62','2','+5V'),('X56','1','GND'),
+                        ('U55','3','CLK_CAPTURE'),('J8','3','CLK_SOURCE'),('U58','2','CLK_SRAM')]:
+        k=ref,pin
+        try: module_contract(parts,pins|{k:(net,pins[k][1])})
+        except AssertionError: pass
+        else: raise AssertionError('module negative accepted '+str(k))
+    try: module_contract(parts,pins,HEADER[:-1]+(('CLK_SRAM','+5V'),))
+    except AssertionError: pass
+    else: raise AssertionError('missing return accepted')
+    print('PASS proposed clock module boundary 7 nets 19 exact sinks 3 local capacitors 7 negatives; physical qualification BLOCKED')
+    for i,(signal,ret) in enumerate(HEADER):
+        print('Proposed header',2*i+1,signal,2*i+2,ret)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('netlist',type=Path);a=p.parse_args()
     parts,pins=read(a.netlist);groups,edges=audit(parts,pins)
@@ -129,6 +189,7 @@ def main():
     print('PASS five topology negatives')
     evaluate(groups,edges)
     joint_budget(groups,edges)
+    module_negatives(parts,pins)
     print(MARKER)
 
 if __name__=='__main__':main()

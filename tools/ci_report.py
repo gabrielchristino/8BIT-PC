@@ -74,6 +74,7 @@ def build(needs, selected, root):
             ("raster63-dc-source-budget-audit","PASS 63 IC DC source budget 324 design corners six negatives; physical qualification BLOCKED"),
             ("raster63-pdn-audit","PASS 63 IC PDN screen 64 supply pin allocations 216 transient proxies six negatives; physical qualification BLOCKED"),
             ("raster63-vga-termination-audit","PASS 63 IC VGA termination screen 2048 DC evaluations six negatives; physical qualification BLOCKED"),
+            ("raster63-vga-reflection-audit","PASS 63 IC VGA reflection screen 1296 transitions six controls; physical qualification BLOCKED"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),
             ("raster67-flash5-audit","PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"),
             ("raster67-ram-audit","PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"),

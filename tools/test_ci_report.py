@@ -451,6 +451,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-vga-termination-audit",result["missing_required_evidence"])
             vga_termination.write_text("PASS 63 IC VGA termination screen 2048 DC evaluations six negatives; physical qualification BLOCKED\n")
+            vga_reflection=p.parent/"raster63-vga-reflection-audit.txt"
+            for content in (None,"","PASS 63 IC VGA reflection screen\n","no test cases given\n"):
+                if content is not None: vga_reflection.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-vga-reflection-audit",result["missing_required_evidence"])
+            vga_reflection.write_text("PASS 63 IC VGA reflection screen 1296 transitions six controls; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

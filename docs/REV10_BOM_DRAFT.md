@@ -163,3 +163,7 @@ BAT85S-TR/TAP (Vishay, DO-35) é candidato para os 64 diodos + 6 reservas, não 
 ## 2026-12-13 — MOSFET TO92 candidato
 
 TN0702N3-G (Microchip) candidato 8 + 2 reservas, não aprovado. #329 confirmou 64 BAT85S axiais, zero ERC. Teste a284b83 avalia TN0702 com Ron 2,5/5 ohm, gate 3/2V, a 25 °C; modelos DC/RC condicionais e matriz acoplada pendente. AO3400A preservado. Mouser BR lista USD1,52/unidade e 1363 em estoque na página consultada, não estoque nacional nem custo entregue. Sem compra.
+
+## 2026-12-13 — variante isolada TN0702
+
+#330 triagem acoplada 12/12, margem mínima +23.017mV baixa/+183.880mV alta, condições hipotéticas. Candidato TN0702N3-G, 8+2 reservas, S1/G2/D3, TO-92_Inline; variante de bancada separada no commit 6fff5ad130fbb98b5809d75e302dbb2b7f5a1acf, não integrada na placa principal. AO3400A permanece na BOM do candidato de 63 CIs. Qualificação física, fuga, VOL/temperatura, transições e compras pendentes.

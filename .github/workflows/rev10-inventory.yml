@@ -526,6 +526,10 @@ jobs:
         run: |
           python3 tools/rev10_pth_adapter_manifest.py reports/raster63-pth-to92-netlist.xml reports/keyboard-panel-axial-netlist.xml reports/raster63-adapter-pins.csv | tee reports/raster63-adapter-manifest-audit.txt
           grep -Fxq 'PASS PTH assembly manifest 63 ICs 212 board refs 129 panel refs 11 SMD 5 PLCC six negatives; physical qualification BLOCKED' reports/raster63-adapter-manifest-audit.txt
+      - name: Generate unpowered assembly continuity plan
+        run: |
+          python3 tools/rev10_adapter_continuity.py reports/raster63-pth-to92-netlist.xml reports/raster63-adapter-continuity.csv | tee reports/raster63-adapter-continuity-audit.txt
+          grep -Fxq 'PASS assembly continuity plan 160 Flash contacts 12 clock contacts 10 TVS paths 5 VGA NC six negatives; physical qualification BLOCKED' reports/raster63-adapter-continuity-audit.txt
       - name: Cache pinned Digital v0.31 archive
         uses: actions/cache@v4
         with:

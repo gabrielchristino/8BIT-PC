@@ -2,15 +2,15 @@
   "schema_version": 1,
   "branch": "rev10/development",
   "latest": {
-    "sha": "4e06c79e68136094649e4afb69d413fdad786d9d",
+    "sha": "3fe649a5e005c45fb07f2a14f1d220c216020ab5",
     "branch": "rev10/development",
     "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 49154149292,
-    "run_number": 336,
+    "run_id": 49157547984,
+    "run_number": 337,
     "attempt": 1,
-    "validation_status": "success",
+    "validation_status": "failure",
     "plan": "success",
-    "consolidate": "success",
+    "consolidate": "failure",
     "selected": [
       "inventory",
       "digital",
@@ -32,14 +32,14 @@
       "diagnose": "success",
       "reset-timing": "success",
       "skew": "success",
-      "refined": "success",
+      "refined": "failure",
       "keyboard": "success",
       "keyboard-core": "success",
       "video": "success"
     },
     "full_regression": true,
     "report_verified": true,
-    "evidence_files": 973,
+    "evidence_files": 947,
     "missing_required_evidence": [],
     "fabrication_approved": false,
     "netlist_counts": {
@@ -251,9 +251,9 @@
     }
   },
   "last_inventory": {
-    "sha": "4e06c79e68136094649e4afb69d413fdad786d9d",
-    "run_id": 49154149292,
-    "run_number": 336,
+    "sha": "3fe649a5e005c45fb07f2a14f1d220c216020ab5",
+    "run_id": 49157547984,
+    "run_number": 337,
     "attempt": 1,
     "counts": {
       "reference_72": {

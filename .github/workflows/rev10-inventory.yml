@@ -454,6 +454,21 @@ jobs:
           python3 tools/rev10_vga_esd_trial.py compare reports/raster63-terminated-vga-netlist.xml reports/raster63-esd-vga-netlist.xml | tee reports/raster63-esd-vga-audit.txt
           grep -Fxq 'PASS 63 IC VGA TVS variant five diode branches two sync changes; physical qualification BLOCKED' reports/raster63-esd-vga-audit.txt
           tar -czf reports/raster63-esd-vga-kicad.tar.gz -C "$work/esd" .
+      - name: Separate PTH passive footprint candidate
+        run: |
+          work=$(mktemp -d)
+          mkdir "$work/base"
+          tar -xzf reports/raster63-esd-vga-kicad.tar.gz -C "$work/base"
+          python3 tools/rev10_pth_passives.py reports/raster63-esd-vga-netlist.xml --generate "$work/base" "$work/pth"
+          test -f /usr/share/kicad/footprints/Capacitor_THT.pretty/C_Rect_L4.0mm_W2.5mm_P2.50mm.kicad_mod
+          test -f /usr/share/kicad/footprints/Resistor_THT.pretty/R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal.kicad_mod
+          schematic="$work/pth/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/raster63-pth-passives-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/raster63-pth-passives-netlist.xml "$schematic"
+          kicad-cli sch export bom -o reports/raster63-pth-passives-bom.csv "$schematic"
+          python3 tools/rev10_pth_passives.py reports/raster63-esd-vga-netlist.xml --compare reports/raster63-pth-passives-netlist.xml | tee reports/raster63-pth-passives-audit.txt
+          grep -Fxq 'PASS PTH trial 91 footprint changes exact connectivity five negatives; physical qualification BLOCKED' reports/raster63-pth-passives-audit.txt
+          tar -czf reports/raster63-pth-passives-kicad.tar.gz -C "$work/pth" .
       - name: Cache pinned Digital v0.31 archive
         uses: actions/cache@v4
         with:

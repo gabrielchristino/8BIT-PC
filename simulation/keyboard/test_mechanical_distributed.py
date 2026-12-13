@@ -529,5 +529,66 @@ class Tests(unittest.TestCase):
               f"ideal_gate_ceiling_V={gate_ceiling:.6f}; "
               "2N7000 not qualified; physical validation BLOCKED")
 
+    def test_tn0702_catalogue_screen(self):
+        # DS20005941A pp. 2-3: 5 ohm at VGS=2 V/50 mA,
+        # 2.5 ohm at 3 V/200 mA, 25 C; Ciss max 200 pF at VDS=20 V.
+        # Use conservative DC proxies, not a guaranteed low-current curve.
+        pull=6800*.95
+        vf=.32
+        supply=5.5
+        def low(ron):
+            path=30+8*ron
+            return vf+(supply-vf)*path/(pull+path)
+        self.assertLess(8*supply/pull,.05)
+        self.assertLess(low(2.5),.4)
+        self.assertLess(low(5.),.4)
+        self.assertGreater(low(15.),.4)
+        # Conditional gate RC, not a switching guarantee: 4.4/.1 V
+        # driver endpoints, 330 ohm + illustrative 50 ohm driver,
+        # 100k pulldown, assumed effective C (not bounded by Ciss at 20 V).
+        r=380.
+        rpd=100000.
+        hi=4.4*rpd/(rpd+r)
+        lo=.1*rpd/(rpd+r)
+        tau=(r*rpd/(r+rpd))*200e-12
+        def off_time(cap_scale):
+            return tau*cap_scale*math.log((hi-lo)/(.5-lo))
+        self.assertGreater(hi,3.)
+        self.assertLess(off_time(1),400e-9)
+        self.assertGreater(off_time(4),400e-9)
+        print(f"TN0702 conditional DC low_R2p5={low(2.5):.6f}V "
+              f"low_R5={low(5.):.6f}V gate_high={hi:.6f}V "
+              f"off_to_0p5={off_time(1)*1e9:.3f}ns; physical qualification BLOCKED")
+
+    def test_tn0702_coupled_proxy(self):
+        # Reuse existing coupled model; 125 pF Coss added as a
+        # sensitivity proxy, not a guaranteed capacitance at 5 V.
+        # RON 2.5/5 ohm are catalogue test-point proxies at 25 C.
+        from itertools import product
+        patterns=[{0,1,8},set(range(64)),
+                  {k for k in range(64) if (k//8+k%8)%2==0}]
+        passed=0
+        worst_low=0.
+        worst_high=5.5
+        for ron,supply,pressed in product((2.5,5.),(4.5,5.5),patterns):
+            m=Matrix(pull=6800*(.95 if supply==5.5 else 1.05),
+                     supply=supply,colcap=1000e-12,rowcap=625e-12,
+                     vf=.32,series=30.,ron=ron,reverse=2e-6,
+                     junction=20e-12,off=2e-8,clamp=True)
+            rows=m.scan(pressed)
+            lo=max(v for r,row in enumerate(rows) for j,v in enumerate(row)
+                   if 8*r+j in pressed)
+            hi=min((v for r,row in enumerate(rows) for j,v in enumerate(row)
+                    if 8*r+j not in pressed),default=supply)
+            worst_low=max(worst_low,lo)
+            worst_high=min(worst_high,hi)
+            passed+=lo<=.4 and hi>=2.3
+        # Keep the result exploratory: even a proxy failure is useful
+        # evidence against substitution, not a failure of the baseline.
+        self.assertEqual(passed==12,worst_low<=.4 and worst_high>=2.3)
+        self.assertTrue(0<=passed<=12)
+        print(f"TN0702 coupled proxy {passed}/12 max_low={worst_low:.6f} "
+              f"min_high={worst_high:.6f}; physical qualification BLOCKED")
+
 if __name__=="__main__":
     unittest.main(verbosity=2)

@@ -84,6 +84,7 @@ def build(needs, selected, root):
             ("raster63-pth-bulk-audit","PASS radial bulk trial nine footprint changes exact connectivity six negatives; physical qualification BLOCKED"),
             ("keyboard-panel-axial-audit","PASS axial BAT85S panel 64 paths 20 connector pins four negatives; physical qualification BLOCKED"),
             ("keyboard-interface-to92-audit","PASS TN0702 TO92 interface eight row drivers exact pin contract six negatives; physical qualification BLOCKED"),
+            ("raster63-pth-to92-audit","PASS integrated PTH TO92 trial eight MOSFETs exact logical connectivity six negatives; physical qualification BLOCKED"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),
             ("raster67-flash5-audit","PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"),
             ("raster67-ram-audit","PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"),

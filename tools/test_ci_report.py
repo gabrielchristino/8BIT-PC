@@ -521,6 +521,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/keyboard-interface-to92-audit",result["missing_required_evidence"])
             to92.write_text("PASS TN0702 TO92 interface eight row drivers exact pin contract six negatives; physical qualification BLOCKED\n")
+            integrated_to92=p.parent/"raster63-pth-to92-audit.txt"
+            for content in (None,"","PASS integrated PTH TO92 trial\n","no test cases given\n"):
+                if content is not None: integrated_to92.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-pth-to92-audit",result["missing_required_evidence"])
+            integrated_to92.write_text("PASS integrated PTH TO92 trial eight MOSFETs exact logical connectivity six negatives; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

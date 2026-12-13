@@ -16,6 +16,8 @@ DEFAULT_OUTPUT = ROOT / "hardware" / PROJECT
 REGISTER = "CD74ACT273M96"
 INVERTER = "SN74HCT14DR"
 MOSFET = "AO3400A"
+TO92_MOSFET = "TN0702N3-G"
+TO92_FOOTPRINT = "Package_TO_SOT_THT:TO-92_Inline"
 RESET_FF = "SN74ACT74D"
 VCC, GND = "+5V", "GND"
 REGISTER_D = (3, 4, 7, 8, 13, 14, 17, 18)
@@ -50,7 +52,8 @@ def bus_pins(pins, name):
     return {pin: f"{name}{bit}" for bit, pin in enumerate(pins)}
 
 
-def render(symbols, project=PROJECT, global_ports=False):
+def render(symbols, project=PROJECT, global_ports=False, to92=False):
+    parts = selected_parts(to92)
     lines = [
         f'(kicad_sch (version 20230121) (generator eeschema) (uuid "{uid(FRONTEND)}") (paper "A2")',
         '(title_block (title "ISA-1 Rev10 - interface ativa do teclado") (rev "Candidato"))',
@@ -60,7 +63,7 @@ def render(symbols, project=PROJECT, global_ports=False):
     ]
 
     def device(ref, model, nets, x, y, value=None):
-        _, pins, height, footprint = PARTS[model]
+        _, pins, height, footprint = parts[model]
         for line in component(ref, model, value or model, footprint, x, y, pins, nets, height, project):
             lines.append(line.replace('lib_id "Divider:', f'lib_id "{LIBRARY}:', 1))
 
@@ -91,7 +94,9 @@ def render(symbols, project=PROJECT, global_ports=False):
         gate = f"ROW_GATE{bit}"
         device(f"R{101 + bit}", "R0805", {1: f"KSEL_Q{bit}", 2: gate}, x, y, "330R")
         device(f"R{111 + bit}", "R0805", {1: gate, 2: GND}, x, y + 20.32, "100k")
-        device(f"Q{101 + bit}", MOSFET, {1: gate, 2: GND, 3: f"ROW{bit}"}, x + 68.58, y + 10.16)
+        model = TO92_MOSFET if to92 else MOSFET
+        fet_nets = {1: GND, 2: gate, 3: f"ROW{bit}"} if to92 else {1: gate, 2: GND, 3: f"ROW{bit}"}
+        device(f"Q{101 + bit}", model, fet_nets, x + 68.58, y + 10.16)
 
     lines.append(note("Pull-ups das colunas • 6,8 kΩ", 70.0, 247.65))
     for bit in range(8):
@@ -159,23 +164,41 @@ def render_bench(symbol):
     return "\n".join([*lines, ")", ""])
 
 
-def frontend_symbols():
+def selected_parts(to92=False):
+    if not to92:
+        return PARTS
+    parts = dict(PARTS)
+    del parts[MOSFET]
+    # Microchip DS20005941A table 3-1: pin 1 S, pin 2 G, pin 3 D.
+    parts[TO92_MOSFET] = ("Q", ((2, "G", "passive", "left", 0),
+                                (1, "S", "passive", "right", -2.54),
+                                (3, "D", "passive", "right", 2.54)),
+                         5.08, TO92_FOOTPRINT)
+    return parts
+
+
+def frontend_symbols(to92=False):
     symbols = [block(model, reference, pins, height)
-               for model, (reference, pins, height, _) in PARTS.items()] + [power_flag_symbol()]
+               for model, (reference, pins, height, _) in selected_parts(to92).items()] + [power_flag_symbol()]
     return [symbol.replace('"Divider:', f'"{LIBRARY}:', 1) for symbol in symbols]
 
 
-def generate(output):
-    symbols = frontend_symbols()
+def generate(output, to92=False):
+    if to92 and output.resolve() == DEFAULT_OUTPUT.resolve():
+        raise ValueError("TO92 trial must not overwrite baseline")
+    symbols = frontend_symbols(to92)
     bench = block("CPU_Boundary", "#CPU", BENCH_PINS, 27.94).replace('"Divider:', f'"{LIBRARY}:', 1)
     bench = bench.replace("(in_bom yes) (on_board yes)", "(in_bom no) (on_board no)")
     write_project(output, PROJECT, LIBRARY, [*symbols, bench], render_bench(bench),
-                  ("Package_SO", "Package_TO_SOT_SMD", "Resistor_SMD", "Capacitor_SMD", "Connector_IDC"),
+                  ("Package_SO", "Package_TO_SOT_THT" if to92 else "Package_TO_SOT_SMD", "Resistor_SMD", "Capacitor_SMD", "Connector_IDC"),
                   "ISA-1 Rev10 keyboard interface")
-    (output / f"{FRONTEND}.kicad_sch").write_text(render(symbols), encoding="utf-8", newline="\n")
+    (output / f"{FRONTEND}.kicad_sch").write_text(render(symbols, to92=to92), encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    generate(parser.parse_args().output)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--to92", action="store_true")
+    args = parser.parse_args()
+    output = args.output or (DEFAULT_OUTPUT.with_name(PROJECT + "_to92") if args.to92 else DEFAULT_OUTPUT)
+    generate(output, args.to92)

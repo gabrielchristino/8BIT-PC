@@ -514,6 +514,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/keyboard-panel-axial-audit",result["missing_required_evidence"])
             axial_panel.write_text("PASS axial BAT85S panel 64 paths 20 connector pins four negatives; physical qualification BLOCKED\n")
+            to92=p.parent/"keyboard-interface-to92-audit.txt"
+            for content in (None,"","PASS TN0702 TO92 interface\n","no test cases given\n"):
+                if content is not None: to92.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/keyboard-interface-to92-audit",result["missing_required_evidence"])
+            to92.write_text("PASS TN0702 TO92 interface eight row drivers exact pin contract six negatives; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

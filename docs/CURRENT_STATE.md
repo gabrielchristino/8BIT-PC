@@ -1,4 +1,8 @@
 # Estado atual — 2026-12-01
+
+## 2026-12-13 — retomada HC/HCT por disponibilidade nacional
+Usuário solicitou retomar qualificação HC/HCT antes de fechar compras; não reverter candidato 63 CIs #338 (b7b67c60cada6e8765521a683d534e5c07dda27a, 18/18, 975 evidências). HEAD inicial 649223853cde65856258812e741c9c6eacc22062. BOM atual 51 ACT, 2 HCT, 10 outros. Revisado tools/rev10_hct_keyboard_trial.py: U102 MAR negativo, U202 release PH0 HC/HCT negativo a skew21, HC/HCT161 VGA/ROM negativo; não repetir troca direta. U101 HCT273 + Flash55 anterior 9/9 temporização condicional, mas novos TN0702 não fecham acionamento conservador. Python 3.13.5, teste local descrito em REV10_HC_HCT_REVIEW.md: 0/5 resistores satisfazem simultaneamente proxy de 4mA (ponto DC, não limite absoluto/transiente) e desligamento 400ns com C efetiva hipotética 200pF; quatro controles passaram. Manter ACT em U101 neste cenário; sem prova de impossibilidade física, sem mudança de circuito/firmware/BOM ou CI redundante. Próxima ação: inventário por ref/pino da netlist real #338 dos 51 ACT, classificar caminhos e qualificar primeiro funções não críticas (portas, mux e registradores), preservando 63 CIs, 160ns e interfaces Flash TTL. Não comprar antes de qualificação; manter gates físicos.
+
 Branch rev10/development. Baseline de evidência 6978f37bebf0656c02ec2f91e8f8ea36a6e78406. Última consulta: integração teclado CPU aprovada (46752516209), reset, skew, assimetria, combinado e diagnóstico aprovados; inventário e digital ainda sem conclusão naquela consulta. Reconsultar antes de agir.
 BOM oficial núcleo 49 CIs. Candidato teclado +2. Sem alteração de esquemático nesta rodada. Fabricação bloqueada.
 ## Próxima tarefa

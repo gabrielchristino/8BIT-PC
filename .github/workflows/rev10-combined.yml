@@ -17,7 +17,7 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - run: bash tools/ci_install_simulators.sh iverilog
       - name: Combined timing and reset
         run: |
           mkdir -p reports

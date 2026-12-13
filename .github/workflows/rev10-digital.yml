@@ -13,7 +13,7 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - run: bash tools/ci_install_simulators.sh iverilog
       - name: Rev10 candidate 72 versus 70 timed mux comparison
         run: |
           mkdir -p reports

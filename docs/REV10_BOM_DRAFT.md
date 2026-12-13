@@ -159,3 +159,7 @@ BAT85S-TR/TAP (Vishay, DO-35) é candidato para os 64 diodos + 6 reservas, não 
 ## 2026-12-13 — variante axial separada do painel
 
 #328 aprovou triagem parcial do teclado. Candidato BAT85S (64 + 6 reservas) implementado no gerador separado --axial, DO-35 P7.62mm K1/A2; versão BAT54 preservada. Commit 042c32e, #329 aguardando ERC/XML/BOM reais. Não alterar 63 CIs, não trocar AO3400A por 2N7000 sem garantia de gate, não liberar compra.
+
+## 2026-12-13 — MOSFET TO92 candidato
+
+TN0702N3-G (Microchip) candidato 8 + 2 reservas, não aprovado. #329 confirmou 64 BAT85S axiais, zero ERC. Teste a284b83 avalia TN0702 com Ron 2,5/5 ohm, gate 3/2V, a 25 °C; modelos DC/RC condicionais e matriz acoplada pendente. AO3400A preservado. Mouser BR lista USD1,52/unidade e 1363 em estoque na página consultada, não estoque nacional nem custo entregue. Sem compra.

@@ -167,3 +167,7 @@ TN0702N3-G (Microchip) candidato 8 + 2 reservas, não aprovado. #329 confirmou 6
 ## 2026-12-13 — variante isolada TN0702
 
 #330 triagem acoplada 12/12, margem mínima +23.017mV baixa/+183.880mV alta, condições hipotéticas. Candidato TN0702N3-G, 8+2 reservas, S1/G2/D3, TO-92_Inline; variante de bancada separada no commit 6fff5ad130fbb98b5809d75e302dbb2b7f5a1acf, não integrada na placa principal. AO3400A permanece na BOM do candidato de 63 CIs. Qualificação física, fuga, VOL/temperatura, transições e compras pendentes.
+
+## 2026-12-13 — candidato integrado TO92
+
+#331 confirmou a interface isolada. Nova variante raster63-pth-to92 do commit 5158889fd78486cc4acc2d339718b464246a9afb inclui 8 TN0702N3-G, mantendo as 100 migrações passivas e 63 CIs. BOM final e netlist reais pendentes de CI; AO3400A mantido como referência/alternativa. Painel axial já validado em separado #329. Sem compra ou fabricação.

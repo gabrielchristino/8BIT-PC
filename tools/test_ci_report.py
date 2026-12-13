@@ -549,6 +549,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-clock-pth-audit",result["missing_required_evidence"])
             clock_pth.write_text("PASS clock PTH four changes six negatives; VGA alternatives not selected; physical qualification BLOCKED\n")
+            radial_fit=p.parent/"raster63-radial-fit-audit.txt"
+            for content in (None,"","PASS radial fit trial\n","no test cases given\n"):
+                if content is not None: radial_fit.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-radial-fit-audit",result["missing_required_evidence"])
+            radial_fit.write_text("PASS radial fit trial 64 footprint changes 67 matching capacitors five negatives; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

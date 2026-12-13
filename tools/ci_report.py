@@ -88,6 +88,7 @@ def build(needs, selected, root):
             ("raster63-adapter-manifest-audit","PASS PTH assembly manifest 63 ICs 212 board refs 129 panel refs 11 SMD 5 PLCC six negatives; physical qualification BLOCKED"),
             ("raster63-adapter-continuity-audit","PASS assembly continuity plan 160 Flash contacts 12 clock contacts 10 TVS paths 5 VGA NC six negatives; physical qualification BLOCKED"),
             ("raster63-clock-pth-audit","PASS clock PTH four changes six negatives; VGA alternatives not selected; physical qualification BLOCKED"),
+            ("raster63-radial-fit-audit","PASS radial fit trial 64 footprint changes 67 matching capacitors five negatives; physical qualification BLOCKED"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),
             ("raster67-flash5-audit","PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"),
             ("raster67-ram-audit","PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"),

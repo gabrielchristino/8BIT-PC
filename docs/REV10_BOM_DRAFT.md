@@ -70,3 +70,51 @@ Fontes de catálogo: [Murata lista de MLCC](https://www.murata.com/-/media/webre
 Triagem de potência: 5,25V sobre resistência mínima a 1% (exceto R3 e shunts). R3: modelo de carga capacitiva 15pF/3,6V/31,25MHz, CV²f=6,075mW, não cobre contenção, picos nem ringing. Shunts 110R: divisor com dois drivers altos, sem fonte externa; não aprova backfeed. Máxima potência média/proxy do conjunto 84,366mW, abaixo das potências nominais propostas; derating, pulsos e temperatura reais ainda abertos. Não aplicar curto intencional. U57 exige mínimo efetivo de 1uF na saída; C61=4,7uF local, 50% nominal daria 2,35uF, 20% daria 0,94uF (não atende sozinho). C67 adicional no mesmo rail não substitui automaticamente desacoplamento local. Capacitâncias nominais não equivalem a efetivas: verificar DC bias, temperatura, envelhecimento, ESR/ESL, posição e desempenho com carga. Manter 50nF efetivos como hipótese da triagem PDN, não garantia do MPN. Não comprar C63 como solução de hold-up externo. Não adicionar o 470uF hipotético à BOM.
 
 Reservas preliminares sugeridas para passivos baratos: 10 de 100nF, 2 de 4,7uF, 1 de 22uF e 2 por grupo de resistor (26 no total); separados da placa. Conservar footprints SMD na PCB. Para protoboard, desacoplamento local com placas adaptadoras junto aos pinos ou equivalente THT de desempenho demonstrado; não usar fios longos em série com capacitores/TVS. R3/C56/C58/C62 ficam no módulo de clock; não duplicar. Adaptadores PLCC32 e SOIC16, conectores e fixação precisam de pinagem/continuidade e avaliação elétrica própria. Goldentec GT200R segue candidata única, U59 não qualificado. Sem compra/fabricação.
+
+## Escopo integral de compras e prioridade PTH (decisão do usuário, 2026-12-12)
+
+**Nenhum componente do ISA-1 foi comprado ainda.** Não descontar teclas, diodos, conectores, barras de pinos, adaptadores, fonte ou CIs como itens já disponíveis. A tabela instalada de 212 referências permanece a fonte de contagem da placa; acrescentar os itens externos em grupos separados, sem duplicar os componentes transferidos para módulos. O usuário confirma que os modelos de CIs já escolhidos devem ser preservados, mantendo U59 provisório e gates elétricos. Priorizar PTH para todo o restante sempre que a equivalência for demonstrada; esta decisão altera a preferência anterior de conservar todos os footprints passivos SMD na PCB, não altera ainda a netlist.
+
+### Alocação alvo para a migração, ainda não implementada
+
+| Grupo | Instalada atual | Alvo exploratório | Condição |
+|---|---:|---|---|
+| 100nF | 67 SMD | 64 radiais + 3 SMD (C56/C58/C62) | X7R, terminais curtos, capacitância efetiva, PDN; C56/C58/C62 no módulo de clock |
+| 4,7uF | 8 SMD | 8 radiais | Capacitância efetiva, ESR/ESL, estabilidade de U57, transientes; não presumir equivalência de eletrolítico |
+| 22uF | 1 SMD | 1 radial | C63, desacoplamento/reserva local, não reserva externa |
+| Resistores | 28 SMD + 14 axiais | 41 axiais + R3 22R SMD | Valores originais, 1%, potência/derating, R3 permanece no módulo de clock; preservar 768R/392R/110R e sync 330R |
+| AO3400A | 8 SOT23 | 8 TO92 se houver equivalente | Verificar Rds(on) garantida em Vgs real, carga de gate, tempos, leakage, pinagem, rollover e margens; 2N7000/BS170 são hipóteses, não aprovados |
+| 2N3904 | 1 TO92 | manter | Pinagem exata |
+| TVS TPD1E05U06DYAR | 5 SOD523 | manter até equivalente comprovado | Capacitância, clamp, retorno curto junto ao VGA; sem assumir backfeed resolvido |
+| X56, U58 | 1 oscilador + 1 CI SMD | módulo compacto | Sem duplicar CIs/passivos; preservar #319/#320 |
+| Conectores | 10 PTH | manter e especificar contrapartes | IDC e VGA exigem interface física na protoboard |
+
+Alvo acima reduz 100 dos 104 passivos SMD de placa (73 capacitores e 27 resistores) caso todos sejam qualificados; ficam quatro passivos no módulo de clock. Isso não é aprovação de PTH, nem obrigação de trocar um componente sem margem. Se os oito MOSFETs forem qualificados em TO92, restariam sete peças SMD fora dos quatro passivos: os cinco TVS, X56 e U58. Não alterar a lista de 63 CIs nem a quantidade de referências por mudança de footprint.
+
+### Materiais externos — incluir na cotação, todos ainda não comprados
+
+| Item | Quantidade de planejamento | Observação |
+|---|---:|---|
+| Switches mecânicos | 64 + 4 reservas propostas | Matriz elétrica 8x8, disposição física QWERTY; definir modelo, montagem e força |
+| Keycaps | 64 posições | Kit/layout, tamanhos especiais e estabilizadores a definir; não contar como switches |
+| Diodos de teclado | 64 + 6 reservas propostas | Um por tecla; Schottky axial de baixa Vf e capacitância, modelo e polaridade conforme contrato elétrico. Não adotar 1N4148 automaticamente |
+| Suporte/placa do teclado e fios | 1 conjunto | Fixação, espaçamento, estabilizadores se necessários, fiação e isolamento |
+| J101 (IDC 2x10 macho) | já contado na placa: 1 | Conector fêmea compatível no cabo; segundo terminal/contraparte conforme construção do teclado |
+| Cabo IDC 20 vias | 1 conjunto | Comprimento e orientação do pino 1 a definir; conferir pinagem e integridade de sinal |
+| Barras macho 2,54 mm | já contadas na placa: 2x3, 3x5, 3x6 | J1/J2/J3/J4/J6/J7/J8/J60; adicionar contrapartes fêmea, terminais/crimp, jumpers e cabos conforme uso |
+| J301 VGA DE-15 fêmea | já contado na placa: 1 | Adaptador/breakout compatível para protoboard, retorno local curto |
+| Cabo VGA macho-macho | 1 se necessário | Até 1,5m; conferir receptor/conversor real e pinagem; monitor não assume compra/posse nesta lista |
+| Soquetes PLCC32 | 5 | Se já inclusos em adaptador reutilizável, não comprar em duplicidade |
+| Adaptadores PLCC32 para protoboard | 5 | Conferir mapeamento, isolamento e temporização; uso da Flash não implica compatibilidade DIP32 |
+| Módulo U58/X56 e interface polarizada 2x6 | 1 conjunto | U58/X56/R3/R5/J8/C56/C58/C62 já contabilizados; R5 pode ser axial no módulo se geometria permitir |
+| Adaptadores SMD | conforme peças mantidas | SOIC16, oscilador e TVS no módulo/interface; SOT23 apenas se TO92 não qualificado; não contar módulos e adaptadores duplicados |
+| Fonte Goldentec GT200R | 1 | Candidata, não comprada ou qualificada |
+| Adaptador/chicote ATX 20+4 | 1 conjunto | +5V principal, GND, PWR_OK, PS_ON#; dimensionamento e pinagem, proteção de ramais a definir; sem cortar cabo |
+| Comando de reset e liga/desliga | a definir | Conferir interfaces existentes, não acrescentar função sem revisão |
+| Protoboards, jumpers, fios, distribuição de alimentação | a dimensionar | Layout dos 63 CIs, corrente/retorno, passivos e espaço de acesso; sem inferir adequação a clock nominal |
+| Programador de Flash e adaptador PLCC32 | 1 conjunto reutilizável | Compatibilidade exata SST39SF020A, verificação de leitura/programação; não confundir com adaptadores de montagem |
+| Instrumentos/fixture | a verificar separadamente | Multímetro, osciloscópio adequado, analisador lógico se útil, carga artificial, três terminações 75R e demais itens dos gates de bancada |
+
+As reservas acima são propostas, não compras autorizadas. Estoque, preços e dimensões ainda não verificados. Teclado: job #324 keyboard/matrix 150848646293 passou; o log registra 14 scans de topologia, inclusive 64 teclas pressionadas, 896 colunas amostradas. Para pull-up 6,8k, a triagem de margem do diodo informa limite Vf 0,370V com Ron 1 ohm; não é garantia universal de diodo físico nem permissão para trocar o MOSFET sem checar o gate. Diodos da matriz são externos à placa e não são os cinco TVS do VGA. Reutilizar testes já aprovados ao qualificar equivalentes PTH.
+
+Próxima alteração técnica: gerar variante PTH separada, inicialmente resistores não críticos e capacitores com MPN candidato comprovado; comparar exclusivamente delta de footprint/valor e conectividade, manter resistores e capacitores críticos no módulo, testar ERC/BOM/PDN e regressão aplicável. Investigar MOSFET e diodo em seguida com os modelos de teclado existentes. Não executar CI redundante enquanto #324 estiver em andamento. Não liberar compra ou fabricação sem revisão.

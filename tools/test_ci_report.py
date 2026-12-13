@@ -500,6 +500,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-pth-passives-audit",result["missing_required_evidence"])
             pth_passives.write_text("PASS PTH trial 91 footprint changes exact connectivity five negatives; physical qualification BLOCKED\n")
+            pth_bulk=p.parent/"raster63-pth-bulk-audit.txt"
+            for content in (None,"","PASS radial bulk trial\n","no test cases given\n"):
+                if content is not None: pth_bulk.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-pth-bulk-audit",result["missing_required_evidence"])
+            pth_bulk.write_text("PASS radial bulk trial nine footprint changes exact connectivity six negatives; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

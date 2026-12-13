@@ -3,14 +3,14 @@
 Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEERING_LOG.
 
 - Branch: rev10/development
-- Execução: [#337](https://github.com/gabrielchristino/8BIT-PC/actions/runs/49157547984) / tentativa 1
-- SHA validado: \`3fe649a5e005c45fb07f2a14f1d220c216020ab5\`
-- Resultado da validação: **FAILURE**
+- Execução: [#338](https://github.com/gabrielchristino/8BIT-PC/actions/runs/49160190071) / tentativa 1
+- SHA validado: \`b7b67c60cada6e8765521a683d534e5c07dda27a\`
+- Resultado da validação: **SUCCESS**
 - Escopo: completo
-- Evidências: 947
+- Evidências: 975
 - Evidências obrigatórias ausentes: []
-- Último sucesso: #336 / tentativa 1 / 4e06c79e6813
-- Última regressão completa aprovada: #336 / tentativa 1 / 4e06c79e6813
+- Último sucesso: #338 / tentativa 1 / b7b67c60cada
+- Última regressão completa aprovada: #338 / tentativa 1 / b7b67c60cada
 - Fabricação: **BLOCKED**
 
 | Módulo | Resultado |
@@ -23,15 +23,15 @@ Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEE
 | diagnose | success |
 | reset-timing | success |
 | skew | success |
-| refined | failure |
+| refined | success |
 | keyboard | success |
 | keyboard-core | success |
 | video | success |
-| consolidate | failure |
+| consolidate | success |
 
 ## Última contagem de CIs observada em XML exportado
 
-SHA: \`3fe649a5e005c45fb07f2a14f1d220c216020ab5\` / execução #337 / tentativa 1.
+SHA: \`b7b67c60cada6e8765521a683d534e5c07dda27a\` / execução #338 / tentativa 1.
 Pode pertencer a revisão anterior; não implica promoção do candidato.
 
 | Projeto | CIs | Tipos |

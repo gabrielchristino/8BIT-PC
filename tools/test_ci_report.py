@@ -556,6 +556,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-radial-fit-audit",result["missing_required_evidence"])
             radial_fit.write_text("PASS radial fit trial 64 footprint changes 67 matching capacitors five negatives; physical qualification BLOCKED\n")
+            u103_hct=p.parent/"raster63-u103-hct-audit.txt"
+            for content in (None,"","PASS U103 HCT273 trial\n","no test cases given\n"):
+                if content is not None: u103_hct.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-u103-hct-audit",result["missing_required_evidence"])
+            u103_hct.write_text("PASS U103 HCT273 trial 63 ICs exact pin delta six negatives; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

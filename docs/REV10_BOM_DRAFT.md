@@ -179,3 +179,7 @@ Candidato integrado raster63-pth-to92 e painel axial separados: 212 + 129 refer�
 ## 2026-12-13 — ensaio dos quatro passivos restantes do clock
 
 Nova variante exploratória raster63-clock-pth, sem promoção: C56/C58/C62 100nF Murata RDER71H104K0S1H03A, R3 22R Yageo MFR-25FRF52-22R; 76 capacitores radiais e 42 resistores axiais se confirmada. Candidato conserva 63 CIs e 212 refs, sete SMD (U58, X56, cinco TVS). Footprint próprio para os três capacitores, envelope de corpo 5x2,5mm/passo nominal 2,5mm, encaixe real e revisão da geometria dos outros 64 radiais ainda pendentes. SP723APP e LCE6.5A comparados e não selecionados por injeção nos trilhos/contagem e capacitância/bloqueio inverso, respectivamente. Nenhuma compra, aprovação física ou alteração na variante de referência.
+
+## 2026-12-13 — #336: últimos quatro passivos PTH validados em netlist
+
+Candidato raster63-clock-pth tem 76 capacitores radiais (67 de 100nF, oito de 4,7uF, um de 22uF), 42 resistores axiais, oito TN0702, 63 CIs e 212 refs. Apenas U58, X56 e cinco TVS D301–305 permanecem SMD; painel axial separado sem SMD. Novo raster63-radial-fit uniformiza os 67 footprints de 100nF ao envelope de 5x2,5mm do Murata já selecionado; 64 alterações exclusivamente geométricas aguardam CI. Nenhuma compra/qualificação física, confirmar encaixe dos terminais, DRC e PDN.

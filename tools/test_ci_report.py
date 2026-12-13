@@ -563,6 +563,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-u103-hct-audit",result["missing_required_evidence"])
             u103_hct.write_text("PASS U103 HCT273 trial 63 ICs exact pin delta six negatives; physical qualification BLOCKED\n")
+            hc_gate=p.parent/"raster63-hc-gate-audit.txt"
+            for content in (None,"","PASS 50 ACT inventory\n","no test cases given\n"):
+                if content is not None: hc_gate.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-hc-gate-audit",result["missing_required_evidence"])
+            hc_gate.write_text("PASS 50 ACT inventory eight gate packages RGB HC HCT current screen five negatives; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

@@ -90,6 +90,7 @@ def build(needs, selected, root):
             ("raster63-clock-pth-audit","PASS clock PTH four changes six negatives; VGA alternatives not selected; physical qualification BLOCKED"),
             ("raster63-radial-fit-audit","PASS radial fit trial 64 footprint changes 67 matching capacitors five negatives; physical qualification BLOCKED"),
             ("raster63-u103-hct-audit","PASS U103 HCT273 trial 63 ICs exact pin delta six negatives; physical qualification BLOCKED"),
+            ("raster63-hc-gate-audit","PASS 50 ACT inventory eight gate packages RGB HC HCT current screen five negatives; physical qualification BLOCKED"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),
             ("raster67-flash5-audit","PASS 67 CI five identical Flash socket trial; electrical and fabrication BLOCKED"),
             ("raster67-ram-audit","PASS 67 CI Alliance SRAM DIP trial, 60 PTH; electrical and fabrication BLOCKED"),

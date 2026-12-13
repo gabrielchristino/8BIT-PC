@@ -171,3 +171,7 @@ TN0702N3-G (Microchip) candidato 8 + 2 reservas, não aprovado. #329 confirmou 6
 ## 2026-12-13 — candidato integrado TO92
 
 #331 confirmou a interface isolada. Nova variante raster63-pth-to92 do commit 5158889fd78486cc4acc2d339718b464246a9afb inclui 8 TN0702N3-G, mantendo as 100 migrações passivas e 63 CIs. BOM final e netlist reais pendentes de CI; AO3400A mantido como referência/alternativa. Painel axial já validado em separado #329. Sem compra ou fabricação.
+
+## 2026-12-13 — inventário confirmado #333 tentativa 2
+
+Candidato integrado raster63-pth-to92 e painel axial separados: 212 + 129 referências. Placa: 55 DIP, cinco Flash PLCC com soquete, dois TO nativos e um SOIC (63 CIs); 73 capacitores radiais, 41 resistores axiais, oito TN0702N3-G. Restam 11 SMD (seis no grupo clock: U58/X56/R3/C56/C58/C62; cinco TVS D301–305 junto ao VGA). Painel: 64 switches MX2A-L1NW, 64 BAT85S, J1, todos PTH. 172/176 migrações nos três grupos, não percentual de todos os componentes. Adaptadores: cinco PLCC32 para protoboard (soquetes incluídos ou separados, não duplicar), um módulo compacto clock com interface polarizada conforme #319, suporte local TVS com retorno curto, não cinco fios longos. R5/J8 já contados na placa e previstos no módulo, sem duplicação. Novo manifesto de 198 pinos de dispositivos gerado das netlists reais e auditado localmente, não mapeamento de pinos de cabeçalho de adaptadores. Sem promoção física/compras; U59 provisório.

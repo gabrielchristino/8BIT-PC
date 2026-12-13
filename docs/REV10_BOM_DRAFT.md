@@ -118,3 +118,19 @@ Alvo acima reduz 100 dos 104 passivos SMD de placa (73 capacitores e 27 resistor
 As reservas acima são propostas, não compras autorizadas. Estoque, preços e dimensões ainda não verificados. Teclado: job #324 keyboard/matrix 150848646293 passou; o log registra 14 scans de topologia, inclusive 64 teclas pressionadas, 896 colunas amostradas. Para pull-up 6,8k, a triagem de margem do diodo informa limite Vf 0,370V com Ron 1 ohm; não é garantia universal de diodo físico nem permissão para trocar o MOSFET sem checar o gate. Diodos da matriz são externos à placa e não são os cinco TVS do VGA. Reutilizar testes já aprovados ao qualificar equivalentes PTH.
 
 Próxima alteração técnica: gerar variante PTH separada, inicialmente resistores não críticos e capacitores com MPN candidato comprovado; comparar exclusivamente delta de footprint/valor e conectividade, manter resistores e capacitores críticos no módulo, testar ERC/BOM/PDN e regressão aplicável. Investigar MOSFET e diodo em seguida com os modelos de teclado existentes. Não executar CI redundante enquanto #324 estiver em andamento. Não liberar compra ou fabricação sem revisão.
+
+## Primeira variante PTH efetivamente gerada — 2026-12-12
+
+Variante separada raster63-pth-passives; não substituir raster63-esd-vga aprovado. Base #324 (SHA d431d4a723e89ed1ee9173b3a770bc179f42f018). Alteração de 91 footprints, sem trocar valores, símbolos, pinos ou ligações. A lista anterior continua a referência de produção até qualificação. 
+
+| Grupo | SMD anterior | SMD na nova variante | PTH na nova variante |
+|---|---:|---:|---:|
+| 100nF | 67 | 3 (C56/C58/C62) | 64 radiais |
+| 4,7uF | 8 | 8 | 0 |
+| 22uF | 1 | 1 | 0 |
+| Resistores | 28 | 1 (R3) | 41 axiais (14 originais + 27 migrados) |
+| Total | 104 | 13 | 105 |
+
+Redução de 87,5% dos passivos SMD instalados; permanecem 63 CIs e 212 referências. As 27 conversões de resistores são 10k x1, 47k x2, 330R x8, 100k x8, 6,8k x8. Manter 22R R3 SMD, 1% e 1/4W para os novos axiais. Candidato de catálogo para os 64 radiais: [Murata RDER71H104K0S1H03A](https://www.digikey.com/en/products/detail/murata-electronics/RDER71H104K0S1H03A/4771300), X7R 100nF 50V ±10%, passo 2,5mm; footprint Capacitor_THT:C_Rect_L4.0mm_W2.5mm_P2.50mm (confirmar dimensões e terminais da peça real). Resistores Yageo MFR-25 1% 0,25W, ex. [330R](https://br.mouser.com/en/ProductDetail/YAGEO/MFR-25FRF52-330R?qs=sGAEpiMZZMsPqMdJzcrNwiweiCzxKzWL%2FZehnnQ66X4%3D), footprint axial já empregado no VGA, P7.62mm. Referências de catálogo consultadas nesta rodada, não disponibilidade nacional nem aprovação física. 
+
+Local: Python 3.13.5, artefato real 16646355021 (ZIP SHA256 b0a60e89302da34f5ccb44e8ed2ed7706bc98f51d5bd59baad338adac953c5d4, XML SHA256 ef6f825b7ec0b14d6a4d97b0bdaa1ecaf72d21aade35d5285ad919f737bcef48). Gerador alterou 91 footprints e reversão das alterações recuperou todo o texto original dos esquemáticos; cinco negativos rejeitados e comparação de XML sintético passou. Não havia kicad-cli local, portanto exportação real, ERC e BOM pendentes na CI. Não confundir conectividade igual com equivalência elétrica: terminais e montagem alteram ESL/ESR, manter terminais curtos e PDN/clock físico pendentes. O teste existente de PDN continua na variante base, não é qualificação PTH. Não trocar C61/C67 ou C63 até verificar capacitor radial concreto, capacitância efetiva/ESR e U57; investigar TO92 do teclado e diodos axiais em seguida. R5 migrou para axial; geometria no módulo precisa ser confirmada. Não promover fabricação nem compra.

@@ -155,3 +155,7 @@ Nova implementação ce13df78be3a98211f8b9487ac89cd4614970099, run #327 49050385
 ## 2026-12-13 — candidato axial do teclado
 
 BAT85S-TR/TAP (Vishay, DO-35) é candidato para os 64 diodos + 6 reservas, não liberado para compra. Datasheet https://www.vishay.com/docs/85513/bat85s.pdf: a 25 °C, Vf máximo 320 mV a 1 mA, capacitância máxima 10 pF a 1 V e fuga máxima 2 µA a 25 V. Triagem DC do contrato 6,8 kΩ/30 Ω/Ron 1 Ω: 0,350292 V em oito teclas, limite 0,4 V. Confirmar temperatura, fuga, polaridade e montagem, gerar variante axial separada e comparar netlist. AO3400A permanece: 2N7000 onsemi (TO-92) só garante Ron 5,3 Ω a 4,5 V/75 mA/25 °C; teto ideal de gate com 330 Ω/100 kΩ e alimentação mínima 4,5 V é 4,485199 V. Não assumir equivalência nem trocar pinagem. Teste técnico 1a7d8aa, #328 em execução. Sem compra ou fabricação autorizada.
+
+## 2026-12-13 — variante axial separada do painel
+
+#328 aprovou triagem parcial do teclado. Candidato BAT85S (64 + 6 reservas) implementado no gerador separado --axial, DO-35 P7.62mm K1/A2; versão BAT54 preservada. Commit 042c32e, #329 aguardando ERC/XML/BOM reais. Não alterar 63 CIs, não trocar AO3400A por 2N7000 sem garantia de gate, não liberar compra.

@@ -2,11 +2,11 @@
   "schema_version": 1,
   "branch": "rev10/development",
   "latest": {
-    "sha": "5158889fd78486cc4acc2d339718b464246a9afb",
+    "sha": "d586e613d96e6851bd92915ccd4bd860466d8c67",
     "branch": "rev10/development",
     "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 49128655707,
-    "run_number": 332,
+    "run_id": 49136001805,
+    "run_number": 333,
     "attempt": 1,
     "validation_status": "failure",
     "plan": "success",
@@ -25,9 +25,9 @@
       "video"
     ],
     "results": {
-      "inventory": "failure",
+      "inventory": "success",
       "digital": "success",
-      "asymmetric": "success",
+      "asymmetric": "failure",
       "combined": "success",
       "diagnose": "success",
       "reset-timing": "success",
@@ -39,61 +39,50 @@
     },
     "full_regression": true,
     "report_verified": true,
-    "evidence_files": 804,
-    "missing_required_evidence": [
-      "inventory/raster67-factored-vga",
-      "inventory/raster67-otp-audit",
-      "inventory/raster63-digital-vga-audit",
-      "inventory/raster63-digital-out-audit",
-      "inventory/raster63-digital-out-vga-audit",
-      "inventory/raster63-digital-register-bank-audit",
-      "inventory/raster63-digital-mux-bank-audit",
-      "inventory/raster63-digital-decode-bank-audit",
-      "inventory/raster63-digital-alu-bank-audit",
-      "inventory/raster63-digital-pc-rom-audit",
-      "inventory/raster63-digital-cpu-program-audit",
-      "inventory/raster63-digital-sram-path-audit",
-      "inventory/raster63-digital-sram-control-audit",
-      "inventory/raster63-digital-cpu-sram-audit",
-      "inventory/raster63-digital-phase-clock-audit",
-      "inventory/raster63-digital-clocked-cpu-audit",
-      "inventory/raster63-digital-reset-chain-audit",
-      "inventory/raster63-digital-reset-cpu-audit",
-      "inventory/raster63-digital-cpu-vga-audit",
-      "inventory/raster63-digital-raster-audit",
-      "inventory/raster63-digital-keyboard-audit",
-      "inventory/raster63-digital-keyboard-matrix-audit",
-      "inventory/raster63-digital-ksel-audit",
-      "inventory/raster63-digital-system-audit",
-      "inventory/raster63-digital-interactive-audit",
-      "inventory/raster63-digital-system-frame-audit",
-      "inventory/raster63-digital-system-rom-audit",
-      "inventory/raster63-digital-system-keyboard-rom-audit",
-      "inventory/raster63-sync-firmware-audit",
-      "inventory/raster63-digital-system-sync-audit",
-      "inventory/raster63-rgb222-firmware-audit",
-      "inventory/raster63-digital-rgb222-audit",
-      "inventory/raster63-reliability-audit",
-      "inventory/raster63-u58-dip-audit",
-      "inventory/raster63-cdc-adapter-audit",
-      "inventory/raster63-reset-load-audit",
-      "inventory/raster63-sram-shutdown-audit",
-      "inventory/raster63-power-hold-audit",
-      "inventory/raster63-warning-budget-audit",
-      "inventory/raster63-warning-strict-audit",
-      "inventory/raster63-supervisor-envelope-audit",
-      "inventory/raster63-dc-source-budget-audit",
-      "inventory/raster63-pdn-audit",
-      "inventory/raster63-vga-termination-audit",
-      "inventory/raster63-vga-reflection-audit",
-      "inventory/raster63-vga-rlc-audit",
-      "inventory/raster63-vga-driver-audit",
-      "inventory/raster63-vga-sync-series-audit",
-      "inventory/raster63-pth-to92-audit",
-      "inventory/raster67-mux157-audit",
-      "inventory/raster67-hct-audit"
-    ],
-    "fabrication_approved": false
+    "evidence_files": 950,
+    "missing_required_evidence": [],
+    "fabrication_approved": false,
+    "netlist_counts": {
+      "reference_72": {
+        "netlist": "flags72-atx-netlist.xml",
+        "ics": 72,
+        "types": 23,
+        "other_refs": {
+          "C": 86,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      },
+      "candidate_70": {
+        "netlist": "flags70-atx-sixmux-netlist.xml",
+        "ics": 70,
+        "types": 25,
+        "other_refs": {
+          "C": 84,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      },
+      "candidate_67": {
+        "netlist": "raster67-netlist.xml",
+        "ics": 67,
+        "types": 26,
+        "other_refs": {
+          "C": 81,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      }
+    }
   },
   "last_success": {
     "sha": "6fff5ad130fbb98b5809d75e302dbb2b7f5a1acf",
@@ -262,9 +251,9 @@
     }
   },
   "last_inventory": {
-    "sha": "6fff5ad130fbb98b5809d75e302dbb2b7f5a1acf",
-    "run_id": 49125290256,
-    "run_number": 331,
+    "sha": "d586e613d96e6851bd92915ccd4bd860466d8c67",
+    "run_id": 49136001805,
+    "run_number": 333,
     "attempt": 1,
     "counts": {
       "reference_72": {

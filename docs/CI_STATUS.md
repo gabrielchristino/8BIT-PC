@@ -3,12 +3,12 @@
 Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEERING_LOG.
 
 - Branch: rev10/development
-- Execução: [#332](https://github.com/gabrielchristino/8BIT-PC/actions/runs/49128655707) / tentativa 1
-- SHA validado: \`5158889fd78486cc4acc2d339718b464246a9afb\`
+- Execução: [#333](https://github.com/gabrielchristino/8BIT-PC/actions/runs/49136001805) / tentativa 1
+- SHA validado: \`d586e613d96e6851bd92915ccd4bd860466d8c67\`
 - Resultado da validação: **FAILURE**
 - Escopo: completo
-- Evidências: 804
-- Evidências obrigatórias ausentes: ['inventory/raster67-factored-vga', 'inventory/raster67-otp-audit', 'inventory/raster63-digital-vga-audit', 'inventory/raster63-digital-out-audit', 'inventory/raster63-digital-out-vga-audit', 'inventory/raster63-digital-register-bank-audit', 'inventory/raster63-digital-mux-bank-audit', 'inventory/raster63-digital-decode-bank-audit', 'inventory/raster63-digital-alu-bank-audit', 'inventory/raster63-digital-pc-rom-audit', 'inventory/raster63-digital-cpu-program-audit', 'inventory/raster63-digital-sram-path-audit', 'inventory/raster63-digital-sram-control-audit', 'inventory/raster63-digital-cpu-sram-audit', 'inventory/raster63-digital-phase-clock-audit', 'inventory/raster63-digital-clocked-cpu-audit', 'inventory/raster63-digital-reset-chain-audit', 'inventory/raster63-digital-reset-cpu-audit', 'inventory/raster63-digital-cpu-vga-audit', 'inventory/raster63-digital-raster-audit', 'inventory/raster63-digital-keyboard-audit', 'inventory/raster63-digital-keyboard-matrix-audit', 'inventory/raster63-digital-ksel-audit', 'inventory/raster63-digital-system-audit', 'inventory/raster63-digital-interactive-audit', 'inventory/raster63-digital-system-frame-audit', 'inventory/raster63-digital-system-rom-audit', 'inventory/raster63-digital-system-keyboard-rom-audit', 'inventory/raster63-sync-firmware-audit', 'inventory/raster63-digital-system-sync-audit', 'inventory/raster63-rgb222-firmware-audit', 'inventory/raster63-digital-rgb222-audit', 'inventory/raster63-reliability-audit', 'inventory/raster63-u58-dip-audit', 'inventory/raster63-cdc-adapter-audit', 'inventory/raster63-reset-load-audit', 'inventory/raster63-sram-shutdown-audit', 'inventory/raster63-power-hold-audit', 'inventory/raster63-warning-budget-audit', 'inventory/raster63-warning-strict-audit', 'inventory/raster63-supervisor-envelope-audit', 'inventory/raster63-dc-source-budget-audit', 'inventory/raster63-pdn-audit', 'inventory/raster63-vga-termination-audit', 'inventory/raster63-vga-reflection-audit', 'inventory/raster63-vga-rlc-audit', 'inventory/raster63-vga-driver-audit', 'inventory/raster63-vga-sync-series-audit', 'inventory/raster63-pth-to92-audit', 'inventory/raster67-mux157-audit', 'inventory/raster67-hct-audit']
+- Evidências: 950
+- Evidências obrigatórias ausentes: []
 - Último sucesso: #331 / tentativa 1 / 6fff5ad130fb
 - Última regressão completa aprovada: #331 / tentativa 1 / 6fff5ad130fb
 - Fabricação: **BLOCKED**
@@ -16,9 +16,9 @@ Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEE
 | Módulo | Resultado |
 |---|---|
 | plan | success |
-| inventory | failure |
+| inventory | success |
 | digital | success |
-| asymmetric | success |
+| asymmetric | failure |
 | combined | success |
 | diagnose | success |
 | reset-timing | success |
@@ -31,7 +31,7 @@ Gerado por GitHub Actions. Não editar manualmente; decisões em HANDOFF/ENGINEE
 
 ## Última contagem de CIs observada em XML exportado
 
-SHA: \`6fff5ad130fbb98b5809d75e302dbb2b7f5a1acf\` / execução #331 / tentativa 1.
+SHA: \`d586e613d96e6851bd92915ccd4bd860466d8c67\` / execução #333 / tentativa 1.
 Pode pertencer a revisão anterior; não implica promoção do candidato.
 
 | Projeto | CIs | Tipos |

@@ -528,6 +528,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-pth-to92-audit",result["missing_required_evidence"])
             integrated_to92.write_text("PASS integrated PTH TO92 trial eight MOSFETs exact logical connectivity six negatives; physical qualification BLOCKED\n")
+            manifest=p.parent/"raster63-adapter-manifest-audit.txt"
+            for content in (None,"","PASS PTH assembly manifest\n","no test cases given\n"):
+                if content is not None: manifest.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-adapter-manifest-audit",result["missing_required_evidence"])
+            manifest.write_text("PASS PTH assembly manifest 63 ICs 212 board refs 129 panel refs 11 SMD 5 PLCC six negatives; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

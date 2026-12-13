@@ -522,6 +522,10 @@ jobs:
           python3 tools/rev10_pth_to92.py reports/raster63-pth-bulk-netlist.xml --compare reports/raster63-pth-to92-netlist.xml | tee reports/raster63-pth-to92-audit.txt
           grep -Fxq 'PASS integrated PTH TO92 trial eight MOSFETs exact logical connectivity six negatives; physical qualification BLOCKED' reports/raster63-pth-to92-audit.txt
           tar -czf reports/raster63-pth-to92-kicad.tar.gz -C "$work/to92" .
+      - name: Audit PTH assembly exceptions and export adapter device pins
+        run: |
+          python3 tools/rev10_pth_adapter_manifest.py reports/raster63-pth-to92-netlist.xml reports/keyboard-panel-axial-netlist.xml reports/raster63-adapter-pins.csv | tee reports/raster63-adapter-manifest-audit.txt
+          grep -Fxq 'PASS PTH assembly manifest 63 ICs 212 board refs 129 panel refs 11 SMD 5 PLCC six negatives; physical qualification BLOCKED' reports/raster63-adapter-manifest-audit.txt
       - name: Cache pinned Digital v0.31 archive
         uses: actions/cache@v4
         with:

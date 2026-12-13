@@ -507,6 +507,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-pth-bulk-audit",result["missing_required_evidence"])
             pth_bulk.write_text("PASS radial bulk trial nine footprint changes exact connectivity six negatives; physical qualification BLOCKED\n")
+            axial_panel=p.parent/"keyboard-panel-axial-audit.txt"
+            for content in (None,"","PASS axial BAT85S panel\n","no test cases given\n"):
+                if content is not None: axial_panel.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/keyboard-panel-axial-audit",result["missing_required_evidence"])
+            axial_panel.write_text("PASS axial BAT85S panel 64 paths 20 connector pins four negatives; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

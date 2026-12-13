@@ -47,6 +47,18 @@ jobs:
           kicad-cli sch export netlist --format kicadxml -o reports/keyboard-panel-netlist.xml "$schematic"
           PYTHONPATH=. python3 tools/verify_rev10_keyboard_panel.py reports/keyboard-panel-netlist.xml /usr/share/kicad/footprints | tee reports/keyboard-panel-audit.txt
           kicad-cli sch export bom -o reports/keyboard-panel-bom.csv "$schematic"
+      - name: Separate axial BAT85S keyboard panel
+        shell: bash
+        run: |
+          fresh=$(mktemp -d)
+          PYTHONPATH=. python3 tools/build_rev10_keyboard_panel.py --axial --output "$fresh"
+          schematic="$fresh/rev10_keyboard_panel.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/keyboard-panel-axial-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/keyboard-panel-axial-netlist.xml "$schematic"
+          PYTHONPATH=. python3 tools/verify_rev10_keyboard_panel.py reports/keyboard-panel-axial-netlist.xml /usr/share/kicad/footprints --axial | tee reports/keyboard-panel-axial-audit.txt
+          grep -Fxq 'PASS axial BAT85S panel 64 paths 20 connector pins four negatives; physical qualification BLOCKED' reports/keyboard-panel-axial-audit.txt
+          kicad-cli sch export bom -o reports/keyboard-panel-axial-bom.csv "$schematic"
+          tar -czf reports/keyboard-panel-axial-kicad.tar.gz -C "$fresh" .
       - name: Audit the Rev10 active keyboard block
         shell: bash
         run: |

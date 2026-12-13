@@ -14,10 +14,14 @@ DEFAULT_OUTPUT = ROOT / "hardware" / PROJECT
 LIBRARY = "Keyboard_Panel"
 SWITCH = "MX2A-L1NW"
 DIODE = "BAT54"
+AXIAL_DIODE = "BAT85S"
+AXIAL_FOOTPRINT = "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal"
+AXIAL_PINS = ((2, "A", "passive", "left", 0), (1, "K", "passive", "right", 0))
 HEADER = "61202021621"
 DATASHEETS = {
     SWITCH: "https://www.cherry.de/fileadmin/media/Industrial/Switch/MX_RED/Data_sheet_MX2A_Red.pdf",
     DIODE: "https://assets.nexperia.com/documents/data-sheet/BAT54.pdf",
+    AXIAL_DIODE: "https://www.vishay.com/docs/85513/bat85s.pdf",
     HEADER: "https://www.we-online.com/components/products/datasheet/61202021621.pdf",
 }
 DIODE_FOOTPRINT = "Package_TO_SOT_SMD:SOT-23_Handsoldering"
@@ -55,12 +59,13 @@ def placed(ref, model, footprint, x, y, pins, height, nets=None):
     return lines if nets else lines[:1]
 
 
-def render_schematic(symbols):
+def render_schematic(symbols, axial=False):
+    model, footprint, pins = (AXIAL_DIODE, AXIAL_FOOTPRINT, AXIAL_PINS) if axial else (DIODE, DIODE_FOOTPRINT, DIODE_PINS)
     lines = [
         f'(kicad_sch (version 20230121) (generator eeschema) (uuid "{uid(PROJECT)}") (paper "A1")',
         '(title_block (title "ISA-1 Rev10 - painel passivo do teclado") (rev "Candidato"))',
         "(lib_symbols", *symbols, ")",
-        note("64 teclas mecânicas • COL → contato → anodo BAT54 → catodo → ROW", 205.74, 33.02),
+        note(f"64 teclas mecânicas • COL → contato → anodo {model} → catodo → ROW", 205.74, 33.02),
     ]
     for key in load_layout():
         row, col = key.matrix_row, key.matrix_col
@@ -68,7 +73,7 @@ def render_schematic(symbols):
         switch, diode = f"SW{key.scan + 1}", f"D{key.scan + 1}"
         diode_x = x + 38.1
         lines += placed(switch, SWITCH, switch_footprint(key.width_quarter_u), x, y, SWITCH_PINS, 3.81)
-        lines += placed(diode, DIODE, DIODE_FOOTPRINT, diode_x, y, DIODE_PINS, 5.08)
+        lines += placed(diode, model, footprint, diode_x, y, pins, 5.08)
         lines += [
             note(f"{key.key} · {row}/{col}", x + 19.05, y + 13.97),
             wire(x - 17.78, y, x - 12.7, y),
@@ -78,8 +83,9 @@ def render_schematic(symbols):
             label(f"K{key.scan:02d}_SW", x + 19.05, y),
             wire(diode_x + 12.7, y, diode_x + 17.78, y),
             label(f"ROW{row}", diode_x + 17.78, y),
-            f'(no_connect (at {diode_x + 12.7:g} {y + 3.81:g}) (uuid "{uid(f"{PROJECT}:{diode}:nc")}"))',
         ]
+        if not axial:
+            lines.append(f'(no_connect (at {diode_x + 12.7:g} {y + 3.81:g}) (uuid "{uid(f"{PROJECT}:{diode}:nc")}"))')
     connector = {pin: f"ROW{pin - 1}" for pin in range(1, 9)}
     connector.update({pin: f"COL{pin - 11}" for pin in range(11, 19)})
     connector.update(dict.fromkeys((9, 10, 19, 20), "PANEL_GND"))
@@ -88,17 +94,23 @@ def render_schematic(symbols):
     return "\n".join([*lines, ")", ""])
 
 
-def generate(output):
+def generate(output, axial=False):
+    if axial and output.resolve() == DEFAULT_OUTPUT.resolve():
+        raise ValueError("axial trial must not overwrite baseline")
+    model, pins = (AXIAL_DIODE, AXIAL_PINS) if axial else (DIODE, DIODE_PINS)
     symbols = [block(model, ref, pins, height).replace('"Divider:', f'"{LIBRARY}:', 1)
                for model, ref, pins, height in ((SWITCH, "SW", SWITCH_PINS, 3.81),
-                                                (DIODE, "D", DIODE_PINS, 5.08),
+                                                (model, "D", pins, 5.08),
                                                 (HEADER, "J", HEADER_PINS, 15.24))]
-    write_project(output, PROJECT, LIBRARY, symbols, render_schematic(symbols),
-                  ("Button_Switch_Keyboard", "Package_TO_SOT_SMD", "Connector_IDC"),
+    write_project(output, PROJECT, LIBRARY, symbols, render_schematic(symbols, axial),
+                  ("Button_Switch_Keyboard", "Diode_THT" if axial else "Package_TO_SOT_SMD", "Connector_IDC"),
                   "ISA-1 Rev10 keyboard panel")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    generate(parser.parse_args().output)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--axial", action="store_true")
+    args = parser.parse_args()
+    output = args.output or (DEFAULT_OUTPUT.with_name(PROJECT + "_axial") if args.axial else DEFAULT_OUTPUT)
+    generate(output, args.axial)

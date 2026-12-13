@@ -2,77 +2,11 @@
   "schema_version": 1,
   "branch": "rev10/development",
   "latest": {
-    "sha": "1a7d8aaefa7c024fd017da7043867595e5e39886",
+    "sha": "042c32e83010d1e35b032c5770543c588d7db070",
     "branch": "rev10/development",
     "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 49099952191,
-    "run_number": 328,
-    "attempt": 1,
-    "validation_status": "success",
-    "plan": "success",
-    "consolidate": "success",
-    "selected": [
-      "keyboard",
-      "keyboard-core"
-    ],
-    "results": {
-      "inventory": "skipped",
-      "digital": "skipped",
-      "asymmetric": "skipped",
-      "combined": "skipped",
-      "diagnose": "skipped",
-      "reset-timing": "skipped",
-      "skew": "skipped",
-      "refined": "skipped",
-      "keyboard": "success",
-      "keyboard-core": "success",
-      "video": "skipped"
-    },
-    "full_regression": false,
-    "report_verified": true,
-    "evidence_files": 67,
-    "missing_required_evidence": [],
-    "fabrication_approved": false
-  },
-  "last_success": {
-    "sha": "1a7d8aaefa7c024fd017da7043867595e5e39886",
-    "branch": "rev10/development",
-    "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 49099952191,
-    "run_number": 328,
-    "attempt": 1,
-    "validation_status": "success",
-    "plan": "success",
-    "consolidate": "success",
-    "selected": [
-      "keyboard",
-      "keyboard-core"
-    ],
-    "results": {
-      "inventory": "skipped",
-      "digital": "skipped",
-      "asymmetric": "skipped",
-      "combined": "skipped",
-      "diagnose": "skipped",
-      "reset-timing": "skipped",
-      "skew": "skipped",
-      "refined": "skipped",
-      "keyboard": "success",
-      "keyboard-core": "success",
-      "video": "skipped"
-    },
-    "full_regression": false,
-    "report_verified": true,
-    "evidence_files": 67,
-    "missing_required_evidence": [],
-    "fabrication_approved": false
-  },
-  "last_full_success": {
-    "sha": "ce13df78be3a98211f8b9487ac89cd4614970099",
-    "branch": "rev10/development",
-    "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 49050385351,
-    "run_number": 327,
+    "run_id": 49102370049,
+    "run_number": 329,
     "attempt": 1,
     "validation_status": "success",
     "plan": "success",
@@ -105,7 +39,173 @@
     },
     "full_regression": true,
     "report_verified": true,
-    "evidence_files": 961,
+    "evidence_files": 963,
+    "missing_required_evidence": [],
+    "fabrication_approved": false,
+    "netlist_counts": {
+      "reference_72": {
+        "netlist": "flags72-atx-netlist.xml",
+        "ics": 72,
+        "types": 23,
+        "other_refs": {
+          "C": 86,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      },
+      "candidate_70": {
+        "netlist": "flags70-atx-sixmux-netlist.xml",
+        "ics": 70,
+        "types": 25,
+        "other_refs": {
+          "C": 84,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      },
+      "candidate_67": {
+        "netlist": "raster67-netlist.xml",
+        "ics": 67,
+        "types": 26,
+        "other_refs": {
+          "C": 81,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      }
+    }
+  },
+  "last_success": {
+    "sha": "042c32e83010d1e35b032c5770543c588d7db070",
+    "branch": "rev10/development",
+    "repository": "gabrielchristino/8BIT-PC",
+    "run_id": 49102370049,
+    "run_number": 329,
+    "attempt": 1,
+    "validation_status": "success",
+    "plan": "success",
+    "consolidate": "success",
+    "selected": [
+      "inventory",
+      "digital",
+      "asymmetric",
+      "combined",
+      "diagnose",
+      "reset-timing",
+      "skew",
+      "refined",
+      "keyboard",
+      "keyboard-core",
+      "video"
+    ],
+    "results": {
+      "inventory": "success",
+      "digital": "success",
+      "asymmetric": "success",
+      "combined": "success",
+      "diagnose": "success",
+      "reset-timing": "success",
+      "skew": "success",
+      "refined": "success",
+      "keyboard": "success",
+      "keyboard-core": "success",
+      "video": "success"
+    },
+    "full_regression": true,
+    "report_verified": true,
+    "evidence_files": 963,
+    "missing_required_evidence": [],
+    "fabrication_approved": false,
+    "netlist_counts": {
+      "reference_72": {
+        "netlist": "flags72-atx-netlist.xml",
+        "ics": 72,
+        "types": 23,
+        "other_refs": {
+          "C": 86,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      },
+      "candidate_70": {
+        "netlist": "flags70-atx-sixmux-netlist.xml",
+        "ics": 70,
+        "types": 25,
+        "other_refs": {
+          "C": 84,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      },
+      "candidate_67": {
+        "netlist": "raster67-netlist.xml",
+        "ics": 67,
+        "types": 26,
+        "other_refs": {
+          "C": 81,
+          "J": 10,
+          "R": 44,
+          "X": 1,
+          "Q": 8,
+          "T": 7
+        }
+      }
+    }
+  },
+  "last_full_success": {
+    "sha": "042c32e83010d1e35b032c5770543c588d7db070",
+    "branch": "rev10/development",
+    "repository": "gabrielchristino/8BIT-PC",
+    "run_id": 49102370049,
+    "run_number": 329,
+    "attempt": 1,
+    "validation_status": "success",
+    "plan": "success",
+    "consolidate": "success",
+    "selected": [
+      "inventory",
+      "digital",
+      "asymmetric",
+      "combined",
+      "diagnose",
+      "reset-timing",
+      "skew",
+      "refined",
+      "keyboard",
+      "keyboard-core",
+      "video"
+    ],
+    "results": {
+      "inventory": "success",
+      "digital": "success",
+      "asymmetric": "success",
+      "combined": "success",
+      "diagnose": "success",
+      "reset-timing": "success",
+      "skew": "success",
+      "refined": "success",
+      "keyboard": "success",
+      "keyboard-core": "success",
+      "video": "success"
+    },
+    "full_regression": true,
+    "report_verified": true,
+    "evidence_files": 963,
     "missing_required_evidence": [],
     "fabrication_approved": false,
     "netlist_counts": {
@@ -151,9 +251,9 @@
     }
   },
   "last_inventory": {
-    "sha": "ce13df78be3a98211f8b9487ac89cd4614970099",
-    "run_id": 49050385351,
-    "run_number": 327,
+    "sha": "042c32e83010d1e35b032c5770543c588d7db070",
+    "run_id": 49102370049,
+    "run_number": 329,
     "attempt": 1,
     "counts": {
       "reference_72": {

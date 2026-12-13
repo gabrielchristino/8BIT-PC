@@ -24,9 +24,9 @@ def expected(base):
     for i in range(8):
         r = f"Q{101+i}"
         assert parts[r] == (OLD, OLD_FP)
-        assert pins[r,"1"][:2] == (f"ROW_GATE{i}", "G")
+        assert pins[r,"1"][:2] == (f"/Interface ativa do teclado/ROW_GATE{i}", "G")
         assert pins[r,"2"][:2] == ("GND", "S")
-        assert pins[r,"3"][:2] == (f"ROW{i}", "D")
+        assert pins[r,"3"][:2] == (f"/Interface ativa do teclado/ROW{i}", "D")
         out[r] = (NEW, NEW_FP)
         mapped[r,"1"], mapped[r,"2"] = pins[r,"2"], pins[r,"1"]
     return out, mapped
@@ -42,7 +42,7 @@ def selftest(base):
     for bad in ((p|{"Q101":(OLD,NEW_FP)},n),
                 (p|{"Q101":(NEW,OLD_FP)},n),
                 (p,n|{("Q101","1"):n["Q101","2"],("Q101","2"):n["Q101","1"]}),
-                (p,n|{("Q108","3"):("ROW0",*n["Q108","3"][1:])}),
+                (p,n|{("Q108","3"):("/Interface ativa do teclado/ROW0",*n["Q108","3"][1:])}),
                 (p|{"R101":("100R",p["R101"][1])},n),
                 ({r:v for r,v in p.items() if r!="U59"},n)):
         try:

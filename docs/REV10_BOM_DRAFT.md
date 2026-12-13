@@ -1,5 +1,7 @@
 # ISA-1 Rev10 — BOM preliminar de montagem (63 CIs)
 
+**Atualização #338:** para quantidades e encapsulamentos atuais do candidato PTH, consultar [REV10_BOM_PTH.md](REV10_BOM_PTH.md). As tabelas abaixo são histórico de evolução, não lista vigente de compra.
+
 **Não liberada para compra ou fabricação.** Variante exploratória raster63-esd-vga. Fonte: netlist e BOM KiCad do inventário #322, SHA técnico 59cac4b0647db6aa679664eaf01e8a1260cd27e4, run 49007892848, artefato 16632291276. Conferência local: 212 referências idênticas em XML e CSV (valores e footprints), todas com quantidade 1 e DNP vazio. SHA256 ZIP 561b7e4c81cd57ee02baec4d9b8abb28191b5d7fe34793c9010000f8ffc35d80; XML 085afdd7d11ac6db7bed2d0ccbb1bd254d6f3041d7ef77b98542714de29c4950; CSV ba7d8d0eb3dec08b907841bdb24952a496cdde101f587fc133b90d7b3cc756b1.
 
 ## CIs instalados e reservas propostas

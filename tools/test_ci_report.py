@@ -493,6 +493,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-esd-vga-audit",result["missing_required_evidence"])
             esd_vga.write_text("PASS 63 IC VGA TVS variant five diode branches two sync changes; physical qualification BLOCKED\n")
+            pth_passives=p.parent/"raster63-pth-passives-audit.txt"
+            for content in (None,"","PASS PTH trial 91 footprint changes\n","no test cases given\n"):
+                if content is not None: pth_passives.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-pth-passives-audit",result["missing_required_evidence"])
+            pth_passives.write_text("PASS PTH trial 91 footprint changes exact connectivity five negatives; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

@@ -500,5 +500,34 @@ class Tests(unittest.TestCase):
         print(f"80ns vs 40ns sampled voltage difference {error:.6f} V")
         self.assertLess(error,.1)
 
+    def test_axial_keyboard_part_screen(self):
+        # BAT85S: Vishay 85513 rev 2.2, 25 C, max VF .32 V at 1 mA.
+        # 2N7000: onsemi NDS7002A/D rev 11, max RON 5.3 ohm at
+        # VGS=4.5 V, ID=75 mA, 25 C. Neither value is a full-temperature bound.
+        pull=6800*.95
+        supply=5.5
+        target=.4
+        vf=.32
+        series=30.
+        # Upper bound on column pull-up current, even with ideal zero drop.
+        self.assertLess(supply/pull, .001)
+        def pressed_voltage(vf, ron):
+            path=series+8*ron
+            return vf+(supply-vf)*path/(pull+path)
+        base=pressed_voltage(vf,1.)
+        conditional=pressed_voltage(vf,5.3)
+        self.assertLess(base,target)
+        self.assertLess(conditional,target)
+        self.assertGreater(pressed_voltage(.4,1.),target)
+        self.assertGreater(pressed_voltage(vf,15.),target)
+        # Even an ideal 4.5 V driver cannot guarantee 4.5 V at the gate
+        # through the existing 330 ohm / 100 kohm network at minimum rail.
+        gate_ceiling=4.5*100000/(100000+330)
+        self.assertLess(gate_ceiling,4.5)
+        print(f"BAT85S 25C screen pull_mA_max={1000*supply/pull:.6f} "
+              f"low_V_Ron1={base:.6f} low_V_Ron5p3={conditional:.6f} "
+              f"ideal_gate_ceiling_V={gate_ceiling:.6f}; "
+              "2N7000 not qualified; physical validation BLOCKED")
+
 if __name__=="__main__":
     unittest.main(verbosity=2)

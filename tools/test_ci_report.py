@@ -542,6 +542,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-adapter-continuity-audit",result["missing_required_evidence"])
             continuity.write_text("PASS assembly continuity plan 160 Flash contacts 12 clock contacts 10 TVS paths 5 VGA NC six negatives; physical qualification BLOCKED\n")
+            clock_pth=p.parent/"raster63-clock-pth-audit.txt"
+            for content in (None,"","PASS clock PTH four changes\n","no test cases given\n"):
+                if content is not None: clock_pth.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-clock-pth-audit",result["missing_required_evidence"])
+            clock_pth.write_text("PASS clock PTH four changes six negatives; VGA alternatives not selected; physical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

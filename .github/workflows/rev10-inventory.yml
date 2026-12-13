@@ -530,6 +530,19 @@ jobs:
         run: |
           python3 tools/rev10_adapter_continuity.py reports/raster63-pth-to92-netlist.xml reports/raster63-adapter-continuity.csv | tee reports/raster63-adapter-continuity-audit.txt
           grep -Fxq 'PASS assembly continuity plan 160 Flash contacts 12 clock contacts 10 TVS paths 5 VGA NC six negatives; physical qualification BLOCKED' reports/raster63-adapter-continuity-audit.txt
+      - name: Separate clock PTH passive trial and VGA comparison
+        run: |
+          work=$(mktemp -d)
+          mkdir "$work/base"
+          tar -xzf reports/raster63-pth-to92-kicad.tar.gz -C "$work/base"
+          python3 tools/rev10_clock_pth_screen.py reports/raster63-pth-to92-netlist.xml --generate "$work/base" "$work/clock"
+          schematic="$work/clock/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/raster63-clock-pth-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/raster63-clock-pth-netlist.xml "$schematic"
+          kicad-cli sch export bom -o reports/raster63-clock-pth-bom.csv "$schematic"
+          python3 tools/rev10_clock_pth_screen.py reports/raster63-pth-to92-netlist.xml --compare reports/raster63-clock-pth-netlist.xml | tee reports/raster63-clock-pth-audit.txt
+          grep -Fxq 'PASS clock PTH four changes six negatives; VGA alternatives not selected; physical qualification BLOCKED' reports/raster63-clock-pth-audit.txt
+          tar -czf reports/raster63-clock-pth-kicad.tar.gz -C "$work/clock" .
       - name: Cache pinned Digital v0.31 archive
         uses: actions/cache@v4
         with:

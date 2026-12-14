@@ -104,6 +104,7 @@ def build(needs, selected, root):
             ("raster63-hc-4mhz-pth-vga-simple-audit","PASS zero ACT zero SMD domestic VGA trial exact delta eight negatives; electrical qualification BLOCKED"),
             ("raster63-hc-4mhz-opcode55-audit","PASS opcode Flash55 socket trial exact delta phase screen six negatives; electrical qualification BLOCKED"),
             ("raster63-hc-4mhz-flash55-audit","PASS five Flash55 sockets 160 pin contracts eight negatives; electrical qualification BLOCKED"),
+            ("raster63-hc-wait-phase-audit","PASS six phase wait trial exact pin delta ideal control and raster eight negatives; electrical qualification BLOCKED"),
             ("raster63-hc-4mhz-firmware-audit","PASS 4MHz sync diagnostic 66675 phases 11 boots two frames 64 colors four negatives; production firmware BLOCKED"),
             ("raster63-digital-4mhz-audit","PASS Digital v0.31 integrated 4MHz diagnostic 66675 positions 64 colors 133350 boot cycles two functional negatives; electrical qualification BLOCKED"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),

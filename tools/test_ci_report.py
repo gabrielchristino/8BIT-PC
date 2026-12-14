@@ -661,6 +661,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-hc-4mhz-flash55-audit",result["missing_required_evidence"])
             flash55.write_text("PASS five Flash55 sockets 160 pin contracts eight negatives; electrical qualification BLOCKED\n")
+            wait_phase=p.parent/"raster63-hc-wait-phase-audit.txt"
+            for content in (None,"","PASS six phase wait trial\n","no test cases given\n"):
+                if content is not None: wait_phase.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-hc-wait-phase-audit",result["missing_required_evidence"])
+            wait_phase.write_text("PASS six phase wait trial exact pin delta ideal control and raster eight negatives; electrical qualification BLOCKED\n")
             hc_firmware=p.parent/"raster63-hc-4mhz-firmware-audit.txt"
             for content in (None,"","PASS 4MHz sync diagnostic\n","no test cases given\n"):
                 if content is not None: hc_firmware.write_text(content)

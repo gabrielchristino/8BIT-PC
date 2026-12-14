@@ -1,5 +1,21 @@
 # Diário de engenharia
 
+## 2026-12-13 — #340 aprovada; triagem HC/HCT com CPU mais lenta
+#340 run 49179596922, SHA cd6a4e9760319a48365ddbe1b5fac6cccbebe23d, 18/18 jobs success, consolidador sem evidências obrigatórias ausentes. CI_STATUS ainda aponta #339 no HEAD consultado. #341 run 49180331021, SHA 02a044792733d49e7ce35b3619e54b260cb5e93b, em execução (13/16 jobs iniciais success). Usuário reafirmou máxima adoção HC/HCT mesmo com simplificações para montagem física.
+Log inventory #340 job 151289109583 confirma U10–U13 PC e U203–U207 raster. Python 3.13.5 local, extensão hipotética do counter_budget em tools/rev10_hct_keyboard_trial.py: fase T, ciclo 5T, prazo ROM PC 4T, rota 5ns, skew 3/21ns. Margens ROM HC/HCT em ns com skew21: T32 -41.5/-44.5; T40 -9.5/-12.5; T50 +30.5/+27.5; T64 +86.5/+83.5. Carry em T50 skew21 +105/+72ns. Reprodução:
+```python
+for t in (32,40,50,64):
+    for q,tc,te,su,h in ((46,46,30,13,0),(49,53,40,16,3)):
+        print(t,[(5*t-tc-2*te-su-h-s-5,
+                  4*t-13-q-70-11-2.5-1-s-5) for s in (3,21)])
+def rom(t,q,s): return 4*t-13-q-70-11-2.5-1-s-5
+assert rom(32,49,3)==-26.5 and rom(32,49,21)==-44.5
+assert rom(40,49,21)<0<rom(50,49,21)
+assert rom(50,46,21)>0
+```
+4MHz CPU é hipótese, não configuração existente; 20MHz bruto não substitui clock comum preservando raster. Desacoplamento CPU/VGA, SRAM/arbitragem, fases, firmware, setup/hold global, níveis PVT e carga abertos. U10/U11 HCT, U12/U13 HC condicionais; preservar ACT U203–207, U301/302 e demais caminhos negativos na arquitetura atual. Não alterado circuito, ROM ou BOM enquanto #341 pendente. Após #341 usar manifesto real para candidato misto nominal e cesta nacional; estudar CPU mais lenta apenas se vantagem real justificar. Gates físicos permanecem. Sem CI redundante, compra ou energização.
+
+
 ## 2026-12-13 — prioridade: construir, com fornecimento nacional concentrado
 Usuário: maximizar a compra em uma única loja brasileira; aceita estudar cortes para atingir isso e quer encerrar testes para construir. Prioridade de convergência: definir versão mínima construível e congelar o circuito após gates necessários, sem otimização por si só; preferir compra principal nacional e complemento único se necessário. Pode estudar redução de desempenho ou adiamento de recursos secundários em variante separada, com impacto explícito e seleção antes de alterar requisitos; não presumir autorização para remover VGA/teclado/ISA/armazenamento ou reduzir segurança, proteção SRAM/ATX ou integridade. Manter referência de 63 CIs e gates de bancada. Não exigir zero ACT: manter modelos críticos se solução simples e disponível; comparar custo entregue, MPN, estoque, mínimos e fretes, não só contagem.
 Nova conferência de catálogo Proesi 2026-12-13: 9/12 funções lógicas convencionais, 48/53 posições teóricas (não são MPNs compatíveis nem estoque confirmado): HC74 14, HC161 9, HC574 6, HC153 5, HC08 5, HC273 4, HC138 2, HC00 2, HC244 1. Faltam confirmar 157 (2), 11 (1), HCT14 (2) e variantes HCT em DIP conforme níveis. URLs: https://www.proesi.com.br/74hc74-circuito-integrado-dip-14 ; https://www.proesi.com.br/74hc161-circuito-integrado-dip-16 ; https://www.proesi.com.br/74hc574-circuito-integrado-dip-20 ; https://www.proesi.com.br/queima-estoque ; https://www.proesi.com.br/74hc08-circuito-integrado-dip-14 ; https://www.proesi.com.br/74hc273-circuito-integrado-dip-20 ; https://www.proesi.com.br/74hc138-circuito-integrado-dip-16 ; https://www.proesi.com.br/smd-at-24c16-circuito-integrado (HC00 relacionado); https://www.proesi.com.br/74hc244-circuito-integrado-dip-20 . HC138 indexado R$2,18, 46 unidades anunciadas; HC153 R$7,57 e HC00 R$1,78 em páginas de catálogo; não reconfirmados no checkout, páginas individuais renderizadas sem detalhes pelo leitor. Eletrodex alternativa HCT74 PTH e HCT08, HC11 PTH e HC574 em catálogo com opção de encapsulamento a confirmar: https://www.eletrodex.net/semicondutores/ci-s-logica/74hct ; https://www.eletrodex.net/semicondutores/ci-s-logica/74hc . Cobertura calculada por função, não aprovação de compra.

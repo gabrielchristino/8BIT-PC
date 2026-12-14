@@ -1,5 +1,8 @@
 # ISA-1 — protocolo operacional
 
+## 2026-12-14 — Flash regravável em soquete, prioridade de montagem
+Usuário confirma que DIP nas Flash é preferência, não requisito, e autoriza testar as cinco SST39SF020A-55-4I-NHE em soquetes PLCC32 THT em lote (U14/U15/U20/U21/U212), mantendo a lógica integral HC/HCT, 63 CIs e montagem sem soldagem SMD direta como objetivos. Priorizar facilidade de construção, reposição, programação/readback, temporização e disponibilidade, não reabrir substituições das Flash exclusivamente por DIP. Preservar as variantes DIP70 e U14-only para comparação, não usar OTP e não promover sem equivalência de pinagem/ROM e qualificação elétrica. #355 (570ba903b80a7d57b5e251a799d173f4944afd66, run 49377682367) em execução na consulta; não enfileirar CI redundante. Próxima ação: verificar #355 e artefatos, então gerar variante separada com as cinco Flash55, conferir todos os pinos e imagens, caminhos de OP5/ULA/raster e hold, sem alterar ISA ou proteções. Compra e fabricação continuam bloqueadas.
+
 ## Memórias e facilidade de manutenção — decisão do usuário, 2026-12-14
 DIP é preferência, não requisito obrigatório. Priorizar Flash regravável e de manutenção simples; aceitar outros encapsulamentos (incluindo PLCC em soquete/adaptador) e investigar outras memórias regraváveis quando vantajosas e compatíveis. Não selecionar memórias de gravação única (OTP, incluindo AT27C512R-45PU). Não sacrificar regravação, reposição, integridade dos dados ou facilidade de desenvolvimento para obter DIP. Manter estudo de retiming OP5 com Flash DIP70 como candidato, Flash PLCC55 como alternativa; preservar referências e gates físicos. Não autoriza compra/fabricação.
 

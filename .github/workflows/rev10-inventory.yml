@@ -1186,6 +1186,10 @@ jobs:
         run: |
           python3 tools/rev10_hc_speed_screen.py reports/raster63-hc-4mhz-flash55-netlist.xml reports/raster63-hc-wait-phase-netlist.xml | tee reports/raster63-hc-speed-screen-audit.txt
           grep -Fxq 'PASS HC speed screen 192 cases exact phase and load audit four negatives; electrical qualification BLOCKED' reports/raster63-hc-speed-screen-audit.txt
+      - name: Screen synchronous PC enable and jump load without adding ICs
+        run: |
+          python3 tools/rev10_hc_pc_enable.py reports/raster63-hc-4mhz-flash55-netlist.xml | tee reports/raster63-hc-pc-enable-screen-audit.txt
+          grep -Fxq 'PASS synchronous PC enable screen 6144 stable cases four functional negatives; candidate BLOCKED' reports/raster63-hc-pc-enable-screen-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

@@ -107,6 +107,7 @@ def build(needs, selected, root):
             ("raster63-hc-wait-phase-audit","PASS six phase wait trial exact pin delta ideal control and raster eight negatives; electrical qualification BLOCKED"),
             ("raster63-hc-wait-sequence-audit","PASS five six phase sequential control trace 4096 cycles four negatives; electrical qualification BLOCKED"),
             ("raster63-hc-speed-screen-audit","PASS HC speed screen 192 cases exact phase and load audit four negatives; electrical qualification BLOCKED"),
+            ("raster63-hc-pc-enable-screen-audit","PASS synchronous PC enable screen 6144 stable cases four functional negatives; candidate BLOCKED"),
             ("raster63-hc-4mhz-firmware-audit","PASS 4MHz sync diagnostic 66675 phases 11 boots two frames 64 colors four negatives; production firmware BLOCKED"),
             ("raster63-digital-4mhz-audit","PASS Digital v0.31 integrated 4MHz diagnostic 66675 positions 64 colors 133350 boot cycles two functional negatives; electrical qualification BLOCKED"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),

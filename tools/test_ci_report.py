@@ -682,6 +682,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-hc-speed-screen-audit",result["missing_required_evidence"])
             speed_screen.write_text("PASS HC speed screen 192 cases exact phase and load audit four negatives; electrical qualification BLOCKED\n")
+            pc_enable=p.parent/"raster63-hc-pc-enable-screen-audit.txt"
+            for content in (None,"","PASS synchronous PC enable screen\n","no test cases given\n"):
+                if content is not None: pc_enable.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-hc-pc-enable-screen-audit",result["missing_required_evidence"])
+            pc_enable.write_text("PASS synchronous PC enable screen 6144 stable cases four functional negatives; candidate BLOCKED\n")
             hc_firmware=p.parent/"raster63-hc-4mhz-firmware-audit.txt"
             for content in (None,"","PASS 4MHz sync diagnostic\n","no test cases given\n"):
                 if content is not None: hc_firmware.write_text(content)

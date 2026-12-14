@@ -2,11 +2,11 @@
   "schema_version": 1,
   "branch": "rev10/development",
   "latest": {
-    "sha": "7aed2a8ce267f9b737ff47d445b974316d197bbe",
+    "sha": "815c37e72019a282faf0cf10760e280fcebbccb5",
     "branch": "rev10/development",
     "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 49357317861,
-    "run_number": 352,
+    "run_id": 49369781938,
+    "run_number": 354,
     "attempt": 1,
     "validation_status": "success",
     "plan": "success",
@@ -39,7 +39,7 @@
     },
     "full_regression": true,
     "report_verified": true,
-    "evidence_files": 1003,
+    "evidence_files": 1007,
     "missing_required_evidence": [],
     "fabrication_approved": false,
     "netlist_counts": {
@@ -85,11 +85,11 @@
     }
   },
   "last_success": {
-    "sha": "7aed2a8ce267f9b737ff47d445b974316d197bbe",
+    "sha": "815c37e72019a282faf0cf10760e280fcebbccb5",
     "branch": "rev10/development",
     "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 49357317861,
-    "run_number": 352,
+    "run_id": 49369781938,
+    "run_number": 354,
     "attempt": 1,
     "validation_status": "success",
     "plan": "success",
@@ -122,7 +122,7 @@
     },
     "full_regression": true,
     "report_verified": true,
-    "evidence_files": 1003,
+    "evidence_files": 1007,
     "missing_required_evidence": [],
     "fabrication_approved": false,
     "netlist_counts": {
@@ -168,11 +168,11 @@
     }
   },
   "last_full_success": {
-    "sha": "7aed2a8ce267f9b737ff47d445b974316d197bbe",
+    "sha": "815c37e72019a282faf0cf10760e280fcebbccb5",
     "branch": "rev10/development",
     "repository": "gabrielchristino/8BIT-PC",
-    "run_id": 49357317861,
-    "run_number": 352,
+    "run_id": 49369781938,
+    "run_number": 354,
     "attempt": 1,
     "validation_status": "success",
     "plan": "success",
@@ -205,7 +205,7 @@
     },
     "full_regression": true,
     "report_verified": true,
-    "evidence_files": 1003,
+    "evidence_files": 1007,
     "missing_required_evidence": [],
     "fabrication_approved": false,
     "netlist_counts": {
@@ -251,9 +251,9 @@
     }
   },
   "last_inventory": {
-    "sha": "7aed2a8ce267f9b737ff47d445b974316d197bbe",
-    "run_id": 49357317861,
-    "run_number": 352,
+    "sha": "815c37e72019a282faf0cf10760e280fcebbccb5",
+    "run_id": 49369781938,
+    "run_number": 354,
     "attempt": 1,
     "counts": {
       "reference_72": {

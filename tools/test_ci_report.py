@@ -626,6 +626,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-room-timing-audit",result["missing_required_evidence"])
             room_timing.write_text("PASS room timing sensitivity 48 scenarios; electrical qualification BLOCKED\n")
+            pth_bulk=p.parent/"raster63-hc-4mhz-pth-bulk-audit.txt"
+            for content in (None,"","PASS full PTH bulk trial\n","no test cases given\n"):
+                if content is not None: pth_bulk.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-hc-4mhz-pth-bulk-audit",result["missing_required_evidence"])
+            pth_bulk.write_text("PASS full PTH bulk trial zero ACT 63 ICs 61 native DIP; electrical qualification BLOCKED\n")
             hc_firmware=p.parent/"raster63-hc-4mhz-firmware-audit.txt"
             for content in (None,"","PASS 4MHz sync diagnostic\n","no test cases given\n"):
                 if content is not None: hc_firmware.write_text(content)

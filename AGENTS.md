@@ -1,5 +1,9 @@
 # ISA-1 — protocolo operacional
 
+## VGA doméstica sem TVS externo — decisão do usuário, 2026-12-14
+Autoriza exclusivamente testar variante separada de VGA RGB222 resistiva HC/HCT sem os cinco TVS externos, com referência prática Gigatron, para reduzir complexidade de montagem. Não equivale a imunidade ESD ou autorização de fabricação. Preservar candidata protegida, proteção SRAM/ATX, alimentação e demais gates. Uso experimental previsto com cabo curto <=1,5m, conectar/desconectar com ambos equipamentos desligados e cuidados ESD; confirmar amplitude/blanking, reflexões, corrente, backfeed e ensaios aplicáveis antes de seleção. Esta autorização limitada de estudo substitui a exigência de preservar TVS em TODAS as variantes, não a proteção das demais referências.
+
+
 ## Alvo experimental integral HC/HCT e PTH — decisão do usuário, 2026-12-14
 Priorizar recuperar os 28 ns do OP5 na variante zero ACT de 4MHz com Flash DIP70 por reorganização temporal e redução de atrasos, sem acrescentar CIs. Investigar DAC HC/HCT baseado no Gigatron e proteção ESD PTH, sem eliminar a proteção ou presumir equivalência de componentes. Preservar #352 zero ACT e recuperação 9 ACT como alternativas, sem aprovação elétrica. Medidas de bancada, compatibilidade de níveis, hold, SRAM/reset, teclado, VGA e disponibilidade continuam critérios de promoção. Não autoriza compra/fabricação.
 

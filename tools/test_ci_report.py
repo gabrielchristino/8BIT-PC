@@ -633,6 +633,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-hc-4mhz-pth-bulk-audit",result["missing_required_evidence"])
             pth_bulk.write_text("PASS full PTH bulk trial zero ACT 63 ICs 61 native DIP; electrical qualification BLOCKED\n")
+            pth_recovery=p.parent/"raster63-hc-4mhz-pth-recovery-audit.txt"
+            for content in (None,"","PASS PTH recovery trial\n","no test cases given\n"):
+                if content is not None: pth_recovery.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-hc-4mhz-pth-recovery-audit",result["missing_required_evidence"])
+            pth_recovery.write_text("PASS PTH recovery trial nine ACT 63 ICs 61 native DIP eight negatives; electrical qualification BLOCKED\n")
             hc_firmware=p.parent/"raster63-hc-4mhz-firmware-audit.txt"
             for content in (None,"","PASS 4MHz sync diagnostic\n","no test cases given\n"):
                 if content is not None: hc_firmware.write_text(content)

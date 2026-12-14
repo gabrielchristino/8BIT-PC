@@ -1178,6 +1178,10 @@ jobs:
           python3 tools/rev10_hc_wait_phase.py reports/raster63-hc-4mhz-flash55-netlist.xml --base-rom reports/raster63-hc-4mhz.bin --rom reports/raster63-hc-wait-phase.bin --compare reports/raster63-hc-wait-phase-netlist.xml | tee reports/raster63-hc-wait-phase-audit.txt
           grep -Fxq 'PASS six phase wait trial exact pin delta ideal control and raster eight negatives; electrical qualification BLOCKED' reports/raster63-hc-wait-phase-audit.txt
           tar -czf reports/raster63-hc-wait-phase-kicad.tar.gz -C "$work/trial" .
+      - name: Compare five and six phase sequential controls from actual netlists
+        run: |
+          python3 tools/rev10_hc_wait_sequence.py reports/raster63-hc-4mhz-flash55-netlist.xml reports/raster63-hc-wait-phase-netlist.xml | tee reports/raster63-hc-wait-sequence-audit.txt
+          grep -Fxq 'PASS five six phase sequential control trace 4096 cycles four negatives; electrical qualification BLOCKED' reports/raster63-hc-wait-sequence-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

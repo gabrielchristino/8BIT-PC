@@ -1,4 +1,11 @@
 # ISA-1 — protocolo operacional
+
+## Diretriz mais recente — 2026-12-14
+- Aprovado para investigação: partir de todos HC/HCT em variante separada a 4 MHz e testar mudanças em conjunto, retornando ACT somente onde os limites justificarem. Não é aprovação elétrica de zero ACT. Manter 63 CIs e referências anteriores; não sacrificar proteção, dados, estabilidade ou requisitos essenciais. Permite estudar desempenho menor e simplificações secundárias com ganho real de compra/montagem, documentando impacto antes de promover.
+- Aprovado para investigação: Flash DIP descontinuada pode ser considerada se original, estoque suficiente, custo e reposição viáveis; aceitar adaptação comprovada. Soquetes PLCC são fallback válido. Reavaliar U58 e X56 PTH a 20MHz somente se houver benefício prático; sem compromisso de eliminar todos SMD. Priorizar lojas nacionais confiáveis, concentrar compras, 1–2 reservas por MPN, uma loja complementar aceitável. Não autoriza compra/fabricação.
+- Manter o método local→CI, controles negativos, publicação por lote e checkpoint curto. Próxima rodada: seleção de ACT críticos em lote, análise temporal combinada e gates de SRAM/reset/teclado. Ver HANDOFF.md.
+Esta diretriz complementa e, no escopo de estudos separados de disponibilidade/encapsulamento e frequência, atualiza a preferência de 2026-12-11. Não altera gates físicos, preservação de referências ou regras de segurança.
+
 Repositório gabrielchristino/8BIT-PC; trabalhar exclusivamente em rev10/development.
 As regras e decisões anteriores permanecem vigentes, salvo o protocolo de leitura substituído abaixo. Texto integral anterior: [AGENTS.md no checkpoint 5f17ad81](https://github.com/gabrielchristino/8BIT-PC/blob/5f17ad81eeaf9fb0843ddd1d6c527268ca3e8b38/AGENTS.md).
 

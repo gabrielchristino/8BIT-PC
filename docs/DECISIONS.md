@@ -1,4 +1,10 @@
 # Registro de decisões
+
+## 2026-12-14 — convergência em lote e construção física (orientação atual do usuário)
+- Aprovado para investigação: partir de todos HC/HCT em variante separada a 4 MHz e testar mudanças em conjunto, retornando ACT somente onde os limites justificarem. Não é aprovação elétrica de zero ACT. Manter 63 CIs e referências anteriores; não sacrificar proteção, dados, estabilidade ou requisitos essenciais. Permite estudar desempenho menor e simplificações secundárias com ganho real de compra/montagem, documentando impacto antes de promover.
+- Aprovado para investigação: Flash DIP descontinuada pode ser considerada se original, estoque suficiente, custo e reposição viáveis; aceitar adaptação comprovada. Soquetes PLCC são fallback válido. Reavaliar U58 e X56 PTH a 20MHz somente se houver benefício prático; sem compromisso de eliminar todos SMD. Priorizar lojas nacionais confiáveis, concentrar compras, 1–2 reservas por MPN, uma loja complementar aceitável. Não autoriza compra/fabricação.
+- Manter o método local→CI, controles negativos, publicação por lote e checkpoint curto. Próxima rodada: seleção de ACT críticos em lote, análise temporal combinada e gates de SRAM/reset/teclado. Ver HANDOFF.md.
+
 Status: aprovado pelo usuário / candidato / histórico.
 - Candidato de firmware: janela de quatro observações espaçadas em 10.800 ciclos, com confirmação após 32.400 ciclos observados. Reavaliar a cadência se o agendamento das oito linhas ou os ensaios de bounce indicarem outra solução.
 - A ROM candidata mantém uma fase de 18 blocos em SRAM, independente do quadro VGA, e amostra uma linha por bloco nas oito primeiras fases. O despacho balanceado por tabela mantém 600 ciclos por bloco. A alocação da ROM e da SRAM vale para o ensaio de VGA com barras.

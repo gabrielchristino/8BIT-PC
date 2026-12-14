@@ -1,5 +1,8 @@
 # ISA-1 — protocolo operacional
 
+## Alvo experimental integral HC/HCT e PTH — decisão do usuário, 2026-12-14
+Priorizar recuperar os 28 ns do OP5 na variante zero ACT de 4MHz com Flash DIP70 por reorganização temporal e redução de atrasos, sem acrescentar CIs. Investigar DAC HC/HCT baseado no Gigatron e proteção ESD PTH, sem eliminar a proteção ou presumir equivalência de componentes. Preservar #352 zero ACT e recuperação 9 ACT como alternativas, sem aprovação elétrica. Medidas de bancada, compatibilidade de níveis, hold, SRAM/reset, teclado, VGA e disponibilidade continuam critérios de promoção. Não autoriza compra/fabricação.
+
 ## Perfil doméstico de validação — decisão do usuário, 2026-12-14
 Priorizar dados e práticas de computadores TTL construídos, em especial Gigatron, em vez de margens industriais arbitrárias. Alvo inicial experimental: 4,75–5,25 V medidos nos CIs sob carga e 18–27 °C, conforme https://gigatronttl.eu/posts/482.html ; 25 °C é ponto de caracterização, não garantia da faixa toda. Considerar valores de datasheet na condição aplicável, carga real e diferença de fase medida, sem duplicar reservas. Valores típicos e skew hipotético servem para exploração, nunca como garantia. Referência conservadora preservada para comparação; manter limites de componentes, integridade de memória, proteção, hold, slew, reset e gates físicos. Não importar margens de outro layout como se fossem medidas no ISA-1. Priorizar retiming/reuso de registradores e recuperar 6,25 MHz antes de reduzir mais a frequência; testar grupos HC/HCT sem acrescentar CIs. Não autoriza fabricação ou compra.
 

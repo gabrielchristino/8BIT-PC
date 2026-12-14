@@ -93,6 +93,7 @@ def build(needs, selected, root):
             ("raster63-hc-gate-audit","PASS 50 ACT inventory eight gate packages RGB HC HCT current screen five negatives; physical qualification BLOCKED"),
             ("raster63-hc-bulk-audit","PASS bulk HC HCT trial 50 replacements 63 ICs eight negative controls; electrical qualification BLOCKED"),
             ("raster63-hc-4mhz-audit","PASS mixed 4MHz trial 12 IC replacements 63 ICs 262144 raster transitions; electrical qualification BLOCKED"),
+            ("raster63-hc-4mhz-u213-audit","PASS mixed 4MHz U213 HCT trial 13 replacements 63 ICs six negatives; electrical qualification BLOCKED"),
             ("raster63-hc-4mhz-firmware-audit","PASS 4MHz sync diagnostic 66675 phases 11 boots two frames 64 colors four negatives; production firmware BLOCKED"),
             ("raster63-digital-4mhz-audit","PASS Digital v0.31 integrated 4MHz diagnostic 66675 positions 64 colors 133350 boot cycles two functional negatives; electrical qualification BLOCKED"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),

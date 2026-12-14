@@ -612,6 +612,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-hc-4mhz-bulk-audit",result["missing_required_evidence"])
             hc_bulk4.write_text("PASS bulk 4MHz HC HCT trial 53 HC HCT 63 ICs four Flash grades six negatives; electrical qualification BLOCKED\n")
+            hc_selective=p.parent/"raster63-hc-4mhz-selective-audit.txt"
+            for content in (None,"","PASS selective 4MHz batch\n","no test cases given\n"):
+                if content is not None: hc_selective.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-hc-4mhz-selective-audit",result["missing_required_evidence"])
+            hc_selective.write_text("PASS selective 4MHz batch 35 ACT 18 HC HCT 63 ICs; electrical qualification BLOCKED\n")
             hc_firmware=p.parent/"raster63-hc-4mhz-firmware-audit.txt"
             for content in (None,"","PASS 4MHz sync diagnostic\n","no test cases given\n"):
                 if content is not None: hc_firmware.write_text(content)

@@ -1,5 +1,8 @@
 # ISA-1 — protocolo operacional
 
+## Memórias e facilidade de manutenção — decisão do usuário, 2026-12-14
+DIP é preferência, não requisito obrigatório. Priorizar Flash regravável e de manutenção simples; aceitar outros encapsulamentos (incluindo PLCC em soquete/adaptador) e investigar outras memórias regraváveis quando vantajosas e compatíveis. Não selecionar memórias de gravação única (OTP, incluindo AT27C512R-45PU). Não sacrificar regravação, reposição, integridade dos dados ou facilidade de desenvolvimento para obter DIP. Manter estudo de retiming OP5 com Flash DIP70 como candidato, Flash PLCC55 como alternativa; preservar referências e gates físicos. Não autoriza compra/fabricação.
+
 ## VGA doméstica sem TVS externo — decisão do usuário, 2026-12-14
 Autoriza exclusivamente testar variante separada de VGA RGB222 resistiva HC/HCT sem os cinco TVS externos, com referência prática Gigatron, para reduzir complexidade de montagem. Não equivale a imunidade ESD ou autorização de fabricação. Preservar candidata protegida, proteção SRAM/ATX, alimentação e demais gates. Uso experimental previsto com cabo curto <=1,5m, conectar/desconectar com ambos equipamentos desligados e cuidados ESD; confirmar amplitude/blanking, reflexões, corrente, backfeed e ensaios aplicáveis antes de seleção. Esta autorização limitada de estudo substitui a exigência de preservar TVS em TODAS as variantes, não a proteção das demais referências.
 

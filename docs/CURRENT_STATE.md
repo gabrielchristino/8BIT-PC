@@ -1,5 +1,25 @@
 # Estado atual — 2026-12-01
 
+## 2026-12-14 — triagem U107 e U32 após #341
+HEAD inicial 40aca4fd7a4ffd0dca7b24189c74861c4eecdeb5; CI_STATUS confirma #341 SHA 02a044792733d49e7ce35b3619e54b260cb5e93b; sem nova alteração técnica desde a auditoria anterior. Python 3.13.5 local, ZIP 16705022820 SHA256 0c2f5b2bb23db445df8e787f493748bdd183093aded00af70b63521168563115, raster63-u103-hct-netlist.xml SHA256 6891ece2ee50b2617abac74958deb110871d9ec3dc02adfce78ccf55634ccc3e; manifesto real raster63-hc-bulk-manifest.csv. Confirmados U107 CD74ACT138E -> CD74HCT138E, U32 SN74ACT574N -> SN74HC574N. U107 OP6/7 diretamente de U14 Flash; HCT necessário para níveis TTL sem tradução, não presumir HC. U107.6 PH3 de U2.9; U107.14 KSEL_D_N somente U9.12; U9.11 CLK_CAPTURE de U58.3. U32 entradas BUS0–7 pinos 2–9, saídas OUT0–7 pinos 19–12, J6.1–6/J7.1–2; OUT0–5 também ACT08; OUT6/7 apenas J7. Dois negativos de topologia (remover U9.12 de KSEL_D_N, remover J7.1 de OUT6) rejeitados.
+TI SCHS147J p6 https://www.ti.com/lit/ds/symlink/cd74hct138.pdf, G2->Y HCT138 max44ns a 4,5V, CL50pF, -40..85C, borda6ns. Para intervalo nominal PH3->captura seguinte 32ns, screen isolado e otimista (sem tCQ/setup/skew/rota): 32-44=-12ns; manter ACT U107 na primeira variante nominal. Não é impossibilidade física sob menor carga; 14ns típico a 5V/15pF não equivale a máximo; 50ns fase dá apenas +6ns antes de outros atrasos, não aprova CPU reduzida. U32 continua candidato, carga dos conectores externos e setup/hold/clock-to-Q/níveis não demonstrados. Nenhum componente promovido. Reprodução:
+```python
+import zipfile, xml.etree.ElementTree as E
+z=zipfile.ZipFile("isa341-inventory.zip")
+r=E.fromstring(z.read("raster63-u103-hct-netlist.xml"))
+n={x.get("name"):{(a.get("ref"),a.get("pin")) for a in x.findall("node")} for x in r.findall("./nets/net")}
+assert n["KSEL_D_N"]=={("U107","14"),("U9","12")}
+assert {("U107","6"),("U2","9")}<=n["PH3"]
+assert {("U58","3"),("U9","11")}<=n["CLK_CAPTURE"]
+for i in range(8):
+    assert ("U32",str(2+i)) in n[f"BUS{i}"]
+    assert ("U32",str(19-i)) in n[f"OUT{i}"]
+    assert ("J6" if i<6 else "J7",str(i+1 if i<6 else i-5)) in n[f"OUT{i}"]
+assert 32-44==-12 and 50-44==6 and 32-14>0
+```
+Próxima ação: avaliar U32 com janelas reais de BUS/CLK_OUT e OUT->blanking/DAC, limites de carga dos conectores, além de demais registradores e portas do grupo C; gerar lote misto apenas após evidências suficientes. Sem alteração de circuito/firmware/BOM de compra, sem CI redundante, gates físicos preservados.
+
+
 ## 2026-12-13 — #341 completa; triagem mista por referência
 SHA técnico 02a044792733d49e7ce35b3619e54b260cb5e93b, run 49180331021 attempt 1, HEAD publisher 0e2a8319dffc049deb2409fce3d22151c3db9f37. 18/18 jobs, regressão completa, 982 evidências, zero ausentes. Artefato inventory 16705022820 baixado, SHA256 0c2f5b2bb23db445df8e787f493748bdd183093aded00af70b63521168563115 confere API. Python local zipfile/ElementTree/csv: XML U103 6891ece2ee50b2617abac74958deb110871d9ec3dc02adfce78ccf55634ccc3e; XML HC bulk d01b8695b9b7ec36c4819d7449a57af1bcc230bd8ce77dac8a9d52ea8d3ad6af. Exatamente 50 mudanças de modelo iguais ao manifesto, 212 refs, 1432 registros pin/net/pintype idênticos, footprints iguais, BOM igual XML sem DNP, ERC 0/0, oito negativos do teste CI. 19 HC + 34 HCT + 10 outros; nenhum ACT experimental. Digital e ERC não qualificam a família; marker explicitamente bloqueia qualificação elétrica. Cinco condições negativas reproduzidas: HCT74 raw -9,25MHz; HC/HCT161 raster -16/-19ns; HCT mux cascade -51,5ns; HC08 RGB -4,452mA.
 Triagem conservadora por pacote, usando manifesto real e redes de saída XML: A (24) restaurar ACT na primeira variante mista nominal: U1/U2/U3 (raw), U10–13/U203–207 (PC/raster), U22–27/U44 (grupo mux, não prova negativa individual), U301/302 (DAC), U101/U102/U202 (negativos/pendências anteriores). B (14) manter ACT até screen de proteção/clock/raster: U201/U213/U221/U230/U231/U42/U45/U46/U47/U48/U49/U54/U55/U8. C (12) primeira fila de investigação, não aprovados: U107/U16/U30/U31/U32/U33/U34/U4/U5/U6/U7/U9. Controle local partição disjunta cobre exatamente 50 refs, dois negativos omissão/sobreposição rejeitados. U32 OUT6/7 externos, OUT0–5 entradas ACT08; U107 KSEL_D_N a U9; U30/31 Flash ALU, U33/34 endereço SRAM; U4/U5/U6/U7/U9 clocks/decodes CPU; U16 PC_LOAD_N e sync. Começar U32 e U107, revisar setup/hold/níveis/carga; não presumir aprovação nem reduzir SRAM/ATX. Se todas as 12 substituições C fossem qualificadas, hipótese conservadora 15 HC/HCT + 38 ACT + 10 outros (não meta final). Próximo: gerar variante separada com lote qualificado, explorar clock CPU menor só se resolver fornecimento sem prejudicar VGA; não repetir lote integral. Nenhuma alteração de circuito, ROM, BOM de compra ou nova CI nesta revisão solicitada. Gates físicos permanecem.

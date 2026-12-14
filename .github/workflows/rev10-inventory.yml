@@ -612,6 +612,19 @@ jobs:
           python3 tools/rev10_hc_4mhz_raster_trial.py reports/raster63-hc-4mhz-netlist.xml --compare reports/raster63-hc-4mhz-u213-netlist.xml | tee reports/raster63-hc-4mhz-u213-audit.txt
           grep -Fxq 'PASS mixed 4MHz U213 HCT trial 13 replacements 63 ICs six negatives; electrical qualification BLOCKED' reports/raster63-hc-4mhz-u213-audit.txt
           tar -czf reports/raster63-hc-4mhz-u213-kicad.tar.gz -C "$work/trial" .
+      - name: Mixed 4 MHz U16 HCT jump and sync trial
+        run: |
+          work=$(mktemp -d)
+          mkdir "$work/base"
+          tar -xzf reports/raster63-hc-4mhz-u213-kicad.tar.gz -C "$work/base"
+          python3 tools/rev10_hc_4mhz_jump_trial.py reports/raster63-hc-4mhz-u213-netlist.xml --generate "$work/base" "$work/trial"
+          schematic="$work/trial/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/raster63-hc-4mhz-u16-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/raster63-hc-4mhz-u16-netlist.xml "$schematic"
+          kicad-cli sch export bom -o reports/raster63-hc-4mhz-u16-bom.csv "$schematic"
+          python3 tools/rev10_hc_4mhz_jump_trial.py reports/raster63-hc-4mhz-u213-netlist.xml --compare reports/raster63-hc-4mhz-u16-netlist.xml | tee reports/raster63-hc-4mhz-u16-audit.txt
+          grep -Fxq 'PASS mixed 4MHz U16 HCT trial 14 replacements 63 ICs six negatives; electrical qualification BLOCKED' reports/raster63-hc-4mhz-u16-audit.txt
+          tar -czf reports/raster63-hc-4mhz-u16-kicad.tar.gz -C "$work/trial" .
       - name: Cache pinned Digital v0.31 archive
         uses: actions/cache@v4
         with:

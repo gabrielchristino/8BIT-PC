@@ -1182,6 +1182,10 @@ jobs:
         run: |
           python3 tools/rev10_hc_wait_sequence.py reports/raster63-hc-4mhz-flash55-netlist.xml reports/raster63-hc-wait-phase-netlist.xml | tee reports/raster63-hc-wait-sequence-audit.txt
           grep -Fxq 'PASS five six phase sequential control trace 4096 cycles four negatives; electrical qualification BLOCKED' reports/raster63-hc-wait-sequence-audit.txt
+      - name: Screen HC HCT CPU speed from actual five and six phase netlists
+        run: |
+          python3 tools/rev10_hc_speed_screen.py reports/raster63-hc-4mhz-flash55-netlist.xml reports/raster63-hc-wait-phase-netlist.xml | tee reports/raster63-hc-speed-screen-audit.txt
+          grep -Fxq 'PASS HC speed screen 192 cases exact phase and load audit four negatives; electrical qualification BLOCKED' reports/raster63-hc-speed-screen-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

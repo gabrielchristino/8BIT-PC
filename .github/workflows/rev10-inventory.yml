@@ -984,6 +984,20 @@ jobs:
             grep -Fq 'ISA1_SYSTEM_RGB222: failed (' "reports/digital-rgb222/negative-$mutant.log"
           done
           echo 'PASS Digital v0.31 integrated RGB222 ROM 104475 positions 64 colors 80 keyboard samples 80 sample writes and two functional negatives' | tee reports/raster63-digital-rgb222-audit.txt
+          mkdir -p reports/digital-4mhz
+          python3 tools/rev10_digital_4mhz.py --system reports/digital-rgb222/full.dig --images reports/hc-4mhz-firmware --raster reports/raster63-hc-4mhz.bin --output reports/digital-4mhz/full.dig | tee reports/digital-4mhz/oracle.log
+          grep -Fxq 'PASS 4MHz Digital oracle 66675 positions 64 colors 133350 boot cycles' reports/digital-4mhz/oracle.log
+          java -Xmx2g -Djava.awt.headless=true -cp "$jar" CLI test reports/digital-4mhz/full.dig | tee reports/digital-4mhz/positive.log
+          grep -Fxq 'ISA1_SYSTEM_4MHZ_DIAG: passed' reports/digital-4mhz/positive.log
+          for mutant in color blank; do
+            python3 tools/rev10_digital_4mhz.py --system reports/digital-rgb222/full.dig --images reports/hc-4mhz-firmware --raster reports/raster63-hc-4mhz.bin --output "reports/digital-4mhz/$mutant.dig" --mutant "$mutant"
+            rc=0
+            java -Xmx2g -Djava.awt.headless=true -cp "$jar" CLI test "reports/digital-4mhz/$mutant.dig" > "reports/digital-4mhz/negative-$mutant.log" 2>&1 || rc=$?
+            cat "reports/digital-4mhz/negative-$mutant.log"
+            test "$rc" -eq 1
+            grep -Fq 'ISA1_SYSTEM_4MHZ_DIAG: failed (' "reports/digital-4mhz/negative-$mutant.log"
+          done
+          echo 'PASS Digital v0.31 integrated 4MHz diagnostic 66675 positions 64 colors 133350 boot cycles two functional negatives; electrical qualification BLOCKED' | tee reports/raster63-digital-4mhz-audit.txt
           python3 tools/rev10_reliability_screen.py reports/raster63-tuned-vga-netlist.xml reports/raster64-rgb222-netlist.xml | tee reports/raster63-reliability-audit.txt
           grep -Fxq 'PASS 63 IC reliability inventory 63 rail contracts 64 reference delta six negatives; physical qualification BLOCKED' reports/raster63-reliability-audit.txt
           python3 tools/rev10_u58_dip_screen.py reports/raster63-tuned-vga-netlist.xml | tee reports/raster63-u58-dip-audit.txt

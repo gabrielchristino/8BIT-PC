@@ -591,6 +591,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-hc-4mhz-firmware-audit",result["missing_required_evidence"])
             hc_firmware.write_text("PASS 4MHz sync diagnostic 66675 phases 11 boots two frames 64 colors four negatives; production firmware BLOCKED\n")
+            digital_4mhz=p.parent/"raster63-digital-4mhz-audit.txt"
+            for content in (None,"","PASS Digital v0.31 integrated 4MHz diagnostic\n","no test cases given\n"):
+                if content is not None: digital_4mhz.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-digital-4mhz-audit",result["missing_required_evidence"])
+            digital_4mhz.write_text("PASS Digital v0.31 integrated 4MHz diagnostic 66675 positions 64 colors 133350 boot cycles two functional negatives; electrical qualification BLOCKED\n")
             self.assertTrue(build(needs,["inventory"],root)["success"])
             needs["inventory"]["result"]="failure"
             self.assertFalse(build(needs,["inventory"],root)["success"])

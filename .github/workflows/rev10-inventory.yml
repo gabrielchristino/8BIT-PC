@@ -664,6 +664,10 @@ jobs:
           python3 tools/rev10_hc_4mhz_selective.py reports/raster63-hc-4mhz-bulk-netlist.xml reports/raster63-hc-4mhz-u16-netlist.xml --compare reports/raster63-hc-4mhz-selective-netlist.xml | tee reports/raster63-hc-4mhz-selective-audit.txt
           grep -Fxq 'PASS selective 4MHz batch 35 ACT 18 HC HCT 63 ICs; electrical qualification BLOCKED' reports/raster63-hc-4mhz-selective-audit.txt
           tar -czf reports/raster63-hc-4mhz-selective-kicad.tar.gz -C "$work/trial" .
+      - name: Room-temperature HC HCT timing sensitivity
+        run: |
+          python3 tools/rev10_room_timing.py reports/raster63-hc-4mhz-bulk-netlist.xml | tee reports/raster63-room-timing-audit.txt
+          grep -Fxq 'PASS room timing sensitivity 48 scenarios; electrical qualification BLOCKED' reports/raster63-room-timing-audit.txt
       - name: Cache pinned Digital v0.31 archive
         uses: actions/cache@v4
         with:

@@ -619,6 +619,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-hc-4mhz-selective-audit",result["missing_required_evidence"])
             hc_selective.write_text("PASS selective 4MHz batch 35 ACT 18 HC HCT 63 ICs; electrical qualification BLOCKED\n")
+            room_timing=p.parent/"raster63-room-timing-audit.txt"
+            for content in (None,"","PASS room timing sensitivity\n","no test cases given\n"):
+                if content is not None: room_timing.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-room-timing-audit",result["missing_required_evidence"])
+            room_timing.write_text("PASS room timing sensitivity 48 scenarios; electrical qualification BLOCKED\n")
             hc_firmware=p.parent/"raster63-hc-4mhz-firmware-audit.txt"
             for content in (None,"","PASS 4MHz sync diagnostic\n","no test cases given\n"):
                 if content is not None: hc_firmware.write_text(content)

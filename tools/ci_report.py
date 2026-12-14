@@ -98,6 +98,7 @@ def build(needs, selected, root):
             ("raster63-hc-4mhz-u33-audit","PASS mixed 4MHz U33 HC trial 15 replacements 63 ICs six negatives; hold qualification BLOCKED"),
             ("raster63-hc-4mhz-bulk-audit","PASS bulk 4MHz HC HCT trial 53 HC HCT 63 ICs four Flash grades six negatives; electrical qualification BLOCKED"),
             ("raster63-hc-4mhz-selective-audit","PASS selective 4MHz batch 35 ACT 18 HC HCT 63 ICs; electrical qualification BLOCKED"),
+            ("raster63-room-timing-audit","PASS room timing sensitivity 48 scenarios; electrical qualification BLOCKED"),
             ("raster63-hc-4mhz-firmware-audit","PASS 4MHz sync diagnostic 66675 phases 11 boots two frames 64 colors four negatives; production firmware BLOCKED"),
             ("raster63-digital-4mhz-audit","PASS Digital v0.31 integrated 4MHz diagnostic 66675 positions 64 colors 133350 boot cycles two functional negatives; electrical qualification BLOCKED"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),

@@ -647,6 +647,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-hc-4mhz-pth-vga-simple-audit",result["missing_required_evidence"])
             vga_simple.write_text("PASS zero ACT zero SMD domestic VGA trial exact delta eight negatives; electrical qualification BLOCKED\n")
+            opcode55=p.parent/"raster63-hc-4mhz-opcode55-audit.txt"
+            for content in (None,"","PASS opcode Flash55 socket trial\n","no test cases given\n"):
+                if content is not None: opcode55.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-hc-4mhz-opcode55-audit",result["missing_required_evidence"])
+            opcode55.write_text("PASS opcode Flash55 socket trial exact delta phase screen six negatives; electrical qualification BLOCKED\n")
             hc_firmware=p.parent/"raster63-hc-4mhz-firmware-audit.txt"
             for content in (None,"","PASS 4MHz sync diagnostic\n","no test cases given\n"):
                 if content is not None: hc_firmware.write_text(content)

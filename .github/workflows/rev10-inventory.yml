@@ -707,6 +707,19 @@ jobs:
           python3 tools/rev10_hc_pth_vga_simple.py reports/raster63-hc-4mhz-pth-bulk-netlist.xml --compare reports/raster63-hc-4mhz-pth-vga-simple-netlist.xml | tee reports/raster63-hc-4mhz-pth-vga-simple-audit.txt
           grep -Fxq 'PASS zero ACT zero SMD domestic VGA trial exact delta eight negatives; electrical qualification BLOCKED' reports/raster63-hc-4mhz-pth-vga-simple-audit.txt
           tar -czf reports/raster63-hc-4mhz-pth-vga-simple-kicad.tar.gz -C "$work/trial" .
+      - name: Separate zero ACT opcode Flash55 socket trial
+        run: |
+          work=$(mktemp -d)
+          mkdir "$work/base"
+          tar -xzf reports/raster63-hc-4mhz-pth-vga-simple-kicad.tar.gz -C "$work/base"
+          python3 tools/rev10_hc_opcode55.py reports/raster63-hc-4mhz-pth-vga-simple-netlist.xml reports/raster63-hc-4mhz-bulk-netlist.xml --generate "$work/base" "$work/trial"
+          schematic="$work/trial/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/raster63-hc-4mhz-opcode55-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/raster63-hc-4mhz-opcode55-netlist.xml "$schematic"
+          kicad-cli sch export bom -o reports/raster63-hc-4mhz-opcode55-bom.csv "$schematic"
+          python3 tools/rev10_hc_opcode55.py reports/raster63-hc-4mhz-pth-vga-simple-netlist.xml reports/raster63-hc-4mhz-bulk-netlist.xml --compare reports/raster63-hc-4mhz-opcode55-netlist.xml | tee reports/raster63-hc-4mhz-opcode55-audit.txt
+          grep -Fxq 'PASS opcode Flash55 socket trial exact delta phase screen six negatives; electrical qualification BLOCKED' reports/raster63-hc-4mhz-opcode55-audit.txt
+          tar -czf reports/raster63-hc-4mhz-opcode55-kicad.tar.gz -C "$work/trial" .
       - name: Cache pinned Digital v0.31 archive
         uses: actions/cache@v4
         with:

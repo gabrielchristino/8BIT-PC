@@ -1,4 +1,8 @@
-"""Raster-only clock retiming and static output selection screen, not a schematic."""
+"""Historical ideal retiming sensitivity and static output selection, not a schematic.
+The PH1 SAMPLE and PH4/0 video-slot assumptions are NOT the physical netlist
+schedule. See rev10_video_phase_contract.py for the corrected phase contract.
+Do not use these historical timing counts to select retiming.
+"""
 from itertools import product
 from pathlib import Path
 from sys import argv
@@ -101,6 +105,7 @@ def output(n):
 
 
 def main(netlist,rom):
+    print('HISTORICAL HYPOTHESIS ONLY: actual SAMPLE is PH2, registered idle is PH0/1; see rev10_video_phase_contract.py')
     n,m=inspect(netlist);check_plan(n,m);data=rom.read_bytes()
     for k,v in ((('U42',11),'H_CLK'),(('U205',2),'V_CLK'),(('U201',2),'PH4')):
         try:check_plan(n,m|{k:v})

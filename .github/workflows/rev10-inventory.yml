@@ -1216,6 +1216,10 @@ jobs:
           grep -Fxq 'PASS 60 IC four bank ALU exact pin delta legacy ROM audit four negatives; electrical qualification BLOCKED' reports/raster60-alu4-bank-audit.txt
           printf '%s  %s\n' '552d52aeea2bfb3c47455a5d467afabaa00f799b01b66c8167bbac5222762ec0' reports/raster60-alu4-bank.bin | sha256sum -c -
           tar -czf reports/raster60-alu4-bank-kicad.tar.gz -C "$work/trial" .
+      - name: Evaluate three-package ALU4 instruction pipeline and branch bubbles
+        run: |
+          python3 tools/rev10_alu4_pipeline.py reports/raster60-alu4-bank-netlist.xml reports | tee reports/raster63-alu4-pipeline-audit.txt
+          grep -Fxq 'PASS 63 IC pipeline pin plan retirement and branch bubbles four negatives; electrical qualification BLOCKED' reports/raster63-alu4-pipeline-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

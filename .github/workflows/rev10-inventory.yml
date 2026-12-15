@@ -1232,6 +1232,10 @@ jobs:
         run: |
           python3 tools/rev10_video_isolation.py reports/raster60-alu4-bank-netlist.xml reports/raster63-hc-4mhz.bin | tee reports/raster63-video-isolation-audit.txt
           grep -Fxq 'PASS wide video address isolation and dual port collision screen; electrical qualification BLOCKED' reports/raster63-video-isolation-audit.txt
+      - name: Screen raster-only retiming and output selection
+        run: |
+          python3 tools/rev10_video_retime.py reports/raster60-alu4-bank-netlist.xml reports/raster63-hc-4mhz.bin | tee reports/raster63-video-retime-audit.txt
+          grep -Fxq 'PASS raster only retiming and output selection screen; electrical qualification BLOCKED' reports/raster63-video-retime-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

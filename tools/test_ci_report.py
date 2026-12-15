@@ -731,6 +731,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-video-isolation-audit",result["missing_required_evidence"])
             isolation.write_text("PASS wide video address isolation and dual port collision screen; electrical qualification BLOCKED\n")
+            retime=p.parent/"raster63-video-retime-audit.txt"
+            for content in (None,"","PASS raster only retiming\n","no test cases given\n"):
+                if content is not None: retime.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-video-retime-audit",result["missing_required_evidence"])
+            retime.write_text("PASS raster only retiming and output selection screen; electrical qualification BLOCKED\n")
             alu4_pipeline=p.parent/"raster63-alu4-pipeline-audit.txt"
             for content in (None,"","PASS 63 IC pipeline\n","no test cases given\n"):
                 if content is not None: alu4_pipeline.write_text(content)

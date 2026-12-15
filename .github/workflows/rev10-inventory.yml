@@ -1224,6 +1224,10 @@ jobs:
         run: |
           python3 tools/rev10_pipeline_hold.py reports/raster60-alu4-bank-netlist.xml reports | tee reports/raster63-pipeline-hold-audit.txt
           grep -Fxq 'PASS PC IR bidirectional hold and write tag screen four negatives; pipeline electrical qualification BLOCKED' reports/raster63-pipeline-hold-audit.txt
+      - name: Screen autonomous video address mapping and shared SRAM ownership
+        run: |
+          python3 tools/rev10_autonomous_video.py reports/raster60-alu4-bank-netlist.xml reports/raster63-hc-4mhz.bin | tee reports/raster63-autonomous-video-audit.txt
+          grep -Fxq 'PASS autonomous video address mapping and three-package ownership screen; electrical qualification BLOCKED' reports/raster63-autonomous-video-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

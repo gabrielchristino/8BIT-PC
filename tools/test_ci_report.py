@@ -717,6 +717,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-pipeline-hold-audit",result["missing_required_evidence"])
             pipeline_hold.write_text("PASS PC IR bidirectional hold and write tag screen four negatives; pipeline electrical qualification BLOCKED\n")
+            autonomous=p.parent/"raster63-autonomous-video-audit.txt"
+            for content in (None,"","PASS autonomous video\n","no test cases given\n"):
+                if content is not None: autonomous.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-autonomous-video-audit",result["missing_required_evidence"])
+            autonomous.write_text("PASS autonomous video address mapping and three-package ownership screen; electrical qualification BLOCKED\n")
             alu4_pipeline=p.parent/"raster63-alu4-pipeline-audit.txt"
             for content in (None,"","PASS 63 IC pipeline\n","no test cases given\n"):
                 if content is not None: alu4_pipeline.write_text(content)

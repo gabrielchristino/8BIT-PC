@@ -134,6 +134,62 @@ def registered_screen(path):
     print('Both schedules admit adverse transitions. Pixel hold, actual min/max delays, reset release, RGB selection and write timing remain OPEN; no wired candidate')
 
 
+def package_screen(path=None):
+    # Conditional DIP14 pin plan using existing active-high U51 admission.
+    # It is not yet established that such a signal exists on the board.
+    from itertools import product
+    def nand(a,b): return int(not(a and b))
+    def plan(ph4,ph0,read,video,admit,mut=None):
+        d=nand(1-ph4,1-ph0)
+        temp=nand(1-read,1-video)
+        oe=nand(temp,temp)
+        buf=nand(admit,1-video)
+        if mut=='oe': oe=temp
+        if mut=='buf': buf=nand(admit,video)
+        if mut=='phase': d=nand(ph4,1-ph0)
+        return d,oe,buf
+    for mutation in (None,'oe','buf','phase'):
+        failures=0
+        for ph4,ph0,read,video,admit in product(range(2),repeat=5):
+            expected=(ph4|ph0,int(not(read or video)),int(not(admit and not video)))
+            failures+=plan(ph4,ph0,read,video,admit,mutation)!=expected
+        assert (failures==0)==(mutation is None)
+    pins={1:'PH4_N',2:'PH0_N',3:'VIDEO_D',4:'CPU_READ_N',5:'VIDEO_N',6:'READ_ANY',7:'GND',8:'RAM_OE_N',9:'READ_ANY',10:'READ_ANY',11:'U51_OE_N_NEW',12:'U51_ADMIT_HYP',13:'VIDEO_N',14:'+5V'}
+    assert set(pins)==set(range(1,15))
+    print('32 gate truth combinations; three mutations rejected; four NAND gates only with qualified active-high U51 admission, otherwise five in this mapping')
+    if path is not None:
+        from xml.etree import ElementTree as ET
+        root=ET.parse(path).getroot()
+        parts={c.get('ref'):c.findtext('value') for c in root.findall('./components/comp')}
+        ns={n.get('name'):list(n.findall('node')) for n in root.findall('./nets/net')}
+        p={(a.get('ref'),int(a.get('pin'))):name for name,nodes in ns.items() for a in nodes}
+        assert p['U46',8]=='RAM_OE_N' and p['U46',13]==p['U47',1]=='RUN_N'
+        assert p['Q51',3]==p['U51',19]==p['R53',2]=='U51_OE_N'
+        for ref in ('Q51','R53','U51','U47'):
+            print('Resource',ref,parts[ref],[(pin,name,[(a.get('ref'),a.get('pin'),a.get('pinfunction')) for a in ns[name]]) for (r,pin),name in p.items() if r==ref and (ref in ('Q51','R53') or pin in (8,9,10,13,19))])
+        print('Conditional new HCT00 pin plan:',pins,'; U51_ADMIT_HYP unresolved; keep original transistor/reset path until equivalent')
+    # Independent edge-delay sensitivity for a retimed store/write window.
+    # PH2=100, PH3=150, PH4=200, PH0 next=250 ns. Delays 0..30
+    # hypothetical, not vendor minima/maxima. Address select at PH2;
+    # read data may still drive until video OE# + tOHZ (7 ns).
+    for label,store_phase,we_phase,store_end in (('original',100,100,250),('defer_write',100,150,250),('guarded_store',150,150,200),('guarded_end',150,150,250)):
+        vals=[]
+        for sel,video_off,store_on,store_off,we_on,we_off in product((0,15,30),repeat=6):
+            addr=100+sel+5.3
+            hiz=100+video_off+7
+            start=store_phase+store_on
+            end=store_end+store_off
+            wstart=we_phase+we_on
+            wend=we_phase+50+we_off
+            # tAW12, tWP10, tDW8. Assume DQ stable at store enable
+            # (optimistic); include no hold credit beyond write end.
+            vals.append((start-hiz,wstart-addr,wend-addr-12,wend-wstart-10,wend-start-8,end-wend,250-end))
+        good=sum(min(x)>=0 for x in vals)
+        print(label,len(vals),good,'nonnegative necessary margins; minima',tuple(round(min(x[i] for x in vals),1) for i in range(7)))
+        assert good<len(vals)
+    print('No schedule guaranteed: separate address/driver/WE timing, read sampling, data enable settling, hold, RGB and reset remain open')
+
+
 def main(path):
     audit(path)
     good=(10,20,25,60,70,80,100,110,125,250)
@@ -150,6 +206,7 @@ def main(path):
     print('U51 direction DQ->MEM_DATA; preserve CPU isolation during video; U47B unused but not an arbiter')
     print('OPEN actual gate delays, address settling, OE/WE/CE, reset, pixel hold, U51 control; no hardware approval')
     registered_screen(path)
+    package_screen(path)
     print(MARKER)
 
 if __name__=='__main__':main(Path(argv[1]))

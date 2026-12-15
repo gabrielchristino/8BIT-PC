@@ -111,6 +111,7 @@ def build(needs, selected, root):
             ("raster63-hc-pc-aperture-audit","PASS PC advance tag and six sink aperture screen four negatives; hardware unchanged"),
             ("raster63-parallel-screen-audit","PASS parallel architecture screen real diagnostic trace and SRAM pin audit; hardware unchanged"),
             ("raster60-alu4-bank-audit","PASS 60 IC four bank ALU exact pin delta legacy ROM audit four negatives; electrical qualification BLOCKED"),
+            ("raster63-pipeline-hold-audit","PASS PC IR bidirectional hold and write tag screen four negatives; pipeline electrical qualification BLOCKED"),
             ("raster63-alu4-pipeline-audit","PASS 63 IC pipeline pin plan retirement and branch bubbles four negatives; electrical qualification BLOCKED"),
             ("raster63-logic-alu-audit","PASS logic ALU three candidates exhaustive vectors four negatives; hardware unchanged"),
             ("raster63-hc-4mhz-firmware-audit","PASS 4MHz sync diagnostic 66675 phases 11 boots two frames 64 colors four negatives; production firmware BLOCKED"),

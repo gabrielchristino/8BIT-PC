@@ -710,6 +710,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster60-alu4-bank-audit",result["missing_required_evidence"])
             alu4_bank.write_text("PASS 60 IC four bank ALU exact pin delta legacy ROM audit four negatives; electrical qualification BLOCKED\n")
+            pipeline_hold=p.parent/"raster63-pipeline-hold-audit.txt"
+            for content in (None,"","PASS PC IR bidirectional hold\n","no test cases given\n"):
+                if content is not None: pipeline_hold.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-pipeline-hold-audit",result["missing_required_evidence"])
+            pipeline_hold.write_text("PASS PC IR bidirectional hold and write tag screen four negatives; pipeline electrical qualification BLOCKED\n")
             alu4_pipeline=p.parent/"raster63-alu4-pipeline-audit.txt"
             for content in (None,"","PASS 63 IC pipeline\n","no test cases given\n"):
                 if content is not None: alu4_pipeline.write_text(content)

@@ -689,6 +689,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-hc-pc-enable-screen-audit",result["missing_required_evidence"])
             pc_enable.write_text("PASS synchronous PC enable screen 6144 stable cases four functional negatives; candidate BLOCKED\n")
+            pc_aperture=p.parent/"raster63-hc-pc-aperture-audit.txt"
+            for content in (None,"","PASS PC advance tag\n","no test cases given\n"):
+                if content is not None: pc_aperture.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-hc-pc-aperture-audit",result["missing_required_evidence"])
+            pc_aperture.write_text("PASS PC advance tag and six sink aperture screen four negatives; hardware unchanged\n")
             hc_firmware=p.parent/"raster63-hc-4mhz-firmware-audit.txt"
             for content in (None,"","PASS 4MHz sync diagnostic\n","no test cases given\n"):
                 if content is not None: hc_firmware.write_text(content)

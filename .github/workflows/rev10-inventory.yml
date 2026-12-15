@@ -1198,6 +1198,10 @@ jobs:
         run: |
           python3 tools/rev10_parallel_screen.py reports/raster63-hc-4mhz-flash55-netlist.xml reports/hc-4mhz-firmware/4mhz-diag-op.bin reports/hc-4mhz-firmware/4mhz-diag-imm.bin | tee reports/raster63-parallel-screen-audit.txt
           grep -Fxq 'PASS parallel architecture screen real diagnostic trace and SRAM pin audit; hardware unchanged' reports/raster63-parallel-screen-audit.txt
+      - name: Compare discrete HC HCT ALU function and package alternatives
+        run: |
+          python3 tools/rev10_logic_alu.py reports/raster63-hc-4mhz-flash55-netlist.xml | tee reports/raster63-logic-alu-audit.txt
+          grep -Fxq 'PASS logic ALU three candidates exhaustive vectors four negatives; hardware unchanged' reports/raster63-logic-alu-audit.txt
       - name: Separate 53-DIP ACT157-only packaging and loading trial
         shell: bash
         run: |

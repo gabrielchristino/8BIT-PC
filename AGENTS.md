@@ -1,5 +1,8 @@
 # ISA-1 — protocolo operacional
 
+## 2026-12-14 — Computador utilizável e protótipo evolutivo
+Usuário quer ISA-1 utilizável regularmente, com espaço para programas, jogos e sistema gráfico próprio, não apenas demonstração. Autoriza investigar mudanças físicas reversíveis durante a protoboard e alternativas de ULA HC/HCT, inclusive mais operações nativas. Comparar ganho de desempenho útil, disponibilidade, custo e ocupação física; 63 CIs permanece referência e alvo, subtotais acima disso apenas estudos, não autorização de aumento definitivo. Priorizar vídeo autônomo, armazenamento gravável, entrada responsiva, desenvolvimento de software e confiabilidade; não afirmar Windows original compatível nem periféricos implementados sem evidência. Preservar arquitetura validada, compatibilidade de programas, proteções e gates físicos. Sem compra/fabricação autorizadas por esta decisão.
+
 ## 2026-12-14 — Prioridade de paralelismo e vídeo autônomo
 Usuário solicita estudar execução sobreposta inspirada no Gigatron e vídeo independente da CPU, incluindo arbitragem da SRAM de porta única. Priorizar ganho de trabalho útil sobre overclock isolado; manter referência #356 4MHz e #357 fallback, 63 CIs, HC/HCT e proteções. Investigar liberação/reuso de CIs, registradores de instrução, flush de saltos e janelas exclusivas CPU/VGA com retenção de pixel, sem pressupor acesso simultâneo à SRAM ou aumento autorizado do orçamento. Não promover alterações de ISA/firmware, clock, resolução, capacidade de memória, armazenamento ou segurança sem evidências. Sem compra/fabricação.
 

@@ -703,6 +703,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-parallel-screen-audit",result["missing_required_evidence"])
             parallel_screen.write_text("PASS parallel architecture screen real diagnostic trace and SRAM pin audit; hardware unchanged\n")
+            logic_alu=p.parent/"raster63-logic-alu-audit.txt"
+            for content in (None,"","PASS logic ALU\n","no test cases given\n"):
+                if content is not None: logic_alu.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-logic-alu-audit",result["missing_required_evidence"])
+            logic_alu.write_text("PASS logic ALU three candidates exhaustive vectors four negatives; hardware unchanged\n")
             hc_firmware=p.parent/"raster63-hc-4mhz-firmware-audit.txt"
             for content in (None,"","PASS 4MHz sync diagnostic\n","no test cases given\n"):
                 if content is not None: hc_firmware.write_text(content)

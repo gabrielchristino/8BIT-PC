@@ -1219,6 +1219,39 @@ jobs:
             rm -f "$work/$mode/rev10_mainboard.kicad_prl"
             tar -czf "reports/$name-kicad.tar.gz" -C "$work/$mode" .
           done
+      - name: Replay integrated Digital programs on discrete HC ALU variants
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          archive="$RUNNER_TEMP/isa1-digital/Digital.zip"
+          echo '12f014c8b99140554f8f7464ebc771bbe3de6af39c83c20463492bcb892afc69  '"$archive" | sha256sum -c -
+          unzip -q "$archive" -d "$work"
+          jar=$(find "$work" -type f -name Digital.jar -print -quit)
+          test -n "$jar"
+          out=reports/digital-discrete-alu
+          mkdir -p "$out"
+          base=reports/raster63-hc-4mhz-flash55-netlist.xml
+          for mode in nand both; do
+            if [ "$mode" = nand ]; then candidate=reports/raster64-discrete-nand-netlist.xml; else candidate=reports/raster65-discrete-alu-netlist.xml; fi
+            for spec in 'alu-bank/alu-bank:ISA1_ALU_BANK' 'clocked-cpu/clocked-cpu:ISA1_CLOCKED_CPU' 'cpu-vga/cpu-vga:ISA1_CPU_VGA' 'system-rom/legacy:ISA1_SYSTEM_ROM' '4mhz/full:ISA1_SYSTEM_4MHZ_DIAG'; do
+              model=${spec%:*}
+              label=${spec#*:}
+              dest="$out/$mode-${model%/*}"
+              python3 tools/rev10_digital_discrete_alu.py --base "$base" --candidate "$candidate" --mode "$mode" --input "reports/digital-$model.dig" --output "$dest.dig" | tee "$dest-oracle.log"
+              java -Xmx2g -Djava.awt.headless=true -cp "$jar" CLI test "$dest.dig" | tee "$dest.log"
+              grep -Fxq "$label: passed" "$dest.log"
+            done
+          done
+          for mutant in nand carry; do
+            dest="$out/negative-$mutant"
+            python3 tools/rev10_digital_discrete_alu.py --base "$base" --candidate reports/raster65-discrete-alu-netlist.xml --mode both --input reports/digital-alu-bank/alu-bank.dig --output "$dest.dig" --mutant "$mutant" | tee "$dest-oracle.log"
+            rc=0
+            java -Xmx2g -Djava.awt.headless=true -cp "$jar" CLI test "$dest.dig" > "$dest.log" 2>&1 || rc=$?
+            test "$rc" -eq 1
+            grep -Fq 'ISA1_ALU_BANK: failed (' "$dest.log"
+          done
+          echo 'PASS Digital discrete HC ALU integrated unchanged-oracle replay; electrical qualification BLOCKED' | tee reports/raster-discrete-alu-digital-audit.txt
       - name: Separate 60 IC four-bank ALU opcode extension and schematic trial
         run: |
           work=$(mktemp -d)

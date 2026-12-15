@@ -745,6 +745,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-video-phase-contract-audit",result["missing_required_evidence"])
             phase_contract.write_text("PASS physical raster phase and registered SRAM window contract; electrical qualification BLOCKED\n")
+            turnaround=p.parent/"raster63-video-turnaround-audit.txt"
+            for content in (None,"","PASS video SRAM turnaround\n","no test cases given\n"):
+                if content is not None: turnaround.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster63-video-turnaround-audit",result["missing_required_evidence"])
+            turnaround.write_text("PASS video SRAM turnaround contract screen; electrical qualification BLOCKED\n")
             alu4_pipeline=p.parent/"raster63-alu4-pipeline-audit.txt"
             for content in (None,"","PASS 63 IC pipeline\n","no test cases given\n"):
                 if content is not None: alu4_pipeline.write_text(content)

@@ -110,6 +110,7 @@ def build(needs, selected, root):
             ("raster63-hc-pc-enable-screen-audit","PASS synchronous PC enable screen 6144 stable cases four functional negatives; candidate BLOCKED"),
             ("raster63-hc-pc-aperture-audit","PASS PC advance tag and six sink aperture screen four negatives; hardware unchanged"),
             ("raster63-parallel-screen-audit","PASS parallel architecture screen real diagnostic trace and SRAM pin audit; hardware unchanged"),
+            ("raster60-alu4-bank-audit","PASS 60 IC four bank ALU exact pin delta legacy ROM audit four negatives; electrical qualification BLOCKED"),
             ("raster63-logic-alu-audit","PASS logic ALU three candidates exhaustive vectors four negatives; hardware unchanged"),
             ("raster63-hc-4mhz-firmware-audit","PASS 4MHz sync diagnostic 66675 phases 11 boots two frames 64 colors four negatives; production firmware BLOCKED"),
             ("raster63-digital-4mhz-audit","PASS Digital v0.31 integrated 4MHz diagnostic 66675 positions 64 colors 133350 boot cycles two functional negatives; electrical qualification BLOCKED"),

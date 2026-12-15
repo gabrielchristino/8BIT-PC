@@ -111,13 +111,58 @@ def rom_screen(directory):
         assert len(branches)>0
 
 
+def phase_screen():
+    # PC at t=0; IR samples the NEW PC word at d; execution capture
+    # at 200ns (prior OP7 proxy), next PC edge at 250ns. This is a
+    # different, non-speculative schedule; old IR is retained at PC edge.
+    from itertools import product
+    profiles = {'typical-mixed': (39,28,15,14,20),
+                'room25': (39,36,29,34,20),
+                'wide': (49,45,36,43,25)}
+    feasible = 0
+    for name,(pcq,ircq,m157,m153,su) in profiles.items():
+        for skew,d in product((3,10,21),(50,100,150,200)):
+            guard=skew+5
+            fetch=pcq+55+su+guard
+            execute=ircq+m157+55+m153+su+guard
+            hold=min(d,250-d)-6-skew
+            a,b=d-fetch,200-d-execute
+            feasible+=min(a,b,hold)>=0
+            print('PC-first',name,'skew',skew,'IR offset',d,'fetch/execute/hold proxies',a,b,hold)
+    assert feasible==0
+    # Even giving execution all of the remainder to the next PC edge
+    # cannot close the room25 proxy: 122+182=304 > 250ns.
+    assert 39+55+20+8==122 and 36+29+55+34+20+8==182
+    assert 122+182>250
+    # Logical event model: old IR drives jump, then fetch at updated PC.
+    # Synthetic ROM, not a timing simulation or a qualified pin plan.
+    def word(addr):return addr, (addr*17+5)&255, (addr*31+7)&255
+    def next_pc(pc,op,imm,acc,marh):
+        jump=((op>>2)&7)>=6 and (not op&4 or bool(acc&128))
+        return ((marh<<8)|imm) if jump else ((pc+1)&65535)
+    wrong_target=wrong_fetch=0
+    for op,acc,imm,pc in product(range(256),(0,128),range(256),(0x1234,0xffff)):
+        marh=0xa5
+        jump=(op&0x18)==0x18 and (not op&4 or bool(acc&128))
+        expected=(0xa500|imm) if jump else (pc+1)&65535
+        target=next_pc(pc,op,imm,acc,marh)
+        assert target==expected
+        fetched=word(target)
+        assert fetched[0]==expected
+        wrong_target+=next_pc(pc,op,(imm+1)&255,acc,marh)!=expected
+        wrong_fetch+=word(pc)!=fetched
+    assert wrong_target>0 and wrong_fetch>0
+    print('262144 synthetic branch/address cases; early immediate replacement and stale fetch rejected',wrong_target,wrong_fetch)
+    print('36 phase/profile cases; no fixed PC-first phase closes this OP7 proxy at 4MHz; no hardware promotion')
+
+
 def main(path, directory):
     p,n=read(path);inspect(p,n)
     for k,v in ((('U10',3),'FETCH_IMM0'),(('U45',2),'OP5'),(('U42',11),'PC_CLK'),(('U45',11),'PC_CLK')):
         try:inspect(p,n|{k:v})
         except AssertionError:pass
         else:raise AssertionError(('mutation accepted',k))
-    timing();tag_screen();rom_screen(directory)
+    timing();tag_screen();rom_screen(directory);phase_screen()
     print(MARKER)
 
 

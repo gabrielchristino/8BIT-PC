@@ -1,5 +1,8 @@
 # ISA-1 — protocolo operacional
 
+## 2026-12-14 — Prioridade de paralelismo e vídeo autônomo
+Usuário solicita estudar execução sobreposta inspirada no Gigatron e vídeo independente da CPU, incluindo arbitragem da SRAM de porta única. Priorizar ganho de trabalho útil sobre overclock isolado; manter referência #356 4MHz e #357 fallback, 63 CIs, HC/HCT e proteções. Investigar liberação/reuso de CIs, registradores de instrução, flush de saltos e janelas exclusivas CPU/VGA com retenção de pixel, sem pressupor acesso simultâneo à SRAM ou aumento autorizado do orçamento. Não promover alterações de ISA/firmware, clock, resolução, capacidade de memória, armazenamento ou segurança sem evidências. Sem compra/fabricação.
+
 ## 2026-12-14 — Perfil de temporização intermediário e recuperação de desempenho
 Usuário solicita meio-termo entre pessimismo e otimismo e análise da recuperação de frequência com referência Gigatron. Manter cinco fases/4 MHz como candidata principal experimental, seis fases/3,333 MHz como fallback, sem promover qualquer frequência sem evidências. Usar dados típicos quando disponíveis e sensibilidades explicitamente hipotéticas, separados dos limites garantidos; não relaxar setup/hold, Flash, pulso, carga, slew, PVT, SRAM, reset ou gates físicos. Investigar reuso/pipelining e simplificação do sequenciador antes de overclock; sem acrescentar CIs, reabrir encapsulamentos ou comprar/fabricar. 5/6,25/8,25 MHz são metas de investigação, não novos requisitos ou frequências aprovadas.
 

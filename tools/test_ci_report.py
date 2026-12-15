@@ -766,6 +766,20 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster63-logic-alu-audit",result["missing_required_evidence"])
             logic_alu.write_text("PASS logic ALU three candidates exhaustive vectors four negatives; hardware unchanged\n")
+            discrete_nand=p.parent/"raster64-discrete-nand-audit.txt"
+            for content in (None,"","PASS nand discrete HC ALU\n","no test cases given\n"):
+                if content is not None: discrete_nand.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster64-discrete-nand-audit",result["missing_required_evidence"])
+            discrete_nand.write_text("PASS nand discrete HC ALU exact connectivity and exhaustive arithmetic; electrical qualification BLOCKED\n")
+            discrete_both=p.parent/"raster65-discrete-alu-audit.txt"
+            for content in (None,"","PASS both discrete HC ALU\n","no test cases given\n"):
+                if content is not None: discrete_both.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster65-discrete-alu-audit",result["missing_required_evidence"])
+            discrete_both.write_text("PASS both discrete HC ALU exact connectivity and exhaustive arithmetic; electrical qualification BLOCKED\n")
             hc_firmware=p.parent/"raster63-hc-4mhz-firmware-audit.txt"
             for content in (None,"","PASS 4MHz sync diagnostic\n","no test cases given\n"):
                 if content is not None: hc_firmware.write_text(content)

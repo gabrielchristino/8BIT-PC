@@ -119,6 +119,8 @@ def build(needs, selected, root):
             ("raster63-video-turnaround-audit","PASS video SRAM turnaround contract screen; electrical qualification BLOCKED"),
             ("raster63-alu4-pipeline-audit","PASS 63 IC pipeline pin plan retirement and branch bubbles four negatives; electrical qualification BLOCKED"),
             ("raster63-logic-alu-audit","PASS logic ALU three candidates exhaustive vectors four negatives; hardware unchanged"),
+            ("raster64-discrete-nand-audit","PASS nand discrete HC ALU exact connectivity and exhaustive arithmetic; electrical qualification BLOCKED"),
+            ("raster65-discrete-alu-audit","PASS both discrete HC ALU exact connectivity and exhaustive arithmetic; electrical qualification BLOCKED"),
             ("raster63-hc-4mhz-firmware-audit","PASS 4MHz sync diagnostic 66675 phases 11 boots two frames 64 colors four negatives; production firmware BLOCKED"),
             ("raster63-digital-4mhz-audit","PASS Digital v0.31 integrated 4MHz diagnostic 66675 positions 64 colors 133350 boot cycles two functional negatives; electrical qualification BLOCKED"),
             ("raster67-clock244-audit","PASS 67 CI active CD74ACT244E clock-buffer trial; electrical and fabrication BLOCKED"),

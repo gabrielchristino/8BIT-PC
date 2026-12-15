@@ -1202,6 +1202,23 @@ jobs:
         run: |
           python3 tools/rev10_logic_alu.py reports/raster63-hc-4mhz-flash55-netlist.xml | tee reports/raster63-logic-alu-audit.txt
           grep -Fxq 'PASS logic ALU three candidates exhaustive vectors four negatives; hardware unchanged' reports/raster63-logic-alu-audit.txt
+      - name: Materialize discrete HC NAND and ADD ALU variants (64 and 65 IC)
+        run: |
+          work=$(mktemp -d)
+          mkdir "$work/base"
+          tar -xzf reports/raster63-hc-4mhz-flash55-kicad.tar.gz -C "$work/base"
+          for mode in nand both; do
+            if [ "$mode" = nand ]; then name=raster64-discrete-nand; else name=raster65-discrete-alu; fi
+            python3 tools/rev10_discrete_alu.py reports/raster63-hc-4mhz-flash55-netlist.xml --mode "$mode" --generate "$work/base" "$work/$mode"
+            schematic="$work/$mode/rev10_mainboard.kicad_sch"
+            kicad-cli sch erc --severity-all --exit-code-violations -o "reports/$name-erc.rpt" "$schematic"
+            kicad-cli sch export netlist --format kicadxml -o "reports/$name-netlist.xml" "$schematic"
+            kicad-cli sch export bom -o "reports/$name-bom.csv" "$schematic"
+            python3 tools/rev10_discrete_alu.py reports/raster63-hc-4mhz-flash55-netlist.xml --mode "$mode" --compare "reports/$name-netlist.xml" | tee "reports/$name-audit.txt"
+            grep -Fxq "PASS $mode discrete HC ALU exact connectivity and exhaustive arithmetic; electrical qualification BLOCKED" "reports/$name-audit.txt"
+            rm -f "$work/$mode/rev10_mainboard.kicad_prl"
+            tar -czf "reports/$name-kicad.tar.gz" -C "$work/$mode" .
+          done
       - name: Separate 60 IC four-bank ALU opcode extension and schematic trial
         run: |
           work=$(mktemp -d)

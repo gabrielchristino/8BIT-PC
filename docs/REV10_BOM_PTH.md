@@ -1,5 +1,7 @@
 # ISA-1 — BOM consolidada para planejamento de protoboard
 
+> **Histórico #338.** A lista ativa da candidata de 64 CIs é [REV10_BUILD_64.md](REV10_BUILD_64.md) e [REV10_BOM_64_SELECTED.csv](REV10_BOM_64_SELECTED.csv), com [plano atualizado](REV10_PROTOBOARD_64_PLAN.md). Os 63 CIs, ACTs, CDC, oscilador 31,25MHz, TVS e resistores abaixo não são a cesta selecionada.
+
 **Candidato de 63 CIs, validado logicamente; não liberado para compra, fabricação ou energização integrada.** Esta lista substitui as tabelas de quantidades e encapsulamentos históricos de [REV10_BOM_DRAFT.md](REV10_BOM_DRAFT.md) para o candidato PTH. As referências anteriores e os critérios elétricos permanecem preservados. Modelos de catálogo ainda sujeitos à qualificação, disponibilidade e custo entregue.
 
 ## Fonte de verdade

@@ -1,0 +1,1419 @@
+net,classification,block,ref,pin,pinfunction,pintype
++3V3,power,PB01,C61,1,1,passive
++3V3,power,PB01,C67,1,1,passive
++3V3,power,PB01,U57,3,VOUT,power_out
++5V,power,PB02,C1,1,1,passive
++5V,power,PB04,C10,1,1,passive
++5V,power,PB14,C101,1,1,passive
++5V,power,PB15,C102,1,1,passive
++5V,power,PB15,C103,1,1,passive
++5V,power,PB15,C104,1,1,passive
++5V,power,PB15,C105,1,1,passive
++5V,power,PB14,C107,1,1,passive
++5V,power,PB03,C108,1,1,passive
++5V,power,PB04,C11,1,1,passive
++5V,power,PB04,C12,1,1,passive
++5V,power,PB04,C13,1,1,passive
++5V,power,PB05,C14,1,1,passive
++5V,power,PB05,C15,1,1,passive
++5V,power,PB04,C16,1,1,passive
++5V,power,PB02,C2,1,1,passive
++5V,power,PB06,C20,1,1,passive
++5V,power,PB02,C201,1,1,passive
++5V,power,PB13,C202,1,1,passive
++5V,power,PB12,C203,1,1,passive
++5V,power,PB12,C204,1,1,passive
++5V,power,PB12,C205,1,1,passive
++5V,power,PB12,C206,1,1,passive
++5V,power,PB12,C207,1,1,passive
++5V,power,PB06,C21,1,1,passive
++5V,power,PB13,C212,1,1,passive
++5V,power,PB13,C213,1,1,passive
++5V,power,PB07,C22,1,1,passive
++5V,power,PB13,C221,1,1,passive
++5V,power,PB13,C224,1,1,passive
++5V,power,PB07,C23,1,1,passive
++5V,power,PB01,C230,1,1,passive
++5V,power,PB01,C231,1,1,passive
++5V,power,PB07,C24,1,1,passive
++5V,power,PB07,C25,1,1,passive
++5V,power,PB08,C26,1,1,passive
++5V,power,PB08,C27,1,1,passive
++5V,power,PB06,C29,1,1,passive
++5V,power,PB02,C3,1,1,passive
++5V,power,PB08,C30,1,1,passive
++5V,power,PB16,C301,1,1,passive
++5V,power,PB16,C302,1,1,passive
++5V,power,PB16,C307,1,1,passive
++5V,power,PB16,C308,1,1,passive
++5V,power,PB08,C31,1,1,passive
++5V,power,PB09,C32,1,1,passive
++5V,power,PB09,C33,1,1,passive
++5V,power,PB09,C34,1,1,passive
++5V,power,PB02,C4,1,1,passive
++5V,power,PB10,C40,1,1,passive
++5V,power,PB10,C42,1,1,passive
++5V,power,PB11,C44,1,1,passive
++5V,power,PB11,C45,1,1,passive
++5V,power,PB11,C46,1,1,passive
++5V,power,PB11,C47,1,1,passive
++5V,power,PB09,C48,1,1,passive
++5V,power,PB09,C49,1,1,passive
++5V,power,PB03,C5,1,1,passive
++5V,power,PB10,C51,1,1,passive
++5V,power,PB11,C54,1,1,passive
++5V,power,PB01,C55,1,1,passive
++5V,power,MCLK,C56,1,1,passive
++5V,power,PB01,C57,1,1,passive
++5V,power,MCLK,C58,1,1,passive
++5V,power,PB01,C59,1,1,passive
++5V,power,PB03,C6,1,1,passive
++5V,power,PB01,C60,1,1,passive
++5V,power,MCLK,C62,1,1,passive
++5V,power,PB01,C63,1,1,passive
++5V,power,PB01,C64,1,1,passive
++5V,power,PB01,C65,1,1,passive
++5V,power,PB01,C66,1,1,passive
++5V,power,PB03,C7,1,1,passive
++5V,power,PB03,C8,1,1,passive
++5V,power,PB03,C9,1,1,passive
++5V,power,PB01,J1,1,1,passive
++5V,power,PB15,R121,1,1,passive
++5V,power,PB15,R122,1,1,passive
++5V,power,PB15,R123,1,1,passive
++5V,power,PB15,R124,1,1,passive
++5V,power,PB15,R125,1,1,passive
++5V,power,PB15,R126,1,1,passive
++5V,power,PB15,R127,1,1,passive
++5V,power,PB15,R128,1,1,passive
++5V,power,PB01,R4,1,1,passive
++5V,power,PB10,R53,1,1,passive
++5V,power,PB02,U1,1,~{CLR1},input
++5V,power,PB02,U1,10,~{PRE2},input
++5V,power,PB02,U1,14,VCC,power_in
++5V,power,PB04,U10,10,ENT,input
++5V,power,PB04,U10,16,VCC,power_in
++5V,power,PB04,U10,7,ENP,input
++5V,power,PB14,U101,20,+5V,power_in
++5V,power,PB15,U102,20,+5V,power_in
++5V,power,PB15,U103,20,+5V,power_in
++5V,power,PB15,U104,14,+5V,power_in
++5V,power,PB15,U105,14,+5V,power_in
++5V,power,PB03,U107,16,VCC,power_in
++5V,power,PB04,U11,16,VCC,power_in
++5V,power,PB04,U11,7,ENP,input
++5V,power,PB04,U12,16,VCC,power_in
++5V,power,PB04,U12,7,ENP,input
++5V,power,PB04,U13,16,VCC,power_in
++5V,power,PB04,U13,7,ENP,input
++5V,power,PB05,U14,31,WE#,input
++5V,power,PB05,U14,32,VDD,power_in
++5V,power,PB05,U15,31,WE#,input
++5V,power,PB05,U15,32,VDD,power_in
++5V,power,PB04,U16,14,VCC,power_in
++5V,power,PB02,U2,10,~{PRE2},input
++5V,power,PB02,U2,14,VCC,power_in
++5V,power,PB02,U2,4,~{PRE1},input
++5V,power,PB06,U20,31,WE#,input
++5V,power,PB06,U20,32,VDD,power_in
++5V,power,PB02,U201,20,VCC,power_in
++5V,power,PB13,U202,10,~{PRE2},input
++5V,power,PB13,U202,14,VCC,power_in
++5V,power,PB13,U202,2,D1,input
++5V,power,PB13,U202,4,~{PRE1},input
++5V,power,PB12,U203,10,ENT,input
++5V,power,PB12,U203,16,VCC,power_in
++5V,power,PB12,U203,7,ENP,input
++5V,power,PB12,U204,10,ENT,input
++5V,power,PB12,U204,16,VCC,power_in
++5V,power,PB12,U205,10,ENT,input
++5V,power,PB12,U205,16,VCC,power_in
++5V,power,PB12,U206,16,VCC,power_in
++5V,power,PB12,U207,16,VCC,power_in
++5V,power,PB06,U21,14,VCC,power_in
++5V,power,PB13,U212,31,WE#,input
++5V,power,PB13,U212,32,VDD,power_in
++5V,power,PB13,U213,20,+5V,power_in
++5V,power,PB07,U22,16,+5V,power_in
++5V,power,PB13,U221,14,VCC,power_in
++5V,power,PB13,U221,2,1B,input
++5V,power,PB13,U221,5,2B,input
++5V,power,PB07,U23,16,+5V,power_in
++5V,power,PB01,U230,10,~{PRE2},input
++5V,power,PB01,U230,14,VCC,power_in
++5V,power,PB01,U230,2,D1,input
++5V,power,PB01,U230,4,~{PRE1},input
++5V,power,PB01,U231,10,3B,input
++5V,power,PB01,U231,13,4B,input
++5V,power,PB01,U231,14,VCC,power_in
++5V,power,PB07,U24,16,+5V,power_in
++5V,power,PB07,U25,16,+5V,power_in
++5V,power,PB08,U26,16,+5V,power_in
++5V,power,PB08,U27,16,+5V,power_in
++5V,power,PB06,U29,14,VCC,power_in
++5V,power,PB02,U3,10,~{PRE2},input
++5V,power,PB02,U3,14,VCC,power_in
++5V,power,PB02,U3,4,~{PRE1},input
++5V,power,PB08,U30,20,VCC,power_in
++5V,power,PB16,U301,14,VCC,power_in
++5V,power,PB16,U302,10,3B,input
++5V,power,PB16,U302,13,4B,input
++5V,power,PB16,U302,14,VCC,power_in
++5V,power,PB08,U31,20,VCC,power_in
++5V,power,PB09,U32,20,VCC,power_in
++5V,power,PB09,U33,20,VCC,power_in
++5V,power,PB09,U34,20,VCC,power_in
++5V,power,PB02,U4,16,VCC,power_in
++5V,power,PB10,U40,28,VDD,power_in
++5V,power,PB10,U42,20,VCC,power_in
++5V,power,PB11,U44,15,EB_N,input
++5V,power,PB11,U44,16,+5V,power_in
++5V,power,PB11,U45,10,~{PRE2},input
++5V,power,PB11,U45,14,VCC,power_in
++5V,power,PB11,U45,4,~{PRE1},input
++5V,power,PB11,U46,10,~{PRE2},input
++5V,power,PB11,U46,14,VCC,power_in
++5V,power,PB11,U46,4,~{PRE1},input
++5V,power,PB11,U47,10,~{PRE2},input
++5V,power,PB11,U47,14,VCC,power_in
++5V,power,PB11,U47,4,~{PRE1},input
++5V,power,PB09,U48,13,4B,input
++5V,power,PB09,U48,14,VCC,power_in
++5V,power,PB09,U49,10,3B,input
++5V,power,PB09,U49,14,VCC,power_in
++5V,power,PB09,U49,9,3C,input
++5V,power,PB03,U5,1,~{CLR1},input
++5V,power,PB03,U5,13,~{CLR2},input
++5V,power,PB03,U5,14,VCC,power_in
++5V,power,PB10,U51,1,DIR,input
++5V,power,PB10,U51,20,VCC,power_in
++5V,power,PB11,U54,14,VCC,power_in
++5V,power,PB01,U55,10,~{PRE2},input
++5V,power,PB01,U55,14,VCC,power_in
++5V,power,PB01,U55,2,D1,input
++5V,power,PB01,U55,4,~{PRE1},input
++5V,power,PB01,U57,1,VIN,power_in
++5V,power,MCLK,U58,20,VCC,power_in
++5V,power,PB01,U59,2,VDD,power_in
++5V,power,PB03,U6,1,~{CLR1},input
++5V,power,PB03,U6,13,~{CLR2},input
++5V,power,PB03,U6,14,VCC,power_in
++5V,power,PB03,U7,1,~{CLR1},input
++5V,power,PB03,U7,10,~{PRE2},input
++5V,power,PB03,U7,12,D2,input
++5V,power,PB03,U7,14,VCC,power_in
++5V,power,PB03,U8,10,~{PRE2},input
++5V,power,PB03,U8,14,VCC,power_in
++5V,power,PB03,U8,4,~{PRE1},input
++5V,power,PB03,U9,13,~{CLR2},input
++5V,power,PB03,U9,14,VCC,power_in
++5V,power,PB03,U9,4,~{PRE1},input
++5V,power,MCLK,X56,14,VDD,power_in
+/Interface ativa do teclado/COL0,signal,PB14,J101,11,11,passive
+/Interface ativa do teclado/COL0,signal,PB15,R121,2,2,passive
+/Interface ativa do teclado/COL0,signal,PB15,U104,1,A1,input
+/Interface ativa do teclado/COL1,signal,PB14,J101,12,12,passive
+/Interface ativa do teclado/COL1,signal,PB15,R122,2,2,passive
+/Interface ativa do teclado/COL1,signal,PB15,U104,3,A2,input
+/Interface ativa do teclado/COL2,signal,PB14,J101,13,13,passive
+/Interface ativa do teclado/COL2,signal,PB15,R123,2,2,passive
+/Interface ativa do teclado/COL2,signal,PB15,U104,5,A3,input
+/Interface ativa do teclado/COL3,signal,PB14,J101,14,14,passive
+/Interface ativa do teclado/COL3,signal,PB15,R124,2,2,passive
+/Interface ativa do teclado/COL3,signal,PB15,U104,9,A4,input
+/Interface ativa do teclado/COL4,signal,PB14,J101,15,15,passive
+/Interface ativa do teclado/COL4,signal,PB15,R125,2,2,passive
+/Interface ativa do teclado/COL4,signal,PB15,U104,11,A5,input
+/Interface ativa do teclado/COL5,signal,PB14,J101,16,16,passive
+/Interface ativa do teclado/COL5,signal,PB15,R126,2,2,passive
+/Interface ativa do teclado/COL5,signal,PB15,U104,13,A6,input
+/Interface ativa do teclado/COL6,signal,PB14,J101,17,17,passive
+/Interface ativa do teclado/COL6,signal,PB15,R127,2,2,passive
+/Interface ativa do teclado/COL6,signal,PB15,U105,1,A1,input
+/Interface ativa do teclado/COL7,signal,PB14,J101,18,18,passive
+/Interface ativa do teclado/COL7,signal,PB15,R128,2,2,passive
+/Interface ativa do teclado/COL7,signal,PB15,U105,3,A2,input
+/Interface ativa do teclado/KEY_RAW0,signal,PB15,U102,3,D0,input
+/Interface ativa do teclado/KEY_RAW0,signal,PB15,U104,2,Y1,output
+/Interface ativa do teclado/KEY_RAW1,signal,PB15,U102,4,D1,input
+/Interface ativa do teclado/KEY_RAW1,signal,PB15,U104,4,Y2,output
+/Interface ativa do teclado/KEY_RAW2,signal,PB15,U102,7,D2,input
+/Interface ativa do teclado/KEY_RAW2,signal,PB15,U104,6,Y3,output
+/Interface ativa do teclado/KEY_RAW3,signal,PB15,U102,8,D3,input
+/Interface ativa do teclado/KEY_RAW3,signal,PB15,U104,8,Y4,output
+/Interface ativa do teclado/KEY_RAW4,signal,PB15,U102,13,D4,input
+/Interface ativa do teclado/KEY_RAW4,signal,PB15,U104,10,Y5,output
+/Interface ativa do teclado/KEY_RAW5,signal,PB15,U102,14,D5,input
+/Interface ativa do teclado/KEY_RAW5,signal,PB15,U104,12,Y6,output
+/Interface ativa do teclado/KEY_RAW6,signal,PB15,U102,17,D6,input
+/Interface ativa do teclado/KEY_RAW6,signal,PB15,U105,2,Y1,output
+/Interface ativa do teclado/KEY_STAGE10,signal,PB15,U102,2,Q0,output
+/Interface ativa do teclado/KEY_STAGE10,signal,PB15,U103,3,D0,input
+/Interface ativa do teclado/KEY_STAGE11,signal,PB15,U102,5,Q1,output
+/Interface ativa do teclado/KEY_STAGE11,signal,PB15,U103,4,D1,input
+/Interface ativa do teclado/KEY_STAGE12,signal,PB15,U102,6,Q2,output
+/Interface ativa do teclado/KEY_STAGE12,signal,PB15,U103,7,D2,input
+/Interface ativa do teclado/KEY_STAGE13,signal,PB15,U102,9,Q3,output
+/Interface ativa do teclado/KEY_STAGE13,signal,PB15,U103,8,D3,input
+/Interface ativa do teclado/KEY_STAGE14,signal,PB15,U102,12,Q4,output
+/Interface ativa do teclado/KEY_STAGE14,signal,PB15,U103,13,D4,input
+/Interface ativa do teclado/KEY_STAGE15,signal,PB15,U102,15,Q5,output
+/Interface ativa do teclado/KEY_STAGE15,signal,PB15,U103,14,D5,input
+/Interface ativa do teclado/KEY_STAGE16,signal,PB15,U102,16,Q6,output
+/Interface ativa do teclado/KEY_STAGE16,signal,PB15,U103,17,D6,input
+/Interface ativa do teclado/KEY_STAGE17,signal,PB15,U102,19,Q7,output
+/Interface ativa do teclado/KEY_STAGE17,signal,PB15,U103,18,D7,input
+/Interface ativa do teclado/KSEL_Q0,signal,PB14,R101,1,1,passive
+/Interface ativa do teclado/KSEL_Q0,signal,PB14,U101,2,Q0,output
+/Interface ativa do teclado/KSEL_Q1,signal,PB14,R102,1,1,passive
+/Interface ativa do teclado/KSEL_Q1,signal,PB14,U101,5,Q1,output
+/Interface ativa do teclado/KSEL_Q2,signal,PB14,R103,1,1,passive
+/Interface ativa do teclado/KSEL_Q2,signal,PB14,U101,6,Q2,output
+/Interface ativa do teclado/KSEL_Q3,signal,PB14,R104,1,1,passive
+/Interface ativa do teclado/KSEL_Q3,signal,PB14,U101,9,Q3,output
+/Interface ativa do teclado/KSEL_Q4,signal,PB14,R105,1,1,passive
+/Interface ativa do teclado/KSEL_Q4,signal,PB14,U101,12,Q4,output
+/Interface ativa do teclado/KSEL_Q5,signal,PB14,R106,1,1,passive
+/Interface ativa do teclado/KSEL_Q5,signal,PB14,U101,15,Q5,output
+/Interface ativa do teclado/KSEL_Q6,signal,PB14,R107,1,1,passive
+/Interface ativa do teclado/KSEL_Q6,signal,PB14,U101,16,Q6,output
+/Interface ativa do teclado/KSEL_Q7,signal,PB14,R108,1,1,passive
+/Interface ativa do teclado/KSEL_Q7,signal,PB14,U101,19,Q7,output
+/Interface ativa do teclado/ROW0,signal,PB14,J101,1,1,passive
+/Interface ativa do teclado/ROW0,signal,PB14,Q101,3,D,passive
+/Interface ativa do teclado/ROW1,signal,PB14,J101,2,2,passive
+/Interface ativa do teclado/ROW1,signal,PB14,Q102,3,D,passive
+/Interface ativa do teclado/ROW2,signal,PB14,J101,3,3,passive
+/Interface ativa do teclado/ROW2,signal,PB14,Q103,3,D,passive
+/Interface ativa do teclado/ROW3,signal,PB14,J101,4,4,passive
+/Interface ativa do teclado/ROW3,signal,PB14,Q104,3,D,passive
+/Interface ativa do teclado/ROW4,signal,PB14,J101,5,5,passive
+/Interface ativa do teclado/ROW4,signal,PB14,Q105,3,D,passive
+/Interface ativa do teclado/ROW5,signal,PB14,J101,6,6,passive
+/Interface ativa do teclado/ROW5,signal,PB14,Q106,3,D,passive
+/Interface ativa do teclado/ROW6,signal,PB14,J101,7,7,passive
+/Interface ativa do teclado/ROW6,signal,PB14,Q107,3,D,passive
+/Interface ativa do teclado/ROW7,signal,PB14,J101,8,8,passive
+/Interface ativa do teclado/ROW7,signal,PB14,Q108,3,D,passive
+/Interface ativa do teclado/ROW_GATE0,signal,PB14,Q101,2,G,passive
+/Interface ativa do teclado/ROW_GATE0,signal,PB14,R101,2,2,passive
+/Interface ativa do teclado/ROW_GATE0,signal,PB14,R111,1,1,passive
+/Interface ativa do teclado/ROW_GATE1,signal,PB14,Q102,2,G,passive
+/Interface ativa do teclado/ROW_GATE1,signal,PB14,R102,2,2,passive
+/Interface ativa do teclado/ROW_GATE1,signal,PB14,R112,1,1,passive
+/Interface ativa do teclado/ROW_GATE2,signal,PB14,Q103,2,G,passive
+/Interface ativa do teclado/ROW_GATE2,signal,PB14,R103,2,2,passive
+/Interface ativa do teclado/ROW_GATE2,signal,PB14,R113,1,1,passive
+/Interface ativa do teclado/ROW_GATE3,signal,PB14,Q104,2,G,passive
+/Interface ativa do teclado/ROW_GATE3,signal,PB14,R104,2,2,passive
+/Interface ativa do teclado/ROW_GATE3,signal,PB14,R114,1,1,passive
+/Interface ativa do teclado/ROW_GATE4,signal,PB14,Q105,2,G,passive
+/Interface ativa do teclado/ROW_GATE4,signal,PB14,R105,2,2,passive
+/Interface ativa do teclado/ROW_GATE4,signal,PB14,R115,1,1,passive
+/Interface ativa do teclado/ROW_GATE5,signal,PB14,Q106,2,G,passive
+/Interface ativa do teclado/ROW_GATE5,signal,PB14,R106,2,2,passive
+/Interface ativa do teclado/ROW_GATE5,signal,PB14,R116,1,1,passive
+/Interface ativa do teclado/ROW_GATE6,signal,PB14,Q107,2,G,passive
+/Interface ativa do teclado/ROW_GATE6,signal,PB14,R107,2,2,passive
+/Interface ativa do teclado/ROW_GATE6,signal,PB14,R117,1,1,passive
+/Interface ativa do teclado/ROW_GATE7,signal,PB14,Q108,2,G,passive
+/Interface ativa do teclado/ROW_GATE7,signal,PB14,R108,2,2,passive
+/Interface ativa do teclado/ROW_GATE7,signal,PB14,R118,1,1,passive
+/Raster VGA/H0,signal,PB12,U203,14,QA,output
+/Raster VGA/H0,signal,PB13,U212,12,A0,input
+/Raster VGA/H1,signal,PB12,U203,13,QB,output
+/Raster VGA/H1,signal,PB13,U212,11,A1,input
+/Raster VGA/H2,signal,PB12,U203,12,QC,output
+/Raster VGA/H2,signal,PB13,U212,10,A2,input
+/Raster VGA/H3,signal,PB12,U203,11,QD,output
+/Raster VGA/H3,signal,PB13,U212,9,A3,input
+/Raster VGA/H4,signal,PB12,U204,14,QA,output
+/Raster VGA/H4,signal,PB13,U212,8,A4,input
+/Raster VGA/H5,signal,PB12,U204,13,QB,output
+/Raster VGA/H5,signal,PB13,U212,7,A5,input
+/Raster VGA/H6,signal,PB12,U204,12,QC,output
+/Raster VGA/H6,signal,PB13,U212,6,A6,input
+/Raster VGA/H7,signal,PB12,U204,11,QD,output
+/Raster VGA/H7,signal,PB13,U212,5,A7,input
+/Raster VGA/KEY_TERM_N,signal,PB13,U221,12,4A,input
+/Raster VGA/KEY_TERM_N,signal,PB13,U221,8,3Y,output
+/Raster VGA/LOCAL_POR_N,signal,PB02,U201,15,A6,input
+/Raster VGA/LOCAL_POR_N,signal,PB02,U201,17,A7,input
+/Raster VGA/LOCAL_POR_N,signal,PB13,U202,9,Q2,output
+/Raster VGA/LUT_D0,signal,PB13,U212,13,DQ0,output
+/Raster VGA/LUT_D0,signal,PB13,U213,3,D0,input
+/Raster VGA/LUT_D1,signal,PB13,U212,14,DQ1,output
+/Raster VGA/LUT_D1,signal,PB13,U213,4,D1,input
+/Raster VGA/LUT_D2,signal,PB13,U212,15,DQ2,output
+/Raster VGA/LUT_D2,signal,PB13,U213,7,D2,input
+/Raster VGA/LUT_D3,signal,PB13,U212,17,DQ3,output
+/Raster VGA/LUT_D3,signal,PB13,U213,8,D3,input
+/Raster VGA/LUT_D4,signal,PB13,U212,18,DQ4,output
+/Raster VGA/LUT_D4,signal,PB13,U213,13,D4,input
+/Raster VGA/LUT_D5,signal,PB13,U212,19,DQ5,output
+/Raster VGA/LUT_D5,signal,PB13,U213,14,D5,input
+/Raster VGA/LUT_D6,signal,PB13,U212,20,DQ6,output
+/Raster VGA/LUT_D6,signal,PB13,U213,17,D6,input
+/Raster VGA/LUT_D7,signal,PB13,U212,21,DQ7,output
+/Raster VGA/LUT_D7,signal,PB13,U213,18,D7,input
+/Raster VGA/POR_STAGE1_N,signal,PB13,U202,12,D2,input
+/Raster VGA/POR_STAGE1_N,signal,PB13,U202,5,Q1,output
+/Raster VGA/Q0_LINE,signal,PB12,U205,7,ENP,input
+/Raster VGA/Q0_LINE,signal,PB12,U206,7,ENP,input
+/Raster VGA/Q0_LINE,signal,PB12,U207,7,ENP,input
+/Raster VGA/Q0_LINE,signal,PB13,U213,2,Q0,output
+/Raster VGA/Q0_LINE,signal,PB13,U221,1,1A,input
+/Raster VGA/Q1_H_CARRY,signal,PB12,U204,7,ENP,input
+/Raster VGA/Q1_H_CARRY,signal,PB13,U213,5,Q1,output
+/Raster VGA/Q3_V_CARRY,signal,PB12,U206,10,ENT,input
+/Raster VGA/Q3_V_CARRY,signal,PB13,U213,9,Q3,output
+/Raster VGA/Q4_V_CARRY,signal,PB12,U207,10,ENT,input
+/Raster VGA/Q4_V_CARRY,signal,PB13,U213,12,Q4,output
+/Raster VGA/Q6_VSYNC,signal,PB13,U213,16,Q6,output
+/Raster VGA/Q6_VSYNC,signal,PB13,U221,4,2A,input
+/Raster VGA/RST_A_N,signal,PB02,U201,5,Y6,tri_state
+/Raster VGA/RST_A_N,signal,PB12,U203,1,CLR#,input
+/Raster VGA/RST_A_N,signal,PB12,U205,1,CLR#,input
+/Raster VGA/RST_A_N,signal,PB12,U206,1,CLR#,input
+/Raster VGA/V0,signal,PB12,U205,14,QA,output
+/Raster VGA/V0,signal,PB13,U212,27,A8,input
+/Raster VGA/V1,signal,PB12,U205,13,QB,output
+/Raster VGA/V1,signal,PB13,U212,26,A9,input
+/Raster VGA/V2,signal,PB12,U205,12,QC,output
+/Raster VGA/V2,signal,PB13,U212,23,A10,input
+/Raster VGA/V3,signal,PB12,U205,11,QD,output
+/Raster VGA/V3,signal,PB13,U212,25,A11,input
+/Raster VGA/V4,signal,PB12,U206,14,QA,output
+/Raster VGA/V4,signal,PB13,U212,4,A12,input
+/Raster VGA/V5,signal,PB12,U206,13,QB,output
+/Raster VGA/V5,signal,PB13,U212,28,A13,input
+/Raster VGA/V6,signal,PB12,U206,12,QC,output
+/Raster VGA/V6,signal,PB13,U212,29,A14,input
+/Raster VGA/V7,signal,PB12,U206,11,QD,output
+/Raster VGA/V7,signal,PB13,U212,3,A15,input
+/Raster VGA/V8,signal,PB12,U207,14,QA,output
+/Raster VGA/V8,signal,PB13,U212,2,A16,input
+/Raster VGA/V9,signal,PB12,U207,13,QB,output
+/Raster VGA/V9,signal,PB13,U212,30,A17,input
+/Saída VGA RGB332/RGB_BIT0,signal,MVGA,R301,1,1,passive
+/Saída VGA RGB332/RGB_BIT0,signal,PB16,U301,3,1Y,output
+/Saída VGA RGB332/RGB_BIT1,signal,MVGA,R302,1,1,passive
+/Saída VGA RGB332/RGB_BIT1,signal,PB16,U301,6,2Y,output
+/Saída VGA RGB332/RGB_BIT2,signal,MVGA,R303,1,1,passive
+/Saída VGA RGB332/RGB_BIT2,signal,PB16,U301,8,3Y,output
+/Saída VGA RGB332/RGB_BIT3,signal,MVGA,R304,1,1,passive
+/Saída VGA RGB332/RGB_BIT3,signal,PB16,U301,11,4Y,output
+/Saída VGA RGB332/RGB_BIT4,signal,MVGA,R305,1,1,passive
+/Saída VGA RGB332/RGB_BIT4,signal,PB16,U302,3,1Y,output
+/Saída VGA RGB332/RGB_BIT5,signal,MVGA,R306,1,1,passive
+/Saída VGA RGB332/RGB_BIT5,signal,PB16,U302,6,2Y,output
+/Saída VGA RGB332/VGA_BLUE,signal,MVGA,J301,3,BLUE,passive
+/Saída VGA RGB332/VGA_BLUE,signal,MVGA,R301,2,2,passive
+/Saída VGA RGB332/VGA_BLUE,signal,MVGA,R302,2,2,passive
+/Saída VGA RGB332/VGA_BLUE,signal,MVGA,TP304,1,TP,passive
+/Saída VGA RGB332/VGA_GREEN,signal,MVGA,J301,2,GREEN,passive
+/Saída VGA RGB332/VGA_GREEN,signal,MVGA,R303,2,2,passive
+/Saída VGA RGB332/VGA_GREEN,signal,MVGA,R304,2,2,passive
+/Saída VGA RGB332/VGA_GREEN,signal,MVGA,TP303,1,TP,passive
+/Saída VGA RGB332/VGA_HSYNC,signal,MVGA,J301,13,HSYNC,passive
+/Saída VGA RGB332/VGA_HSYNC,signal,MVGA,R313,2,2,passive
+/Saída VGA RGB332/VGA_HSYNC_DRIVE,signal,MVGA,R313,1,1,passive
+/Saída VGA RGB332/VGA_HSYNC_DRIVE,signal,PB16,U302,8,3Y,output
+/Saída VGA RGB332/VGA_RED,signal,MVGA,J301,1,RED,passive
+/Saída VGA RGB332/VGA_RED,signal,MVGA,R305,2,2,passive
+/Saída VGA RGB332/VGA_RED,signal,MVGA,R306,2,2,passive
+/Saída VGA RGB332/VGA_RED,signal,MVGA,TP302,1,TP,passive
+/Saída VGA RGB332/VGA_VSYNC,signal,MVGA,J301,14,VSYNC,passive
+/Saída VGA RGB332/VGA_VSYNC,signal,MVGA,R314,2,2,passive
+/Saída VGA RGB332/VGA_VSYNC_DRIVE,signal,MVGA,R314,1,1,passive
+/Saída VGA RGB332/VGA_VSYNC_DRIVE,signal,PB16,U302,11,4Y,output
+ACC0,signal,PB06,U20,12,A0,input
+ACC0,signal,PB06,U21,1,1A,input
+ACC0,signal,PB08,U31,19,Q0,output
+ACC1,signal,PB06,U20,11,A1,input
+ACC1,signal,PB06,U21,4,2A,input
+ACC1,signal,PB08,U31,18,Q1,output
+ACC2,signal,PB06,U20,10,A2,input
+ACC2,signal,PB06,U21,9,3A,input
+ACC2,signal,PB08,U31,17,Q2,output
+ACC3,signal,PB06,U20,9,A3,input
+ACC3,signal,PB06,U21,12,4A,input
+ACC3,signal,PB08,U31,16,Q3,output
+ACC4,signal,PB06,U20,8,A4,input
+ACC4,signal,PB06,U29,1,1A,input
+ACC4,signal,PB08,U31,15,Q4,output
+ACC5,signal,PB06,U20,7,A5,input
+ACC5,signal,PB06,U29,4,2A,input
+ACC5,signal,PB08,U31,14,Q5,output
+ACC6,signal,PB06,U20,6,A6,input
+ACC6,signal,PB06,U29,9,3A,input
+ACC6,signal,PB08,U31,13,Q6,output
+ACC7,signal,PB04,U16,1,1A,input
+ACC7,signal,PB04,U16,2,1B,input
+ACC7,signal,PB06,U20,5,A7,input
+ACC7,signal,PB06,U29,12,4A,input
+ACC7,signal,PB08,U31,12,Q7,output
+ADD0,signal,PB06,U20,13,DQ0,output
+ADD0,signal,PB07,U22,2,I0_0,input
+ADD1,signal,PB06,U20,14,DQ1,output
+ADD1,signal,PB07,U22,5,I0_1,input
+ADD2,signal,PB06,U20,15,DQ2,output
+ADD2,signal,PB07,U22,14,I0_2,input
+ADD3,signal,PB06,U20,17,DQ3,output
+ADD3,signal,PB07,U22,11,I0_3,input
+ADD4,signal,PB06,U20,18,DQ4,output
+ADD4,signal,PB07,U23,2,I0_0,input
+ADD5,signal,PB06,U20,19,DQ5,output
+ADD5,signal,PB07,U23,5,I0_1,input
+ADD6,signal,PB06,U20,20,DQ6,output
+ADD6,signal,PB07,U23,14,I0_2,input
+ADD7,signal,PB06,U20,21,DQ7,output
+ADD7,signal,PB07,U23,11,I0_3,input
+ALU_SEL0,signal,PB07,U22,4,Y0,output
+ALU_SEL0,signal,PB07,U24,5,I0_1,input
+ALU_SEL1,signal,PB07,U22,7,Y1,output
+ALU_SEL1,signal,PB07,U24,11,I1_1,input
+ALU_SEL2,signal,PB07,U22,12,Y2,output
+ALU_SEL2,signal,PB07,U25,5,I0_1,input
+ALU_SEL3,signal,PB07,U22,9,Y3,output
+ALU_SEL3,signal,PB07,U25,11,I1_1,input
+ALU_SEL4,signal,PB07,U23,4,Y0,output
+ALU_SEL4,signal,PB08,U26,5,I0_1,input
+ALU_SEL5,signal,PB07,U23,7,Y1,output
+ALU_SEL5,signal,PB08,U26,11,I1_1,input
+ALU_SEL6,signal,PB07,U23,12,Y2,output
+ALU_SEL6,signal,PB08,U27,5,I0_1,input
+ALU_SEL7,signal,PB07,U23,9,Y3,output
+ALU_SEL7,signal,PB08,U27,11,I1_1,input
+ATX_ADMIT,signal,PB01,U231,6,2Y,output
+ATX_ADMIT,signal,PB11,U54,10,3B,input
+ATX_FAULT_N,signal,PB01,U230,6,~{Q1},output
+ATX_FAULT_N,signal,PB11,U54,13,4B,input
+ATX_PERMIT,signal,PB01,U230,12,D2,input
+ATX_PERMIT,signal,PB11,U54,11,4Y,output
+ATX_PG_BAD,signal,PB15,U105,11,A5,input
+ATX_PG_BAD,signal,PB15,U105,8,Y4,output
+ATX_PG_BAD,signal,PB01,U230,3,CLK1,input
+ATX_PG_CLEAN,signal,PB15,U105,10,Y5,output
+ATX_PG_CLEAN,signal,PB11,U54,12,4A,input
+ATX_PG_RAW,signal,PB01,J60,1,1,passive
+ATX_PG_RAW,signal,PB01,R60,1,1,passive
+ATX_PG_RAW,signal,PB15,U105,9,A4,input
+ATX_POR_A_N,signal,PB02,U1,13,~{CLR2},input
+ATX_POR_A_N,signal,PB02,U1,4,~{PRE1},input
+ATX_POR_A_N,signal,PB02,U2,1,~{CLR1},input
+ATX_POR_A_N,signal,PB02,U2,13,~{CLR2},input
+ATX_POR_A_N,signal,PB01,U231,8,3Y,output
+ATX_POR_B_N,signal,PB01,U230,13,~{CLR2},input
+ATX_POR_B_N,signal,PB01,U231,11,4Y,output
+ATX_POR_B_N,signal,PB02,U3,1,~{CLR1},input
+ATX_POR_B_N,signal,PB02,U3,13,~{CLR2},input
+ATX_POR_B_N,signal,PB03,U8,1,~{CLR1},input
+ATX_POR_B_N,signal,PB03,U8,13,~{CLR2},input
+ATX_QUAL,signal,PB01,U230,9,Q2,output
+ATX_QUAL,signal,PB01,U231,2,1B,input
+ATX_QUAL,signal,PB01,U231,5,2B,input
+ATX_REQ_N,signal,PB01,U231,3,1Y,output
+ATX_REQ_N,signal,PB03,U8,2,D1,input
+BUS0,signal,PB07,U24,7,YA,output
+BUS0,signal,PB08,U30,2,D0,input
+BUS0,signal,PB08,U31,2,D0,input
+BUS0,signal,PB09,U32,2,D0,input
+BUS0,signal,PB09,U33,2,D0,input
+BUS0,signal,PB09,U34,2,D0,input
+BUS0,signal,PB10,U42,2,D0,input
+BUS1,signal,PB07,U24,9,YB,output
+BUS1,signal,PB08,U30,3,D1,input
+BUS1,signal,PB08,U31,3,D1,input
+BUS1,signal,PB09,U32,3,D1,input
+BUS1,signal,PB09,U33,3,D1,input
+BUS1,signal,PB09,U34,3,D1,input
+BUS1,signal,PB10,U42,3,D1,input
+BUS2,signal,PB07,U25,7,YA,output
+BUS2,signal,PB08,U30,4,D2,input
+BUS2,signal,PB08,U31,4,D2,input
+BUS2,signal,PB09,U32,4,D2,input
+BUS2,signal,PB09,U33,4,D2,input
+BUS2,signal,PB09,U34,4,D2,input
+BUS2,signal,PB10,U42,4,D2,input
+BUS3,signal,PB07,U25,9,YB,output
+BUS3,signal,PB08,U30,5,D3,input
+BUS3,signal,PB08,U31,5,D3,input
+BUS3,signal,PB09,U32,5,D3,input
+BUS3,signal,PB09,U33,5,D3,input
+BUS3,signal,PB09,U34,5,D3,input
+BUS3,signal,PB10,U42,5,D3,input
+BUS4,signal,PB08,U26,7,YA,output
+BUS4,signal,PB08,U30,6,D4,input
+BUS4,signal,PB08,U31,6,D4,input
+BUS4,signal,PB09,U32,6,D4,input
+BUS4,signal,PB09,U33,6,D4,input
+BUS4,signal,PB09,U34,6,D4,input
+BUS4,signal,PB10,U42,6,D4,input
+BUS5,signal,PB08,U26,9,YB,output
+BUS5,signal,PB08,U30,7,D5,input
+BUS5,signal,PB08,U31,7,D5,input
+BUS5,signal,PB09,U32,7,D5,input
+BUS5,signal,PB09,U33,7,D5,input
+BUS5,signal,PB09,U34,7,D5,input
+BUS5,signal,PB10,U42,7,D5,input
+BUS6,signal,PB08,U27,7,YA,output
+BUS6,signal,PB08,U30,8,D6,input
+BUS6,signal,PB08,U31,8,D6,input
+BUS6,signal,PB09,U32,8,D6,input
+BUS6,signal,PB09,U33,8,D6,input
+BUS6,signal,PB09,U34,8,D6,input
+BUS6,signal,PB10,U42,8,D6,input
+BUS7,signal,PB08,U27,9,YB,output
+BUS7,signal,PB08,U30,9,D7,input
+BUS7,signal,PB08,U31,9,D7,input
+BUS7,signal,PB09,U32,9,D7,input
+BUS7,signal,PB09,U33,9,D7,input
+BUS7,signal,PB09,U34,9,D7,input
+BUS7,signal,PB10,U42,9,D7,input
+CLK_31M25,signal,PB02,U1,11,CLK2,input
+CLK_31M25,signal,PB02,U1,3,CLK1,input
+CLK_31M25,signal,PB02,U2,11,CLK2,input
+CLK_31M25,signal,PB02,U2,3,CLK1,input
+CLK_31M25,signal,PB02,U3,11,CLK2,input
+CLK_31M25,signal,PB02,U3,3,CLK1,input
+CLK_31M25,signal,MCLK,U58,18,1Y1,tri_state
+CLK_ACC,signal,PB03,J4,2,2,passive
+CLK_ACC,signal,PB08,U31,11,CLK,input
+CLK_ACC,signal,PB03,U5,8,~{Q2},output
+CLK_CAPTURE,signal,PB03,U5,11,CLK2,input
+CLK_CAPTURE,signal,PB03,U5,3,CLK1,input
+CLK_CAPTURE,signal,PB01,U55,11,CLK2,input
+CLK_CAPTURE,signal,MCLK,U58,16,1Y2,tri_state
+CLK_CAPTURE,signal,PB03,U6,11,CLK2,input
+CLK_CAPTURE,signal,PB03,U6,3,CLK1,input
+CLK_CAPTURE,signal,PB03,U7,3,CLK1,input
+CLK_CAPTURE,signal,PB03,U9,11,CLK2,input
+CLK_EXT,signal,PB01,J1,3,3,passive
+CLK_EXT,signal,MCLK,J8,3,3,passive
+CLK_MAR_H,signal,PB03,J4,5,5,passive
+CLK_MAR_H,signal,PB09,U34,11,CLK,input
+CLK_MAR_H,signal,PB03,U7,6,~{Q1},output
+CLK_MAR_L,signal,PB03,J4,4,4,passive
+CLK_MAR_L,signal,PB09,U33,11,CLK,input
+CLK_MAR_L,signal,PB03,U6,8,~{Q2},output
+CLK_OPB,signal,PB03,J4,1,1,passive
+CLK_OPB,signal,PB08,U30,11,CLK,input
+CLK_OPB,signal,PB03,U5,6,~{Q1},output
+CLK_OUT,signal,PB03,J4,3,3,passive
+CLK_OUT,signal,PB09,U32,11,CLK,input
+CLK_OUT,signal,PB03,U6,6,~{Q1},output
+CLK_SOURCE,signal,MCLK,J8,2,2,passive
+CLK_SOURCE,signal,MCLK,R5,1,1,passive
+CLK_SOURCE,signal,MCLK,U58,2,1A1,input
+CLK_SOURCE,signal,MCLK,U58,4,1A2,input
+CLK_SOURCE,signal,MCLK,U58,6,1A3,input
+CLK_SRAM,signal,PB11,U45,3,CLK1,input
+CLK_SRAM,signal,PB11,U46,11,CLK2,input
+CLK_SRAM,signal,PB11,U46,3,CLK1,input
+CLK_SRAM,signal,PB11,U47,3,CLK1,input
+CLK_SRAM,signal,PB01,U55,3,CLK1,input
+CLK_SRAM,signal,MCLK,U58,14,1Y3,tri_state
+CLK_SRAM,signal,PB03,U9,3,CLK1,input
+DQ0,signal,PB10,U40,11,DQ0,bidirectional
+DQ0,signal,PB10,U42,19,Q0,output
+DQ0,signal,PB10,U51,2,A1,bidirectional
+DQ1,signal,PB10,U40,12,DQ1,bidirectional
+DQ1,signal,PB10,U42,18,Q1,output
+DQ1,signal,PB10,U51,3,A2,bidirectional
+DQ2,signal,PB10,U40,13,DQ2,bidirectional
+DQ2,signal,PB10,U42,17,Q2,output
+DQ2,signal,PB10,U51,4,A3,bidirectional
+DQ3,signal,PB10,U40,15,DQ3,bidirectional
+DQ3,signal,PB10,U42,16,Q3,output
+DQ3,signal,PB10,U51,5,A4,bidirectional
+DQ4,signal,PB10,U40,16,DQ4,bidirectional
+DQ4,signal,PB10,U42,15,Q4,output
+DQ4,signal,PB10,U51,6,A5,bidirectional
+DQ5,signal,PB10,U40,17,DQ5,bidirectional
+DQ5,signal,PB10,U42,14,Q5,output
+DQ5,signal,PB10,U51,7,A6,bidirectional
+DQ6,signal,PB10,U40,18,DQ6,bidirectional
+DQ6,signal,PB10,U42,13,Q6,output
+DQ6,signal,PB10,U51,8,A7,bidirectional
+DQ7,signal,PB10,U40,19,DQ7,bidirectional
+DQ7,signal,PB10,U42,12,Q7,output
+DQ7,signal,PB10,U51,9,A8,bidirectional
+DST5_PRE,signal,PB11,U44,3,I0_3,input
+DST5_PRE,signal,PB11,U44,5,I0_1,input
+DST5_PRE,signal,PB11,U44,6,I0_0,input
+DST5_PRE,signal,PB09,U48,3,1Y,output
+DST_ACC_N,signal,PB02,U4,14,~{Y1},output
+DST_ACC_N,signal,PB03,U5,12,D2,input
+DST_MAR_H_N,signal,PB02,U4,11,~{Y4},output
+DST_MAR_H_N,signal,PB03,U7,2,D1,input
+DST_MAR_L_N,signal,PB02,U4,12,~{Y3},output
+DST_MAR_L_N,signal,PB03,U6,12,D2,input
+DST_OPB_N,signal,PB02,U4,15,~{Y0},output
+DST_OPB_N,signal,PB03,U5,2,D1,input
+DST_OUT_N,signal,PB02,U4,13,~{Y2},output
+DST_OUT_N,signal,PB03,U6,2,D1,input
+EXEC_ALLOW,signal,PB01,U231,4,2A,input
+EXEC_ALLOW,signal,PB11,U54,3,1Y,output
+EXEC_ALLOW,signal,PB11,U54,5,2B,input
+FRAME_CLK,signal,PB15,U103,11,CP,input
+FRAME_CLK,signal,PB02,U3,9,Q2,output
+FRAME_CLK,signal,PB11,U45,11,CLK2,input
+FRAME_CLK,signal,PB03,U8,11,CLK2,input
+FRAME_CLK,signal,PB03,U8,3,CLK1,input
+GND,power,PB02,C1,2,2,passive
+GND,power,PB04,C10,2,2,passive
+GND,power,PB14,C101,2,2,passive
+GND,power,PB15,C102,2,2,passive
+GND,power,PB15,C103,2,2,passive
+GND,power,PB15,C104,2,2,passive
+GND,power,PB15,C105,2,2,passive
+GND,power,PB14,C107,2,2,passive
+GND,power,PB03,C108,2,2,passive
+GND,power,PB04,C11,2,2,passive
+GND,power,PB04,C12,2,2,passive
+GND,power,PB04,C13,2,2,passive
+GND,power,PB05,C14,2,2,passive
+GND,power,PB05,C15,2,2,passive
+GND,power,PB04,C16,2,2,passive
+GND,power,PB02,C2,2,2,passive
+GND,power,PB06,C20,2,2,passive
+GND,power,PB02,C201,2,2,passive
+GND,power,PB13,C202,2,2,passive
+GND,power,PB12,C203,2,2,passive
+GND,power,PB12,C204,2,2,passive
+GND,power,PB12,C205,2,2,passive
+GND,power,PB12,C206,2,2,passive
+GND,power,PB12,C207,2,2,passive
+GND,power,PB06,C21,2,2,passive
+GND,power,PB13,C212,2,2,passive
+GND,power,PB13,C213,2,2,passive
+GND,power,PB07,C22,2,2,passive
+GND,power,PB13,C221,2,2,passive
+GND,power,PB13,C224,2,2,passive
+GND,power,PB07,C23,2,2,passive
+GND,power,PB01,C230,2,2,passive
+GND,power,PB01,C231,2,2,passive
+GND,power,PB07,C24,2,2,passive
+GND,power,PB07,C25,2,2,passive
+GND,power,PB08,C26,2,2,passive
+GND,power,PB08,C27,2,2,passive
+GND,power,PB06,C29,2,2,passive
+GND,power,PB02,C3,2,2,passive
+GND,power,PB08,C30,2,2,passive
+GND,power,PB16,C301,2,2,passive
+GND,power,PB16,C302,2,2,passive
+GND,power,PB16,C307,2,2,passive
+GND,power,PB16,C308,2,2,passive
+GND,power,PB08,C31,2,2,passive
+GND,power,PB09,C32,2,2,passive
+GND,power,PB09,C33,2,2,passive
+GND,power,PB09,C34,2,2,passive
+GND,power,PB02,C4,2,2,passive
+GND,power,PB10,C40,2,2,passive
+GND,power,PB10,C42,2,2,passive
+GND,power,PB11,C44,2,2,passive
+GND,power,PB11,C45,2,2,passive
+GND,power,PB11,C46,2,2,passive
+GND,power,PB11,C47,2,2,passive
+GND,power,PB09,C48,2,2,passive
+GND,power,PB09,C49,2,2,passive
+GND,power,PB03,C5,2,2,passive
+GND,power,PB10,C51,2,2,passive
+GND,power,PB11,C54,2,2,passive
+GND,power,PB01,C55,2,2,passive
+GND,power,MCLK,C56,2,2,passive
+GND,power,PB01,C57,2,2,passive
+GND,power,MCLK,C58,2,2,passive
+GND,power,PB01,C59,2,2,passive
+GND,power,PB03,C6,2,2,passive
+GND,power,PB01,C60,2,2,passive
+GND,power,PB01,C61,2,2,passive
+GND,power,MCLK,C62,2,2,passive
+GND,power,PB01,C63,2,2,passive
+GND,power,PB01,C64,2,2,passive
+GND,power,PB01,C65,2,2,passive
+GND,power,PB01,C66,2,2,passive
+GND,power,PB01,C67,2,2,passive
+GND,power,PB03,C7,2,2,passive
+GND,power,PB03,C8,2,2,passive
+GND,power,PB03,C9,2,2,passive
+GND,power,PB01,J1,2,2,passive
+GND,power,PB14,J101,10,10,passive
+GND,power,PB14,J101,19,19,passive
+GND,power,PB14,J101,20,20,passive
+GND,power,PB14,J101,9,9,passive
+GND,power,MVGA,J301,10,SYNC_RTN,passive
+GND,power,MVGA,J301,16,SHIELD,passive
+GND,power,MVGA,J301,5,GND,passive
+GND,power,MVGA,J301,6,RED_RTN,passive
+GND,power,MVGA,J301,7,GREEN_RTN,passive
+GND,power,MVGA,J301,8,BLUE_RTN,passive
+GND,power,PB01,J60,2,2,passive
+GND,power,PB09,J7,3,3,passive
+GND,power,PB14,Q101,1,S,passive
+GND,power,PB14,Q102,1,S,passive
+GND,power,PB14,Q103,1,S,passive
+GND,power,PB14,Q104,1,S,passive
+GND,power,PB14,Q105,1,S,passive
+GND,power,PB14,Q106,1,S,passive
+GND,power,PB14,Q107,1,S,passive
+GND,power,PB14,Q108,1,S,passive
+GND,power,PB10,Q51,1,E,passive
+GND,power,PB14,R111,2,2,passive
+GND,power,PB14,R112,2,2,passive
+GND,power,PB14,R113,2,2,passive
+GND,power,PB14,R114,2,2,passive
+GND,power,PB14,R115,2,2,passive
+GND,power,PB14,R116,2,2,passive
+GND,power,PB14,R117,2,2,passive
+GND,power,PB14,R118,2,2,passive
+GND,power,MCLK,R5,2,2,passive
+GND,power,PB10,R52,2,2,passive
+GND,power,PB01,R60,2,2,passive
+GND,power,PB02,U1,7,GND,power_in
+GND,power,PB04,U10,8,GND,power_in
+GND,power,PB14,U101,10,GND,power_in
+GND,power,PB15,U102,10,GND,power_in
+GND,power,PB15,U103,10,GND,power_in
+GND,power,PB15,U104,7,GND,power_in
+GND,power,PB15,U105,7,GND,power_in
+GND,power,PB03,U107,3,C,input
+GND,power,PB03,U107,5,~{G2B},input
+GND,power,PB03,U107,8,GND,power_in
+GND,power,PB04,U11,8,GND,power_in
+GND,power,PB04,U12,8,GND,power_in
+GND,power,PB04,U13,8,GND,power_in
+GND,power,PB05,U14,16,VSS,power_in
+GND,power,PB05,U14,2,A16,input
+GND,power,PB05,U14,22,CE#,input
+GND,power,PB05,U14,24,OE#,input
+GND,power,PB05,U14,30,A17,input
+GND,power,PB05,U15,16,VSS,power_in
+GND,power,PB05,U15,2,A16,input
+GND,power,PB05,U15,22,CE#,input
+GND,power,PB05,U15,24,OE#,input
+GND,power,PB05,U15,30,A17,input
+GND,power,PB04,U16,7,GND,power_in
+GND,power,PB02,U2,7,GND,power_in
+GND,power,PB06,U20,16,VSS,power_in
+GND,power,PB06,U20,2,A16,input
+GND,power,PB06,U20,22,CE#,input
+GND,power,PB06,U20,24,OE#,input
+GND,power,PB06,U20,30,A17,input
+GND,power,PB02,U201,1,1OE#,input
+GND,power,PB02,U201,10,GND,power_in
+GND,power,PB02,U201,19,2OE#,input
+GND,power,PB13,U202,7,GND,power_in
+GND,power,PB12,U203,3,A,input
+GND,power,PB12,U203,4,B,input
+GND,power,PB12,U203,5,C,input
+GND,power,PB12,U203,6,D,input
+GND,power,PB12,U203,8,GND,power_in
+GND,power,PB12,U204,3,A,input
+GND,power,PB12,U204,4,B,input
+GND,power,PB12,U204,5,C,input
+GND,power,PB12,U204,6,D,input
+GND,power,PB12,U204,8,GND,power_in
+GND,power,PB12,U205,3,A,input
+GND,power,PB12,U205,4,B,input
+GND,power,PB12,U205,5,C,input
+GND,power,PB12,U205,6,D,input
+GND,power,PB12,U205,8,GND,power_in
+GND,power,PB12,U206,3,A,input
+GND,power,PB12,U206,4,B,input
+GND,power,PB12,U206,5,C,input
+GND,power,PB12,U206,6,D,input
+GND,power,PB12,U206,8,GND,power_in
+GND,power,PB12,U207,3,A,input
+GND,power,PB12,U207,4,B,input
+GND,power,PB12,U207,5,C,input
+GND,power,PB12,U207,6,D,input
+GND,power,PB12,U207,8,GND,power_in
+GND,power,PB06,U21,7,GND,power_in
+GND,power,PB13,U212,16,VSS,power_in
+GND,power,PB13,U212,22,CE#,input
+GND,power,PB13,U212,24,OE#,input
+GND,power,PB13,U213,10,GND,power_in
+GND,power,PB07,U22,15,E_N,input
+GND,power,PB07,U22,8,GND,power_in
+GND,power,PB13,U221,7,GND,power_in
+GND,power,PB07,U23,15,E_N,input
+GND,power,PB07,U23,8,GND,power_in
+GND,power,PB01,U230,7,GND,power_in
+GND,power,PB01,U231,7,GND,power_in
+GND,power,PB07,U24,1,EA_N,input
+GND,power,PB07,U24,15,EB_N,input
+GND,power,PB07,U24,8,GND,power_in
+GND,power,PB07,U25,1,EA_N,input
+GND,power,PB07,U25,15,EB_N,input
+GND,power,PB07,U25,8,GND,power_in
+GND,power,PB08,U26,1,EA_N,input
+GND,power,PB08,U26,15,EB_N,input
+GND,power,PB08,U26,8,GND,power_in
+GND,power,PB08,U27,1,EA_N,input
+GND,power,PB08,U27,15,EB_N,input
+GND,power,PB08,U27,8,GND,power_in
+GND,power,PB06,U29,7,GND,power_in
+GND,power,PB02,U3,7,GND,power_in
+GND,power,PB08,U30,1,OE#,input
+GND,power,PB08,U30,10,GND,power_in
+GND,power,PB16,U301,7,GND,power_in
+GND,power,PB16,U302,7,GND,power_in
+GND,power,PB08,U31,1,OE#,input
+GND,power,PB08,U31,10,GND,power_in
+GND,power,PB09,U32,1,OE#,input
+GND,power,PB09,U32,10,GND,power_in
+GND,power,PB09,U33,1,OE#,input
+GND,power,PB09,U33,10,GND,power_in
+GND,power,PB09,U34,1,OE#,input
+GND,power,PB09,U34,10,GND,power_in
+GND,power,PB02,U4,8,GND,power_in
+GND,power,PB10,U40,14,VSS,power_in
+GND,power,PB10,U42,10,GND,power_in
+GND,power,PB11,U44,10,I1_0,input
+GND,power,PB11,U44,11,I1_1,input
+GND,power,PB11,U44,12,I1_2,input
+GND,power,PB11,U44,13,I1_3,input
+GND,power,PB11,U44,4,I0_2,input
+GND,power,PB11,U44,8,GND,power_in
+GND,power,PB11,U45,7,GND,power_in
+GND,power,PB11,U46,7,GND,power_in
+GND,power,PB11,U47,11,CLK2,input
+GND,power,PB11,U47,12,D2,input
+GND,power,PB11,U47,13,~{CLR2},input
+GND,power,PB11,U47,7,GND,power_in
+GND,power,PB09,U48,7,GND,power_in
+GND,power,PB09,U49,7,GND,power_in
+GND,power,PB03,U5,7,GND,power_in
+GND,power,PB10,U51,10,GND,power_in
+GND,power,PB11,U54,7,GND,power_in
+GND,power,PB01,U55,7,GND,power_in
+GND,power,PB01,U57,2,GND,power_in
+GND,power,MCLK,U58,1,1OE#,input
+GND,power,MCLK,U58,10,GND,power_in
+GND,power,MCLK,U58,11,2A1,input
+GND,power,MCLK,U58,13,2A2,input
+GND,power,MCLK,U58,15,2A3,input
+GND,power,MCLK,U58,17,2A4,input
+GND,power,MCLK,U58,19,2OE#,input
+GND,power,MCLK,U58,8,1A4,input
+GND,power,PB01,U59,3,VSS,power_in
+GND,power,PB03,U6,7,GND,power_in
+GND,power,PB03,U7,7,GND,power_in
+GND,power,PB03,U8,7,GND,power_in
+GND,power,PB03,U9,7,GND,power_in
+GND,power,MCLK,X56,7,GND,power_in
+H_CLK,signal,PB02,J2,5,5,passive
+H_CLK,signal,PB02,U201,18,Y0,tri_state
+H_CLK,signal,PB12,U203,2,CLK,input
+H_CLK,signal,PB12,U204,2,CLK,input
+H_LOAD_N,signal,PB12,U203,9,LOAD#,input
+H_LOAD_N,signal,PB12,U204,9,LOAD#,input
+H_LOAD_N,signal,PB13,U221,3,1Y,output
+IMM0,signal,PB04,U10,3,A,input
+IMM0,signal,PB14,U101,3,D0,input
+IMM0,signal,PB05,U15,13,DQ0,output
+IMM0,signal,PB07,U24,6,I0_0,input
+IMM1,signal,PB04,U10,4,B,input
+IMM1,signal,PB14,U101,4,D1,input
+IMM1,signal,PB05,U15,14,DQ1,output
+IMM1,signal,PB07,U24,10,I1_0,input
+IMM2,signal,PB04,U10,5,C,input
+IMM2,signal,PB14,U101,7,D2,input
+IMM2,signal,PB05,U15,15,DQ2,output
+IMM2,signal,PB07,U25,6,I0_0,input
+IMM3,signal,PB04,U10,6,D,input
+IMM3,signal,PB14,U101,8,D3,input
+IMM3,signal,PB05,U15,17,DQ3,output
+IMM3,signal,PB07,U25,10,I1_0,input
+IMM4,signal,PB14,U101,13,D4,input
+IMM4,signal,PB04,U11,3,A,input
+IMM4,signal,PB05,U15,18,DQ4,output
+IMM4,signal,PB08,U26,6,I0_0,input
+IMM5,signal,PB14,U101,14,D5,input
+IMM5,signal,PB04,U11,4,B,input
+IMM5,signal,PB05,U15,19,DQ5,output
+IMM5,signal,PB08,U26,10,I1_0,input
+IMM6,signal,PB14,U101,17,D6,input
+IMM6,signal,PB04,U11,5,C,input
+IMM6,signal,PB05,U15,20,DQ6,output
+IMM6,signal,PB08,U27,6,I0_0,input
+IMM7,signal,PB14,U101,18,D7,input
+IMM7,signal,PB04,U11,6,D,input
+IMM7,signal,PB05,U15,21,DQ7,output
+IMM7,signal,PB08,U27,10,I1_0,input
+IN0,signal,PB15,U103,2,Q0,output
+IN0,signal,PB07,U24,3,I0_3,input
+IN1,signal,PB15,U103,5,Q1,output
+IN1,signal,PB07,U24,13,I1_3,input
+IN2,signal,PB15,U103,6,Q2,output
+IN2,signal,PB07,U25,3,I0_3,input
+IN3,signal,PB15,U103,9,Q3,output
+IN3,signal,PB07,U25,13,I1_3,input
+IN4,signal,PB15,U103,12,Q4,output
+IN4,signal,PB08,U26,3,I0_3,input
+IN5,signal,PB15,U103,15,Q5,output
+IN5,signal,PB08,U26,13,I1_3,input
+IN6,signal,PB15,U103,16,Q6,output
+IN6,signal,PB08,U27,3,I0_3,input
+IN7,signal,PB15,U103,19,Q7,output
+IN7,signal,PB08,U27,13,I1_3,input
+JUMP_GROUP,signal,PB04,U16,10,3B,input
+JUMP_GROUP,signal,PB09,U48,8,3Y,output
+JUMP_OK,signal,PB04,U16,6,2Y,output
+JUMP_OK,signal,PB04,U16,9,3A,input
+KBD_INPUT_RUN_N,signal,PB15,U102,1,MR_N,input
+KBD_INPUT_RUN_N,signal,PB15,U103,1,MR_N,input
+KBD_INPUT_RUN_N,signal,PB03,U7,9,Q2,output
+KEY_MUX7,signal,PB15,U102,18,D7,input
+KEY_MUX7,signal,PB13,U221,11,4Y,output
+KEY_RAW7,signal,PB15,U105,4,Y2,output
+KEY_RAW7,signal,PB13,U221,9,3A,input
+KSEL_CLK,signal,PB14,U101,11,CP,input
+KSEL_CLK,signal,PB03,U9,8,~{Q2},output
+KSEL_D_N,signal,PB03,U107,14,~{Y1},output
+KSEL_D_N,signal,PB03,U9,12,D2,input
+MAR_H0,signal,PB04,U12,3,A,input
+MAR_H0,signal,PB09,U34,19,Q0,output
+MAR_H0,signal,PB10,U40,25,A8,input
+MAR_H1,signal,PB04,U12,4,B,input
+MAR_H1,signal,PB09,U34,18,Q1,output
+MAR_H1,signal,PB10,U40,24,A9,input
+MAR_H2,signal,PB04,U12,5,C,input
+MAR_H2,signal,PB09,U34,17,Q2,output
+MAR_H2,signal,PB10,U40,21,A10,input
+MAR_H3,signal,PB04,U12,6,D,input
+MAR_H3,signal,PB09,U34,16,Q3,output
+MAR_H3,signal,PB10,U40,23,A11,input
+MAR_H4,signal,PB04,U13,3,A,input
+MAR_H4,signal,PB09,U34,15,Q4,output
+MAR_H4,signal,PB10,U40,2,A12,input
+MAR_H5,signal,PB04,U13,4,B,input
+MAR_H5,signal,PB09,U34,14,Q5,output
+MAR_H5,signal,PB10,U40,26,A13,input
+MAR_H6,signal,PB04,U13,5,C,input
+MAR_H6,signal,PB09,U34,13,Q6,output
+MAR_H6,signal,PB10,U40,1,A14,input
+MAR_H7,signal,PB15,U105,5,A3,input
+MAR_H7,signal,PB04,U13,6,D,input
+MAR_H7,signal,PB04,U16,12,4A,input
+MAR_H7,signal,PB09,U34,12,Q7,output
+MAR_L0,signal,PB09,U33,19,Q0,output
+MAR_L0,signal,PB10,U40,10,A0,input
+MAR_L1,signal,PB09,U33,18,Q1,output
+MAR_L1,signal,PB10,U40,9,A1,input
+MAR_L2,signal,PB09,U33,17,Q2,output
+MAR_L2,signal,PB10,U40,8,A2,input
+MAR_L3,signal,PB09,U33,16,Q3,output
+MAR_L3,signal,PB10,U40,7,A3,input
+MAR_L4,signal,PB09,U33,15,Q4,output
+MAR_L4,signal,PB10,U40,6,A4,input
+MAR_L5,signal,PB09,U33,14,Q5,output
+MAR_L5,signal,PB10,U40,5,A5,input
+MAR_L6,signal,PB09,U33,13,Q6,output
+MAR_L6,signal,PB10,U40,4,A6,input
+MAR_L7,signal,PB09,U33,12,Q7,output
+MAR_L7,signal,PB10,U40,3,A7,input
+MEM_DATA0,signal,PB07,U24,4,I0_2,input
+MEM_DATA0,signal,PB10,U51,18,B1,bidirectional
+MEM_DATA1,signal,PB07,U24,12,I1_2,input
+MEM_DATA1,signal,PB10,U51,17,B2,bidirectional
+MEM_DATA2,signal,PB07,U25,4,I0_2,input
+MEM_DATA2,signal,PB10,U51,16,B3,bidirectional
+MEM_DATA3,signal,PB07,U25,12,I1_2,input
+MEM_DATA3,signal,PB10,U51,15,B4,bidirectional
+MEM_DATA4,signal,PB08,U26,4,I0_2,input
+MEM_DATA4,signal,PB10,U51,14,B5,bidirectional
+MEM_DATA5,signal,PB08,U26,12,I1_2,input
+MEM_DATA5,signal,PB10,U51,13,B6,bidirectional
+MEM_DATA6,signal,PB08,U27,4,I0_2,input
+MEM_DATA6,signal,PB10,U51,12,B7,bidirectional
+MEM_DATA7,signal,PB08,U27,12,I1_2,input
+MEM_DATA7,signal,PB10,U51,11,B8,bidirectional
+NAND0,signal,PB06,U21,3,1Y,output
+NAND0,signal,PB07,U22,3,I1_0,input
+NAND1,signal,PB06,U21,6,2Y,output
+NAND1,signal,PB07,U22,6,I1_1,input
+NAND2,signal,PB06,U21,8,3Y,output
+NAND2,signal,PB07,U22,13,I1_2,input
+NAND3,signal,PB06,U21,11,4Y,output
+NAND3,signal,PB07,U22,10,I1_3,input
+NAND4,signal,PB07,U23,3,I1_0,input
+NAND4,signal,PB06,U29,3,1Y,output
+NAND5,signal,PB07,U23,6,I1_1,input
+NAND5,signal,PB06,U29,6,2Y,output
+NAND6,signal,PB07,U23,13,I1_2,input
+NAND6,signal,PB06,U29,8,3Y,output
+NAND7,signal,PB07,U23,10,I1_3,input
+NAND7,signal,PB06,U29,11,4Y,output
+NEG_N,signal,PB04,U16,3,1Y,output
+NEG_N,signal,PB04,U16,5,2B,input
+OP0,signal,PB05,U14,13,DQ0,output
+OP0,signal,PB07,U24,14,S0,input
+OP0,signal,PB07,U25,14,S0,input
+OP0,signal,PB08,U26,14,S0,input
+OP0,signal,PB08,U27,14,S0,input
+OP0,signal,PB11,U44,14,S0,input
+OP1,signal,PB05,U14,14,DQ1,output
+OP1,signal,PB07,U24,2,S1,input
+OP1,signal,PB07,U25,2,S1,input
+OP1,signal,PB08,U26,2,S1,input
+OP1,signal,PB08,U27,2,S1,input
+OP1,signal,PB11,U44,2,S1,input
+OP2,signal,PB02,J3,1,1,passive
+OP2,signal,PB05,U14,15,DQ2,output
+OP2,signal,PB04,U16,4,2A,input
+OP2,signal,PB02,U4,1,A,input
+OP2,signal,PB09,U48,2,1B,input
+OP3,signal,PB02,J3,2,2,passive
+OP3,signal,PB05,U14,17,DQ3,output
+OP3,signal,PB02,U4,2,B,input
+OP3,signal,PB11,U44,1,EA_N,input
+OP3,signal,PB09,U48,9,3A,input
+OP4,signal,PB02,J3,3,3,passive
+OP4,signal,PB05,U14,18,DQ4,output
+OP4,signal,PB02,U4,3,C,input
+OP4,signal,PB09,U48,1,1A,input
+OP4,signal,PB09,U48,10,3B,input
+OP5,signal,PB05,U14,19,DQ5,output
+OP5,signal,PB07,U22,1,S,input
+OP5,signal,PB07,U23,1,S,input
+OP6,signal,PB03,U107,1,A,input
+OP6,signal,PB05,U14,20,DQ6,output
+OP6,signal,PB02,U4,5,~{G2B},input
+OP7,signal,PB03,U107,2,B,input
+OP7,signal,PB05,U14,21,DQ7,output
+OPB0,signal,PB06,U20,27,A8,input
+OPB0,signal,PB06,U21,2,1B,input
+OPB0,signal,PB08,U30,19,Q0,output
+OPB1,signal,PB06,U20,26,A9,input
+OPB1,signal,PB06,U21,5,2B,input
+OPB1,signal,PB08,U30,18,Q1,output
+OPB2,signal,PB06,U20,23,A10,input
+OPB2,signal,PB06,U21,10,3B,input
+OPB2,signal,PB08,U30,17,Q2,output
+OPB3,signal,PB06,U20,25,A11,input
+OPB3,signal,PB06,U21,13,4B,input
+OPB3,signal,PB08,U30,16,Q3,output
+OPB4,signal,PB06,U20,4,A12,input
+OPB4,signal,PB06,U29,2,1B,input
+OPB4,signal,PB08,U30,15,Q4,output
+OPB5,signal,PB06,U20,28,A13,input
+OPB5,signal,PB06,U29,5,2B,input
+OPB5,signal,PB08,U30,14,Q5,output
+OPB6,signal,PB06,U20,29,A14,input
+OPB6,signal,PB06,U29,10,3B,input
+OPB6,signal,PB08,U30,13,Q6,output
+OPB7,signal,PB06,U20,3,A15,input
+OPB7,signal,PB06,U29,13,4B,input
+OPB7,signal,PB08,U30,12,Q7,output
+OUT0,signal,PB09,J6,1,1,passive
+OUT0,signal,PB16,U301,1,1A,input
+OUT0,signal,PB09,U32,19,Q0,output
+OUT1,signal,PB09,J6,2,2,passive
+OUT1,signal,PB16,U301,4,2A,input
+OUT1,signal,PB09,U32,18,Q1,output
+OUT2,signal,PB09,J6,3,3,passive
+OUT2,signal,PB16,U301,9,3A,input
+OUT2,signal,PB09,U32,17,Q2,output
+OUT3,signal,PB09,J6,4,4,passive
+OUT3,signal,PB16,U301,12,4A,input
+OUT3,signal,PB09,U32,16,Q3,output
+OUT4,signal,PB09,J6,5,5,passive
+OUT4,signal,PB16,U302,1,1A,input
+OUT4,signal,PB09,U32,15,Q4,output
+OUT5,signal,PB09,J6,6,6,passive
+OUT5,signal,PB16,U302,4,2A,input
+OUT5,signal,PB09,U32,14,Q5,output
+OUT6,signal,PB09,J7,1,1,passive
+OUT6,signal,PB09,U32,13,Q6,output
+OUT7,signal,PB09,J7,2,2,passive
+OUT7,signal,PB09,U32,12,Q7,output
+PC0,signal,PB04,U10,14,QA,output
+PC0,signal,PB05,U14,12,A0,input
+PC0,signal,PB05,U15,12,A0,input
+PC1,signal,PB04,U10,13,QB,output
+PC1,signal,PB05,U14,11,A1,input
+PC1,signal,PB05,U15,11,A1,input
+PC2,signal,PB04,U10,12,QC,output
+PC2,signal,PB05,U14,10,A2,input
+PC2,signal,PB05,U15,10,A2,input
+PC3,signal,PB04,U10,11,QD,output
+PC3,signal,PB05,U14,9,A3,input
+PC3,signal,PB05,U15,9,A3,input
+PC4,signal,PB04,U11,14,QA,output
+PC4,signal,PB05,U14,8,A4,input
+PC4,signal,PB05,U15,8,A4,input
+PC5,signal,PB04,U11,13,QB,output
+PC5,signal,PB05,U14,7,A5,input
+PC5,signal,PB05,U15,7,A5,input
+PC6,signal,PB04,U11,12,QC,output
+PC6,signal,PB05,U14,6,A6,input
+PC6,signal,PB05,U15,6,A6,input
+PC7,signal,PB04,U11,11,QD,output
+PC7,signal,PB05,U14,5,A7,input
+PC7,signal,PB05,U15,5,A7,input
+PC8,signal,PB04,U12,14,QA,output
+PC8,signal,PB05,U14,27,A8,input
+PC8,signal,PB05,U15,27,A8,input
+PC9,signal,PB04,U12,13,QB,output
+PC9,signal,PB05,U14,26,A9,input
+PC9,signal,PB05,U15,26,A9,input
+PC10,signal,PB04,U12,12,QC,output
+PC10,signal,PB05,U14,23,A10,input
+PC10,signal,PB05,U15,23,A10,input
+PC11,signal,PB04,U12,11,QD,output
+PC11,signal,PB05,U14,25,A11,input
+PC11,signal,PB05,U15,25,A11,input
+PC12,signal,PB04,U13,14,QA,output
+PC12,signal,PB05,U14,4,A12,input
+PC12,signal,PB05,U15,4,A12,input
+PC13,signal,PB04,U13,13,QB,output
+PC13,signal,PB05,U14,28,A13,input
+PC13,signal,PB05,U15,28,A13,input
+PC14,signal,PB04,U13,12,QC,output
+PC14,signal,PB05,U14,29,A14,input
+PC14,signal,PB05,U15,29,A14,input
+PC15,signal,PB04,U13,11,QD,output
+PC15,signal,PB05,U14,3,A15,input
+PC15,signal,PB05,U15,3,A15,input
+PC_CLK,signal,PB02,J2,6,6,passive
+PC_CLK,signal,PB04,U10,2,CLK,input
+PC_CLK,signal,PB04,U11,2,CLK,input
+PC_CLK,signal,PB04,U12,2,CLK,input
+PC_CLK,signal,PB04,U13,2,CLK,input
+PC_CLK,signal,PB03,U9,5,Q1,output
+PC_LOAD_N,signal,PB04,U10,9,LOAD#,input
+PC_LOAD_N,signal,PB04,U11,9,LOAD#,input
+PC_LOAD_N,signal,PB04,U12,9,LOAD#,input
+PC_LOAD_N,signal,PB04,U13,9,LOAD#,input
+PC_LOAD_N,signal,PB04,U16,8,3Y,output
+PC_STEP,signal,PB11,U54,6,2Y,output
+PC_STEP,signal,PB03,U9,2,D1,input
+PENDING,signal,PB11,U45,9,Q2,output
+PENDING,signal,PB09,U48,4,2A,input
+PENDING,signal,PB09,U49,13,1C,input
+PENDING_N,signal,PB11,U45,8,~{Q2},output
+PENDING_N,signal,PB09,U49,5,2C,input
+PH0,signal,PB02,J2,1,1,passive
+PH0,signal,PB02,U1,12,D2,input
+PH0,signal,PB02,U1,5,Q1,output
+PH0,signal,PB02,U201,13,A5,input
+PH0_N,signal,PB02,U1,6,~{Q1},output
+PH0_N,signal,PB09,U49,1,1A,input
+PH0_N,signal,PB09,U49,3,2A,input
+PH1,signal,PB02,U1,9,Q2,output
+PH1,signal,PB15,U102,11,CP,input
+PH1,signal,PB02,U2,2,D1,input
+PH1,signal,PB02,U201,11,A4,input
+PH1,signal,PB09,U48,5,2B,input
+PH1_PROBE,signal,PB02,J2,2,2,passive
+PH1_PROBE,signal,PB02,U201,9,Y4,tri_state
+PH2,signal,PB02,J2,3,3,passive
+PH2,signal,PB02,U2,12,D2,input
+PH2,signal,PB02,U2,5,Q1,output
+PH2,signal,PB02,U201,8,A3,input
+PH2,signal,PB01,U230,11,CLK2,input
+PH3,signal,PB03,U107,6,G1,input
+PH3,signal,PB02,U2,9,Q2,output
+PH3,signal,PB02,U201,6,A2,input
+PH3,signal,PB02,U3,2,D1,input
+PH3,signal,PB02,U4,6,G1,input
+PH3_AUX,signal,PB02,J2,4,4,passive
+PH3_AUX,signal,PB02,U201,14,Y2,tri_state
+PH3_AUX,signal,PB03,U7,11,CLK2,input
+PH4,signal,PB02,U1,2,D1,input
+PH4,signal,PB02,U201,2,A0,input
+PH4,signal,PB02,U201,4,A1,input
+PH4,signal,PB02,U3,12,D2,input
+PH4,signal,PB02,U3,5,Q1,output
+PH4,signal,PB11,U54,4,2A,input
+PH4_N,signal,PB02,U3,6,~{Q1},output
+PH4_N,signal,PB09,U49,2,1B,input
+PH4_N,signal,PB09,U49,4,2B,input
+POR_N,signal,PB10,R51,1,1,passive
+POR_N,signal,PB13,U202,1,~{CLR1},input
+POR_N,signal,PB13,U202,13,~{CLR2},input
+POR_N,signal,PB01,U230,1,~{CLR1},input
+POR_N,signal,PB01,U231,12,4A,input
+POR_N,signal,PB01,U231,9,3A,input
+POR_N,signal,PB01,U55,9,Q2,output
+POR_STAGE,signal,PB01,U55,12,D2,input
+POR_STAGE,signal,PB01,U55,5,Q1,output
+POWER_GOOD_N,signal,PB01,U55,1,~{CLR1},input
+POWER_GOOD_N,signal,PB01,U55,13,~{CLR2},input
+POWER_GOOD_N,signal,PB01,U59,1,RESET#,output
+Q5_HSYNC,signal,PB15,U105,13,A6,input
+Q5_HSYNC,signal,PB13,U213,15,Q5,output
+RAM_CE_N,signal,PB10,U40,20,CE#,input
+RAM_CE_N,signal,PB01,U55,8,~{Q2},output
+RAM_OE_N,signal,PB10,U40,22,OE#,input
+RAM_OE_N,signal,PB11,U46,8,~{Q2},output
+RAM_WE_N,signal,PB10,U40,27,WE#,input
+RAM_WE_N,signal,PB11,U47,6,~{Q1},output
+RCO0,signal,PB04,U10,15,RCO,output
+RCO0,signal,PB04,U11,10,ENT,input
+RCO1,signal,PB04,U11,15,RCO,output
+RCO1,signal,PB04,U12,10,ENT,input
+RCO2,signal,PB04,U12,15,RCO,output
+RCO2,signal,PB04,U13,10,ENT,input
+READ_WINDOW_D,signal,PB11,U46,12,D2,input
+READ_WINDOW_D,signal,PB09,U49,6,2Y,output
+RELEASE_CLK,signal,PB02,U201,7,Y5,tri_state
+RELEASE_CLK,signal,PB13,U202,11,CLK2,input
+RELEASE_CLK,signal,PB13,U202,3,CLK1,input
+REQ_BLOCK,signal,PB03,U107,4,~{G2A},input
+REQ_BLOCK,signal,PB02,U4,4,~{G2A},input
+REQ_BLOCK,signal,PB03,U8,6,~{Q1},output
+REQ_SAMPLE_N,signal,PB11,U54,1,1A,input
+REQ_SAMPLE_N,signal,PB03,U8,12,D2,input
+REQ_SAMPLE_N,signal,PB03,U8,5,Q1,output
+RESET_REQ_N,signal,PB01,J1,4,4,passive
+RESET_REQ_N,signal,PB01,R4,2,2,passive
+RESET_REQ_N,signal,PB01,U231,1,1A,input
+RST_B_N,signal,PB02,U201,3,Y7,tri_state
+RST_B_N,signal,PB12,U204,1,CLR#,input
+RST_B_N,signal,PB12,U207,1,CLR#,input
+RST_B_N,signal,PB13,U213,1,MR_N,input
+RUN_N,signal,PB04,U10,1,CLR#,input
+RUN_N,signal,PB14,U101,1,MR_N,input
+RUN_N,signal,PB04,U11,1,CLR#,input
+RUN_N,signal,PB04,U12,1,CLR#,input
+RUN_N,signal,PB04,U13,1,CLR#,input
+RUN_N,signal,PB11,U45,1,~{CLR1},input
+RUN_N,signal,PB11,U45,13,~{CLR2},input
+RUN_N,signal,PB11,U46,1,~{CLR1},input
+RUN_N,signal,PB11,U46,13,~{CLR2},input
+RUN_N,signal,PB11,U47,1,~{CLR1},input
+RUN_N,signal,PB03,U5,10,~{PRE2},input
+RUN_N,signal,PB03,U5,4,~{PRE1},input
+RUN_N,signal,PB11,U54,2,1B,input
+RUN_N,signal,PB03,U6,10,~{PRE2},input
+RUN_N,signal,PB03,U6,4,~{PRE1},input
+RUN_N,signal,PB03,U7,13,~{CLR2},input
+RUN_N,signal,PB03,U7,4,~{PRE1},input
+RUN_N,signal,PB03,U8,9,Q2,output
+RUN_N,signal,PB03,U9,1,~{CLR1},input
+RUN_N,signal,PB03,U9,10,~{PRE2},input
+SAMPLE_CLK,signal,PB02,U201,12,Y3,tri_state
+SAMPLE_CLK,signal,PB13,U213,11,CP,input
+STORE_OE_N,signal,PB10,U42,1,OE#,input
+STORE_OE_N,signal,PB11,U46,6,~{Q1},output
+SYNC_MODE_N,signal,PB15,U105,6,Y3,output
+SYNC_MODE_N,signal,PB13,U221,10,3B,input
+SYNC_TERM_N,signal,PB04,U16,11,4Y,output
+SYNC_TERM_N,signal,PB13,U221,13,4B,input
+TAG_PENDING,signal,PB11,U45,12,D2,input
+TAG_PENDING,signal,PB11,U54,8,3Y,output
+U51_OE_BASE,signal,PB10,Q51,2,B,passive
+U51_OE_BASE,signal,PB10,R51,2,2,passive
+U51_OE_BASE,signal,PB10,R52,1,1,passive
+U51_OE_N,signal,PB10,Q51,3,C,open_collector
+U51_OE_N,signal,PB10,R53,2,2,passive
+U51_OE_N,signal,PB10,U51,19,OE#,input
+VGA_HSYNC_N,signal,PB13,TP201,1,TP,passive
+VGA_HSYNC_N,signal,PB15,U105,12,Y6,output
+VGA_HSYNC_N,signal,PB16,U302,9,3A,input
+VGA_VISIBLE,signal,PB13,TP203,1,TP,passive
+VGA_VISIBLE,signal,PB13,U213,19,Q7,output
+VGA_VISIBLE,signal,PB09,U48,12,4A,input
+VGA_VISIBLE,signal,PB09,U49,11,3A,input
+VGA_VSYNC_N,signal,PB13,TP202,1,TP,passive
+VGA_VSYNC_N,signal,PB04,U16,13,4B,input
+VGA_VSYNC_N,signal,PB13,U221,6,2Y,output
+VGA_VSYNC_N,signal,PB16,U302,12,4A,input
+VISIBLE_A,signal,PB16,U301,10,3B,input
+VISIBLE_A,signal,PB16,U301,13,4B,input
+VISIBLE_A,signal,PB16,U301,2,1B,input
+VISIBLE_A,signal,PB16,U301,5,2B,input
+VISIBLE_A,signal,PB09,U48,11,4Y,output
+VISIBLE_B,signal,PB16,U302,2,1B,input
+VISIBLE_B,signal,PB16,U302,5,2B,input
+VISIBLE_B,signal,PB09,U49,8,3Y,output
+V_CLK,signal,PB02,U201,16,Y1,tri_state
+V_CLK,signal,PB12,U205,2,CLK,input
+V_CLK,signal,PB12,U206,2,CLK,input
+V_CLK,signal,PB12,U207,2,CLK,input
+V_CLK,signal,PB10,U42,11,CLK,input
+V_LOAD_N,signal,PB12,U205,9,LOAD#,input
+V_LOAD_N,signal,PB12,U206,9,LOAD#,input
+V_LOAD_N,signal,PB12,U207,9,LOAD#,input
+V_LOAD_N,signal,PB13,U213,6,Q2,output
+WE_WINDOW_D,signal,PB11,U47,2,D1,input
+WE_WINDOW_D,signal,PB09,U48,6,2Y,output
+WRITE_REQ,signal,PB11,U44,7,YA,output
+WRITE_REQ,signal,PB11,U45,2,D1,input
+WRITE_SAMPLED,signal,PB11,U45,5,Q1,output
+WRITE_SAMPLED,signal,PB11,U54,9,3A,input
+WRITE_WINDOW_D,signal,PB11,U46,2,D1,input
+WRITE_WINDOW_D,signal,PB09,U49,12,1Y,output
+XO_DAMPED,signal,MCLK,J8,1,1,passive
+XO_DAMPED,signal,MCLK,R3,2,2,passive
+XO_OUT,signal,MCLK,R3,1,1,passive
+XO_OUT,signal,MCLK,X56,8,OUT,output
+unconnected-(J1-Pad5),single_node_review_no_jumper,PB01,J1,5,5,passive+no_connect
+unconnected-(J3-Pad4),single_node_review_no_jumper,PB02,J3,4,4,passive+no_connect
+unconnected-(J3-Pad5),single_node_review_no_jumper,PB02,J3,5,5,passive+no_connect
+unconnected-(J7-Pad4),single_node_review_no_jumper,PB09,J7,4,4,passive+no_connect
+unconnected-(J7-Pad5),single_node_review_no_jumper,PB09,J7,5,5,passive+no_connect
+unconnected-(J7-Pad6),single_node_review_no_jumper,PB09,J7,6,6,passive+no_connect
+unconnected-(J60-Pad3),single_node_review_no_jumper,PB01,J60,3,3,passive+no_connect
+unconnected-(J301-+5_V_DDC-Pad9),single_node_review_no_jumper,MVGA,J301,9,+5_V_DDC,passive+no_connect
+unconnected-(J301-ID0-Pad11),single_node_review_no_jumper,MVGA,J301,11,ID0,passive+no_connect
+unconnected-(J301-ID2-Pad4),single_node_review_no_jumper,MVGA,J301,4,ID2,passive+no_connect
+unconnected-(J301-SCL-Pad15),single_node_review_no_jumper,MVGA,J301,15,SCL,passive+no_connect
+unconnected-(J301-SDA-Pad12),single_node_review_no_jumper,MVGA,J301,12,SDA,passive+no_connect
+unconnected-(U1-~{Q2}-Pad8),single_node_review_no_jumper,PB02,U1,8,~{Q2},output+no_connect
+unconnected-(U2-~{Q1}-Pad6),single_node_review_no_jumper,PB02,U2,6,~{Q1},output+no_connect
+unconnected-(U2-~{Q2}-Pad8),single_node_review_no_jumper,PB02,U2,8,~{Q2},output+no_connect
+unconnected-(U3-~{Q2}-Pad8),single_node_review_no_jumper,PB02,U3,8,~{Q2},output+no_connect
+unconnected-(U4-~{Y5}-Pad10),single_node_review_no_jumper,PB02,U4,10,~{Y5},output+no_connect
+unconnected-(U4-~{Y6}-Pad9),single_node_review_no_jumper,PB02,U4,9,~{Y6},output+no_connect
+unconnected-(U4-~{Y7}-Pad7),single_node_review_no_jumper,PB02,U4,7,~{Y7},output+no_connect
+unconnected-(U5-Q1-Pad5),single_node_review_no_jumper,PB03,U5,5,Q1,output+no_connect
+unconnected-(U5-Q2-Pad9),single_node_review_no_jumper,PB03,U5,9,Q2,output+no_connect
+unconnected-(U6-Q1-Pad5),single_node_review_no_jumper,PB03,U6,5,Q1,output+no_connect
+unconnected-(U6-Q2-Pad9),single_node_review_no_jumper,PB03,U6,9,Q2,output+no_connect
+unconnected-(U7-Q1-Pad5),single_node_review_no_jumper,PB03,U7,5,Q1,output+no_connect
+unconnected-(U7-~{Q2}-Pad8),single_node_review_no_jumper,PB03,U7,8,~{Q2},output+no_connect
+unconnected-(U8-~{Q2}-Pad8),single_node_review_no_jumper,PB03,U8,8,~{Q2},output+no_connect
+unconnected-(U9-Q2-Pad9),single_node_review_no_jumper,PB03,U9,9,Q2,output+no_connect
+unconnected-(U9-~{Q1}-Pad6),single_node_review_no_jumper,PB03,U9,6,~{Q1},output+no_connect
+unconnected-(U13-RCO-Pad15),single_node_review_no_jumper,PB04,U13,15,RCO,output+no_connect
+unconnected-(U14-NC-Pad1),single_node_review_no_jumper,PB05,U14,1,NC,no_connect
+unconnected-(U15-NC-Pad1),single_node_review_no_jumper,PB05,U15,1,NC,no_connect
+unconnected-(U20-NC-Pad1),single_node_review_no_jumper,PB06,U20,1,NC,no_connect
+unconnected-(U44-YB-Pad9),single_node_review_no_jumper,PB11,U44,9,YB,output+no_connect
+unconnected-(U45-~{Q1}-Pad6),single_node_review_no_jumper,PB11,U45,6,~{Q1},output+no_connect
+unconnected-(U46-Q1-Pad5),single_node_review_no_jumper,PB11,U46,5,Q1,output+no_connect
+unconnected-(U46-Q2-Pad9),single_node_review_no_jumper,PB11,U46,9,Q2,output+no_connect
+unconnected-(U47-Q1-Pad5),single_node_review_no_jumper,PB11,U47,5,Q1,output+no_connect
+unconnected-(U47-Q2-Pad9),single_node_review_no_jumper,PB11,U47,9,Q2,output+no_connect
+unconnected-(U47-~{Q2}-Pad8),single_node_review_no_jumper,PB11,U47,8,~{Q2},output+no_connect
+unconnected-(U55-~{Q1}-Pad6),single_node_review_no_jumper,PB01,U55,6,~{Q1},output+no_connect
+unconnected-(U58-1Y4-Pad12),single_node_review_no_jumper,MCLK,U58,12,1Y4,tri_state+no_connect
+unconnected-(U58-2Y1-Pad9),single_node_review_no_jumper,MCLK,U58,9,2Y1,tri_state+no_connect
+unconnected-(U58-2Y2-Pad7),single_node_review_no_jumper,MCLK,U58,7,2Y2,tri_state+no_connect
+unconnected-(U58-2Y3-Pad5),single_node_review_no_jumper,MCLK,U58,5,2Y3,tri_state+no_connect
+unconnected-(U58-2Y4-Pad3),single_node_review_no_jumper,MCLK,U58,3,2Y4,tri_state+no_connect
+unconnected-(U107-~{Y0}-Pad15),single_node_review_no_jumper,PB03,U107,15,~{Y0},output+no_connect
+unconnected-(U107-~{Y2}-Pad13),single_node_review_no_jumper,PB03,U107,13,~{Y2},output+no_connect
+unconnected-(U107-~{Y3}-Pad12),single_node_review_no_jumper,PB03,U107,12,~{Y3},output+no_connect
+unconnected-(U107-~{Y4}-Pad11),single_node_review_no_jumper,PB03,U107,11,~{Y4},output+no_connect
+unconnected-(U107-~{Y5}-Pad10),single_node_review_no_jumper,PB03,U107,10,~{Y5},output+no_connect
+unconnected-(U107-~{Y6}-Pad9),single_node_review_no_jumper,PB03,U107,9,~{Y6},output+no_connect
+unconnected-(U107-~{Y7}-Pad7),single_node_review_no_jumper,PB03,U107,7,~{Y7},output+no_connect
+unconnected-(U202-~{Q1}-Pad6),single_node_review_no_jumper,PB13,U202,6,~{Q1},output+no_connect
+unconnected-(U202-~{Q2}-Pad8),single_node_review_no_jumper,PB13,U202,8,~{Q2},output+no_connect
+unconnected-(U203-RCO-Pad15),single_node_review_no_jumper,PB12,U203,15,RCO,output+no_connect
+unconnected-(U204-RCO-Pad15),single_node_review_no_jumper,PB12,U204,15,RCO,output+no_connect
+unconnected-(U205-RCO-Pad15),single_node_review_no_jumper,PB12,U205,15,RCO,output+no_connect
+unconnected-(U206-RCO-Pad15),single_node_review_no_jumper,PB12,U206,15,RCO,output+no_connect
+unconnected-(U207-QC-Pad12),single_node_review_no_jumper,PB12,U207,12,QC,output+no_connect
+unconnected-(U207-QD-Pad11),single_node_review_no_jumper,PB12,U207,11,QD,output+no_connect
+unconnected-(U207-RCO-Pad15),single_node_review_no_jumper,PB12,U207,15,RCO,output+no_connect
+unconnected-(U212-NC-Pad1),single_node_review_no_jumper,PB13,U212,1,NC,no_connect
+unconnected-(U230-Q1-Pad5),single_node_review_no_jumper,PB01,U230,5,Q1,output+no_connect
+unconnected-(U230-~{Q2}-Pad8),single_node_review_no_jumper,PB01,U230,8,~{Q2},output+no_connect
+unconnected-(X56-OE-Pad1),single_node_review_no_jumper,MCLK,X56,1,OE,input+no_connect

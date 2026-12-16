@@ -1,5 +1,7 @@
 # ISA-1 — plano de montagem em protoboards (rev10, #338)
 
+> **Histórico #338 (63 CIs).** Para a primeira montagem selecionada de **64 CIs/4 Flash**, consultar [REV10_PROTOBOARD_64_PLAN.md](REV10_PROTOBOARD_64_PLAN.md) e [REV10_BUILD_64.md](REV10_BUILD_64.md). Não usar os MPNs, quantidade de Flash, clock, TVS ou distribuição de 3V3 deste plano como instrução atual.
+
 Estado: proposta de ocupação e interligações, **não liberada para compra, fabricação ou energização integrada**. Não altera esquemático, ROM, componentes nem critérios de bancada. Base documental a033dbdebc84a3b5a9245b6562389a197425d8e5; SHA técnico b7b67c60cada6e8765521a683d534e5c07dda27a, [run #338](https://github.com/gabrielchristino/8BIT-PC/actions/runs/49160190071), 18/18, 975 evidências, zero ausentes. Artefato 16696146488 SHA256 c0c0c2bbb023d8f65f72ad5755e0ef2b87622c127fc6210597f8aa006a83e269; XML raster63-radial-fit SHA256 ba619ca555979df9e3aee707d4439698cd858926345461c4f2d0f45aad5636ed, painel ea05e622e8ee14e7f12dec72890d9ed8ab8af30e3031a8fbc393064fc4b52348. Consultar [BOM PTH](REV10_BOM_PTH.md) e [gates de bancada](REV10_BENCH_ACCEPTANCE.md); prevalecem sobre este planejamento.
 
 ## 1. Distribuição exata de referências

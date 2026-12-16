@@ -1,5 +1,8 @@
 # ISA-1 — protocolo operacional
 
+## 2026-12-16 — Referência de montagem e revisão independente
+Para a primeira montagem da candidata já escolhida, ler [docs/REV10_BUILD_64.md](docs/REV10_BUILD_64.md) e [docs/REV10_PROTOBOARD_64_PLAN.md](docs/REV10_PROTOBOARD_64_PLAN.md) em vez de usar BOM/plano históricos de 63 CIs. 16 protoboards + dois suportes compactos PTH, duas reservas propostas, condicionadas ao desenho/encaixe; não interpretar como liberação. Manifestos por referência e terminal gerados do XML #377. Preservar hardware, ROM, controles e gates; não iniciar nova CI por documentação. Para revisão independente separar aprovação funcional, temporização condicional, compra e validação física.
+
 ## 2026-12-15 — Compra exclusivamente nacional (requisito explícito)
 Usuário reafirma que não quer importar nada. Somente revendas com estoque/expedição no Brasil e preço em reais, inclusive marketplace nacional; não contar DigiKey/Mouser/Newark ou anúncio com compra internacional como solução. Proesi, Mercado Livre (confirmar origem do envio) e outras lojas nacionais. Candidata 64 preservada enquanto se qualificam substitutas nacionais para itens indisponíveis; sem perder funcionalidade ou proteção e sem reabrir arquitetura. Não comprar nem liberar montagem por mera existência de anúncio. Histórico internacional mantido apenas como evidência, nunca cesta ativa.
 

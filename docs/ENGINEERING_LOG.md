@@ -1,5 +1,9 @@
 # Diário de engenharia
 
+## 2026-12-16 — Teste diferencial Mouser
+V8 sobre manifesto 649642956f98de4b1ead534359021cb59a02ddb2: 1418 terminais, X56 1/7/8/14→1/4/5/8, J301 pinagem preservada, sete negativos rejeitados. 15 cargas fonte 11–55pF, 14 <=50pF, pulso 22.49775ns mínimo, margem +4.49775/-0.50225ns antes de distorção. Datasheets/drawing e bloqueios no HANDOFF. Gerador e etapa CI publicados; sem execução local KiCad (CLI ausente/DNS Git indisponível). Sem alterações de ISA, ROM, 64 CIs ou aprovação física.
+
+
 ## 2026-12-16 — Decisão DigiKey após teste sem Digital
 #377/64 intacta, 18/18 confirmados; HEAD inicial 72a60984ddf4e393ba6862d446b1393beb5e21ef. [Relatório e decisão](REV10_DIGIKEY_64_QUALIFICATION.md), [teste reproduzível](examples/rev10_digikey_screen.mjs) executado em V8 sobre manifesto/BOM reais: 65536 vetores NAND, 9 negativos rejeitados, 64/95 CIs e 6/7/6 clocks. CD74HC00E alternativa experimental compatível no envelope comparado; preferir SN74HC00N exato disponível anunciado. CD74HCT244E não selecionado: 5/9 cenários <=50pF vs SN 9/9 <=150pF; manter SN74HCT244N, 2. CTS MXO45-3C-20M000000 2 para amostras condicionais: pinagem/níveis compatíveis, carga fonte 32–55pF, pulso mínimo 22,499ns vs 18/23ns; slew, skew, hold, partida e POR não qualificados. C63 P2,5 não encaixa diretamente P5, preferir RDEC71E226K3K1H03B (P5) 2, bias pendente; demais caps nominalmente compatíveis. Sem nova CI, mudança elétrica ou compra. Próxima ação: confirmar checkout/cotação 95 U, CTS e C63 P5, MPNs/minimos/estoque/frete/tributos; completar custo entregue, validar montagem e gates físicos. Não repetir estudo CD244 sem nova evidência de carga/tempo.
 

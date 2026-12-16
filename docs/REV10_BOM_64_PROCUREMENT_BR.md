@@ -1,5 +1,9 @@
 # Levantamento de compra — ISA-1 64 CIs
 
+## 2026-12-16 — Revisão de quantidades da lista nacional
+
+Recebida lista revisada pelo usuário, Texto colado(3).txt. Comparação automática com CSV no HEAD 27df43f8702b9caac0331b8010bf9fb056255d41: novamente 21/21 MPNs/quantidades declaradas; 91 unidades planejadas. Kits HCT153/157/161 foram removidos (novos leads Philips/Mult, Comecx e Mamute, não confirmados); restam kits 10 HCT138 e 10 HCT273 (3+6 cotados): +11 unidades = 102 hipotéticas, redução de 14 vs lista anterior de 116, 38 sobras contra 27 desejadas. Priorizar avulsos ACDC HCT138 e Fornell HCT273 já registrados, confirmar saldo/MPN; link de kit HCT273 ainda contém HC273, não contar como cobertura. Vários links novos são buscas Google, não páginas de estoque. Flash70/ISSI20/ACT245/LM1117/BS170 continuam não qualificados; não alterar BOM ou retirar gates. Pacotes de 10 resistores por valor: 110 peças, porém 330R tem 10 instalados e 12 com reservas; preservar 1% no DAC. Lista reduz fio AWG22 a 30m, insuficiente frente ao planejamento ~80m sinal, ~20m alimentação local, ~25m painel; 16 PB requerem 2 suportes compactos PTH, além das reservas opcionais. Cabo flat proposto para caixa de som não demonstrado compatível com IDC 20 vias; conferir conectores/passo/comprimento. Nenhum preço/estoque/compra verificado nesta rodada. Sem alteração técnica ou CI.
+
 ## 2026-12-16 — Conferência da lista nacional enviada pelo usuário
 
 Recebida lista consolidada de compras (Texto colado(2).txt). Comparação automática das 21 linhas de MPN/quantidade declarados com REV10_BOM_64_SELECTED.csv no HEAD b9aee0d57d33e22331ea4bffc26de719db4402c8: 21/21 quantidades iguais, 64 instalados + 27 reservas = 91. Correspondência de cabeçalhos, não dos itens efetivamente anunciados; não abrir carrinhos nem declarar saldo, preço, condição, autenticidade ou expedição verificados. #377, netlist, BOM instalada e gates preservados.

@@ -9,6 +9,58 @@ Atualizado em 2026-12-15, base #377. Estoques e preços anunciados na consulta w
 U51 recebe SRAM em DQ e entrega MEM_DATA aos HCT153. ABTH245 garante retenção integrada e proteção de alimentação parcial sob condições específicas (TI SCBS663D); HCT245 requer tratamento dos estados de barramento inativo e análise de alimentação e temporização (TI SCLS020H). Vínculos de pinos verificados em XML #377; ver HANDOFF. Não iniciar compra nem alterar esquemáticos por esta triagem. 
 
 
+## 2026-12-15 — Consolidação nacional em poucas lojas, acima de preço unitário
+
+Usuário reforçou a prioridade de concentrar compras, mesmo pagando um pouco a mais. Recuperadas as cotações de 13–14/12: Brazilcomp e Tricomp intermediários para orçamento único, FindComp, Proesi, Mult, Achei, Eletrodex, Equitronic, Gold News, HIT, Baú, Soldafria, Saravati, Display Max, Mercado Livre/Fornell e Shopee (somente vendedor/expedição nacional). Cenário antigo Proesi 48/53 posições era **potencial** e pressupunha modelos HC no lugar de HCT; não é cobertura da candidata atual. Não aceitar importação direta nem contar catálogo com sourcing internacional como estoque local; cotação com estoque físico brasileiro e nota fiscal, prazo, preços por MPN, quantidade, frete único.
+
+| Fornecedor | Canal | Critério |
+|---|---|---|
+| [Brazilcomp](https://brazilcomp.com.br/contato/) | WhatsApp (11) 4330-1203; adm3@brazilcomp.com.br | Primeira RFQ completa; estoque local e importação sob demanda separados, confirma resposta até 48h pelo site; só estoque local |
+| [Tricomp](https://www.tricomp.com.br/componentes-eletronicos.html) | WhatsApp (11) 99712-7176; vendas@tricomp.com.br | RFQ completa concorrente, afirma estoque SP; catálogo não comprova os 21 MPNs |
+| [FindComp](https://www.findcomp.com.br/pagina/sobre.html) | vendas@findcomp.com.br | Catálogo anuncia pronta entrega, NF, pedido mínimo R$65, frete grátis a partir R$650; [MM74HCT74N](https://www.findcomp.com.br/circuito-integrado-mm74hct74n-dip-14-pth-74hct74) R$0,65 anunciado, saldo a confirmar, fabricante alternativo |
+| [Eletrodex](https://www.eletrodex.net/semicondutores/ci-s-logica/74hct) | vendas1@eletrodex.net | Forte candidato cesta comum: 5 modelos, 26 peças com reserva em saldo anunciado suficiente, 20 das 64 posições; fabricante a confirmar |
+| Proesi, Achei, Mult Comercial | páginas de compra | Cesta varejista comum; comparar com Eletrodex e orçamento único, não pulverizar por centavos |
+| Ralcomp | vendas@ralcomp.com.br | Estoque SP, atacado mínimo R$400; catálogo não demonstrou HC/HCT DIP; prioridade inferior |
+
+### Cesta parcial Eletrodex — quantidades da BOM, preços e estoques anunciados
+| Modelo PTH | Qtd c/ reserva | Saldo | Preço unitário R$ |
+|---|---:|---:|---:|
+| [74HCT74](https://www.eletrodex.net/semicondutores/ci-s-logica/74hct/74hct74-dual-d-type-flip-flop) | 16 | 34 | 2,87 |
+| [74HCT08](https://www.eletrodex.net/semicondutores/ci-s-logica/74hct/74hct08-quadruplo-and-port) | 3 | 11 | 3,33 |
+| [74HCT14N](https://www.eletrodex.net/semicondutores/ci-s-logica/74hct/74hct14n-pth-hexa-inversor-schmitt-trigger) | 3 | 44 | 2,57 |
+| [74HCT244](https://www.eletrodex.net/semicondutores/ci-s-logica/74hct/74hct244-pth-octal-buffer) | 2 | 22 | 6,92 |
+| [74HC244N](https://www.eletrodex.net/semicondutores/ci-s-logica/74hc/74hc244-octal-buffer) | 2 | 125 | 6,66 |
+Subtotal ilustrativo R$90,78 antes de frete, consultas com datas de coleta distintas. Eletrodex avisa que fabricante/prefixo pode variar. Mais [HC00/HC08/HC11 PTH](https://www.eletrodex.net/semicondutores/ci-s-logica/74hc) listados sem saldo comprovado nesta rodada; cobertura de catálogo 8 modelos, 27 posições e 36 peças com reservas. Proesi reconsultada: HC161/08/244 PTH constam, HCT não comprovado, HC153/HC273 não equivalem automaticamente HCT153/HCT273. Achei HCT157N DIP listado em catálogo, saldo não confirmado; kit 5 HCT14 TI esgotado. [Equitronic HO13C20000NT20 20MHz 5V](https://loja.equitronic.com.br/componentes-eletronicos/cristal-ressonador) recuperado por código, R$10,64–10,99 anunciado, saldo/part exato e footprint a confirmar.
+
+### Nova oferta HCT153 nacional
+[Santa Efigênia Componentes / Magalu, 20x 74HCT153 Goldstar](https://www.magazineluiza.com.br/20x-circuito-integrado-74hct153-goldstar/p/djk1cd602a/cj/mael/?seller_id=santaefigeniacomponentes) R$98,42 na página individual (R$93,50 Pix em índice anterior; não garantir desconto); vendedor SP CNPJ 46.684.537/0001-19 declara pronta entrega, reputação 1,0. [Mercado Livre Goldstar](https://lista.mercadolivre.com.br/goldstar) também indexa kit 4 GD74HCT153 DIP16 e avulso R$12,80, sem abrir anúncio individual. [Harris cross-reference 1997, p.88 PDF](https://bitsavers.trailing-edge.com/components/harris/_dataBooks/1997_Harris_Cross-Reference_Guide.pdf#page=88) associa GD74HCT153 ao CD74HCT153E; GD74HCT153D é SOIC. Evidência histórica de correspondência funcional, **não** comprova timing do lote nem autenticidade; solicitar fotos, fabricante/sufixo DIP, datasheet original e cotação de 7–8 unidades. Mesma Santa Efigênia da ISSI SRAM: potencial consolidação de duas peças difíceis, mas nota baixa exige confirmar procedência e saldo. Não trocar HCT153 por HC153 nem promover Goldstar automaticamente.
+
+### Pedido consolidado pronto para consulta
+Solicitar a Brazilcomp e Tricomp os 21 MPNs exatos abaixo; considerar alternativas no orçamento em coluna separada, só estoque físico no Brasil, preço em reais e expedição interna; informar prazo, nota fiscal, fabricante, condição nova, encapsulamento, lote, mínimo e frete total. **Não enviado** (apenas pesquisa pública). Quantidades 64 instaladas + 27 reservas = 91, verificadas no CSV. 
+- 2 × AS7C256C-15PCN
+- 9 × CD74HC161E
+- 3 × CD74HCT138E
+- 7 × CD74HCT153E
+- 3 × CD74HCT157E
+- 3 × CD74HCT161E
+- 6 × CD74HCT273E
+- 2 × MCP100-475DI/TO
+- 2 × MCP1825S-3302E/AB
+- 2 × SN74ABTH245N
+- 4 × SN74HC00N
+- 4 × SN74HC08N
+- 2 × SN74HC11N
+- 2 × SN74HC244N
+- 8 × SN74HC574N
+- 2 × SN74HCT00N
+- 3 × SN74HCT08N
+- 3 × SN74HCT14N
+- 2 × SN74HCT244N
+- 16 × SN74HCT74N
+- 6 × SST39SF020A-55-4I-NHE
+
+Cotação incluir X56 HO13C20000NT20 2, TN0702N3-G 10, 2N3904 3, passivos, diodos, conectores, soquetes PLCC32 e DIP, conforme outras seções e BOM atual. Meta operacional: 1 fornecedor principal + 1 complementar nacional; se não viável, 2–3 lojas, sem sacrificar confiabilidade. Nenhum pedido realizado, nenhum preço final ou estoque completo confirmado. Próximo técnico permanece SRAM ISSI, Flash040-70 e U51, adicionar Goldstar HCT153 somente se houver documentação e qualificação. Nenhuma modificação elétrica ou CI.
+
 ## 2026-12-15 — Compra exclusivamente nacional (requisito explícito)
 Usuário: “Dá uma olhada de novo na proesi / Mercado livre / E outras nacionais, não quero importar nada”. Não planejar importação direta nem usar estoque internacional como solução. Revenda brasileira de componentes originalmente importados por ela é aceitável somente com disponibilidade e despacho doméstico comprováveis, preço em reais, sem compra internacional pelo usuário. As tabelas antigas de importação abaixo são histórico, não cesta de compra. Quantidade suficiente, fabricante/sufixo, procedência (novo, nota fiscal), frete nacional e qualificação elétrica são gates distintos. Proesi e Mercado Livre nacionais prioritários, outras lojas brasileiras aceitas. Preservar 64 CIs e #377 de referência; nenhuma compra ou mudança de esquemático autorizada nesta rodada.
 

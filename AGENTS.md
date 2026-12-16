@@ -1,5 +1,8 @@
 # ISA-1 — protocolo operacional
 
+## 2026-12-16 — DigiKey autorizada para cotação e aquisição planejada
+Usuário revoga a restrição de compra exclusivamente nacional e escolhe DigiKey como fornecedora principal pela simplicidade. Permitir importação direta na cotação, comparar custo entregue e tributos; lojas nacionais complementares para indisponíveis e materiais comuns. Esta decisão prevalece sobre as restrições comerciais anteriores, sem alterar BOM técnica, candidata 64, critérios de equivalência ou gates físicos. Conferir MPN, encapsulamento, estoque e mínimos antes de fechar CSV; não executar compra pelo agente. Sem CI por documentação.
+
 ## 2026-12-16 — Referência de montagem e revisão independente
 Para a primeira montagem da candidata já escolhida, ler [docs/REV10_BUILD_64.md](docs/REV10_BUILD_64.md) e [docs/REV10_PROTOBOARD_64_PLAN.md](docs/REV10_PROTOBOARD_64_PLAN.md) em vez de usar BOM/plano históricos de 63 CIs. 16 protoboards + dois suportes compactos PTH, duas reservas propostas, condicionadas ao desenho/encaixe; não interpretar como liberação. Manifestos por referência e terminal gerados do XML #377. Preservar hardware, ROM, controles e gates; não iniciar nova CI por documentação. Para revisão independente separar aprovação funcional, temporização condicional, compra e validação física.
 

@@ -1,4 +1,7 @@
 # Levantamento de compra — ISA-1 64 CIs
+
+## 2026-12-16 — SRAM ISSI: triagem diferencial aplicada à candidata 64
+Ver [REV10_SRAM_ISSI_SCREEN.md](REV10_SRAM_ISSI_SCREEN.md): XML real #377 28 pinos U40/controle/DQ e seis negativos, 20 combinações lógicas e 9 cenários proxy. Leitura máxima A/CE/OE igual, setup de escrita +1ns, CE Hi-Z +1ns, CE Low-Z e hold mínimos −1ns, WE Low-Z mínimo −4ns quando OE permite. Não aprovada eletricamente; alternativa condicional para consulta de estoque/procedência, sem alteração do MPN instalado, preço, quantidade, nem novo levantamento. 2 unidades (1 U40 +1 reserva), confirmar fornecedor e lote; manter ABTH245. Sem compra ou liberação. Próximo gargalo: Flash nacional.
 Atualizado em 2026-12-15, base #377. Estoques e preços anunciados na consulta web, sem checkout ou compra. Quantidade instalada + reservas sugeridas conforme BOM. Não substituir MPN por sufixo/encapsulamento/família sem evidência.
 
 | Ref | MPN | Qtd instalada + reserva | Tipo de oferta | Preço anunciado | Fonte | Decisão |

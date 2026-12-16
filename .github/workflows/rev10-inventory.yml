@@ -1219,6 +1219,10 @@ jobs:
             rm -f "$work/$mode/rev10_mainboard.kicad_prl"
             tar -czf "reports/$name-kicad.tar.gz" -C "$work/$mode" .
           done
+      - name: Compare discrete HC ALU timing and common load paths
+        run: |
+          python3 tools/rev10_discrete_alu_timing.py reports/raster63-hc-4mhz-flash55-netlist.xml reports/raster64-discrete-nand-netlist.xml reports/raster65-discrete-alu-netlist.xml | tee reports/raster-discrete-alu-timing-audit.txt
+          grep -Fxq 'PASS discrete HC ALU comparative timing and topology screen; electrical qualification BLOCKED' reports/raster-discrete-alu-timing-audit.txt
       - name: Replay integrated Digital programs on discrete HC ALU variants
         run: |
           set -euo pipefail

@@ -787,6 +787,13 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster-discrete-alu-digital-audit",result["missing_required_evidence"])
             discrete_digital.write_text("PASS Digital discrete HC ALU integrated unchanged-oracle replay; electrical qualification BLOCKED\n")
+            discrete_timing=p.parent/"raster-discrete-alu-timing-audit.txt"
+            for content in (None,"","PASS discrete HC ALU comparative timing\n","no test cases given\n"):
+                if content is not None: discrete_timing.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster-discrete-alu-timing-audit",result["missing_required_evidence"])
+            discrete_timing.write_text("PASS discrete HC ALU comparative timing and topology screen; electrical qualification BLOCKED\n")
             hc_firmware=p.parent/"raster63-hc-4mhz-firmware-audit.txt"
             for content in (None,"","PASS 4MHz sync diagnostic\n","no test cases given\n"):
                 if content is not None: hc_firmware.write_text(content)

@@ -22,6 +22,19 @@ Usuário reforçou a prioridade de concentrar compras, mesmo pagando um pouco a 
 | Proesi, Achei, Mult Comercial | páginas de compra | Cesta varejista comum; comparar com Eletrodex e orçamento único, não pulverizar por centavos |
 | Ralcomp | vendas@ralcomp.com.br | Estoque SP, atacado mínimo R$400; catálogo não demonstrou HC/HCT DIP; prioridade inferior |
 
+### Comparação de cobertura por loja — 2026-12-15
+
+Recontagem da BOM CSV: 64 CIs (91 com reservas), 77 capacitores, 39 resistores, 10 conectores, 9 transistores e 1 oscilador = 200 posições físicas, excluindo 6 pads TP e materiais externos. A cobertura abaixo é de **família/encapsulamento anunciado** com saldo suficiente para toda a quantidade daquele modelo, não liberação técnica/compra, nem medição de estoque em tempo real. Não somar sobreposições.
+
+| Loja | Modelos de CI com saldo anunciado suficiente | Posições de 64 | Peças de 91 com reserva | Observações |
+|---|---:|---:|---:|---|
+| Achei | 5 | 23 | 29 | HC00 4, HC08 4, HC244 2 (TI), HCT74 16 e HCT08 3 (MPNs MM74 alternativos). [HC08](https://www.acheicomponentes.com.br/circuitos-integrados/dip-pth/circuito-integrado-sn74hc08n-dip14-marca-texas) título DIP14 mas descrição DIP16, confirmar foto/MPN antes de incluir; excluindo esta inconsistência, 4 modelos/20 posições/25 peças. Preços estimados 4*2,50+4*6+2*5,40+16*1+3*4=R$74,80. |
+| Eletrodex | 5 | 20 | 26 | 36 peças/27 posições/8 modelos contando HC00, HC08, HC11 do catálogo sem saldo explícito; fabricante a confirmar. |
+| Eletro Áquila | 6 | 12 | 18 | HC00 (27), HC08 (69), HC244 (8), [HCT00](https://www.eletroaquila.com.br/circuito-integrado-ttl-74hct00-ttl-34) (3), HCT157 (4), HCT161 (5). HCT74 (5/16), HCT08 (1/3) e HC161 (3/9) têm saldo parcial e não foram contados. |
+| Proesi | 3 | 11 | 15 | HC161 (50), HC08 (171), HC244 (18); HC00 DIP anunciado em produto relacionado sem saldo (4 adicionais se confirmado). HCT14/244 disponíveis em SMD, não DIP. |
+
+Proesi continua prioritária para compra geral: [100nF multicamada 50V](https://www.proesi.com.br/nossos-fornecedores?p=4) anunciado R$0,58, 68 necessários (saldo, X7R e passo a confirmar); resistores axiais 1% [100k](https://www.proesi.com.br/resistor-precisao-1-1-4w-100k), [10k](https://www.proesi.com.br/resistor-precisao-1-1-4w-10k), [1k](https://www.proesi.com.br/resistor-precis-o-1-1-4w-1k), [330R](https://www.proesi.com.br/resistor-precis-o-1-1-4w-330r), [47k](https://www.proesi.com.br/resistor-precisao-1-1-4w-47k), [680R](https://www.proesi.com.br/resistor-de-precisao-1-1-4w-680-ohms) e 22R listados, 750R encontrado apenas 5% (não contar como 1%); 4,7/22uF cerâmicos PTH não confirmados. [VGA fêmea PCI 90°](https://www.proesi.com.br/conector-db15-vga-femea-solda-pci-90-graus) R$5,46/28; [2N3904](https://www.proesi.com.br/2n3904-transistor-plastico) R$0,22/542; [protoboards](https://www.proesi.com.br/protoboard), [soquetes](https://www.proesi.com.br/soquete), barras e conectores. Não confundir contatos, tolerância, dielétrico, corrente, passo ou alternativa 2N7000 com aprovação dos componentes da BOM. Não há ranking validado das 200 posições por loja até confirmar passivos/conectores e orçamento comercial. Maior cobertura demonstrada de CIs nesta consulta: Achei provisional 29, Eletrodex 26 (36 potencial). Proesi primeira para materiais comuns; RFQ consolidada continua necessária. Nenhuma alteração elétrica, contagem ou compra.
+
 ### Cesta parcial Eletrodex — quantidades da BOM, preços e estoques anunciados
 | Modelo PTH | Qtd c/ reserva | Saldo | Preço unitário R$ |
 |---|---:|---:|---:|

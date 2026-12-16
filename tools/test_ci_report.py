@@ -773,6 +773,14 @@ class Report(unittest.TestCase):
                 self.assertFalse(result["success"])
                 self.assertIn("inventory/raster64-discrete-nand-audit",result["missing_required_evidence"])
             discrete_nand.write_text("PASS nand discrete HC ALU exact connectivity and exhaustive arithmetic; electrical qualification BLOCKED\n")
+            mouser=p.parent/"raster64-mouser-audit.txt"
+            for content in (None,"","PASS 64 IC Mouser\n","no test cases given\n","PASS 64 IC Mouser oscillator VGA exact pin delta seven negatives; electrical and physical qualification BLOCKED\nextra\n"):
+                if content is not None: mouser.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster64-mouser-audit",result["missing_required_evidence"])
+            mouser.write_text("PASS 64 IC Mouser oscillator VGA exact pin delta seven negatives; electrical and physical qualification BLOCKED\n")
+            self.assertNotIn("inventory/raster64-mouser-audit",build(needs,["inventory"],root)["missing_required_evidence"])
             discrete_both=p.parent/"raster65-discrete-alu-audit.txt"
             for content in (None,"","PASS both discrete HC ALU\n","no test cases given\n"):
                 if content is not None: discrete_both.write_text(content)

@@ -1219,6 +1219,22 @@ jobs:
             rm -f "$work/$mode/rev10_mainboard.kicad_prl"
             tar -czf "reports/$name-kicad.tar.gz" -C "$work/$mode" .
           done
+      - name: Separate Mouser 64 IC clock and VGA package trial
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          mkdir "$work/base"
+          tar -xzf reports/raster64-discrete-nand-kicad.tar.gz -C "$work/base"
+          python3 tools/rev10_mouser64.py reports/raster64-discrete-nand-netlist.xml --generate "$work/base" "$work/trial"
+          schematic="$work/trial/rev10_mainboard.kicad_sch"
+          kicad-cli sch erc --severity-all --exit-code-violations -o reports/raster64-mouser-erc.rpt "$schematic"
+          kicad-cli sch export netlist --format kicadxml -o reports/raster64-mouser-netlist.xml "$schematic"
+          kicad-cli sch export bom -o reports/raster64-mouser-bom.csv "$schematic"
+          python3 tools/rev10_mouser64.py reports/raster64-discrete-nand-netlist.xml --compare reports/raster64-mouser-netlist.xml | tee reports/raster64-mouser-audit.txt
+          grep -Fxq 'PASS 64 IC Mouser oscillator VGA exact pin delta seven negatives; electrical and physical qualification BLOCKED' reports/raster64-mouser-audit.txt
+          rm -f "$work/trial/rev10_mainboard.kicad_prl"
+          tar -czf reports/raster64-mouser-kicad.tar.gz -C "$work/trial" .
       - name: Compare discrete HC ALU timing and common load paths
         run: |
           python3 tools/rev10_discrete_alu_timing.py reports/raster63-hc-4mhz-flash55-netlist.xml reports/raster64-discrete-nand-netlist.xml reports/raster65-discrete-alu-netlist.xml | tee reports/raster-discrete-alu-timing-audit.txt

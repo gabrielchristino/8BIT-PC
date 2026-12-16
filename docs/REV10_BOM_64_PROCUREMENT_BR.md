@@ -9,6 +9,53 @@ Atualizado em 2026-12-15, base #377. Estoques e preços anunciados na consulta w
 U51 recebe SRAM em DQ e entrega MEM_DATA aos HCT153. ABTH245 garante retenção integrada e proteção de alimentação parcial sob condições específicas (TI SCBS663D); HCT245 requer tratamento dos estados de barramento inativo e análise de alimentação e temporização (TI SCLS020H). Vínculos de pinos verificados em XML #377; ver HANDOFF. Não iniciar compra nem alterar esquemáticos por esta triagem. 
 
 
+## 2026-12-15 — Compra exclusivamente nacional (requisito explícito)
+Usuário: “Dá uma olhada de novo na proesi / Mercado livre / E outras nacionais, não quero importar nada”. Não planejar importação direta nem usar estoque internacional como solução. Revenda brasileira de componentes originalmente importados por ela é aceitável somente com disponibilidade e despacho doméstico comprováveis, preço em reais, sem compra internacional pelo usuário. As tabelas antigas de importação abaixo são histórico, não cesta de compra. Quantidade suficiente, fabricante/sufixo, procedência (novo, nota fiscal), frete nacional e qualificação elétrica são gates distintos. Proesi e Mercado Livre nacionais prioritários, outras lojas brasileiras aceitas. Preservar 64 CIs e #377 de referência; nenhuma compra ou mudança de esquemático autorizada nesta rodada.
+
+### Nova busca e opções nacionais
+
+| Necessidade | Oferta nacional (R$) | Saldo / observação | Estado |
+|---|---|---|---|
+| U40 SRAM AS7C256C-15PCN (2) | [Santa Efigênia Componentes / Magalu IS61C256AH-15N](https://www.magazineluiza.com.br/1x-circuito-integrado-is61c256ah-15n-is61c256-issi/p/bj3660ea1c/cj/mael/?seller_id=santaefigeniacomponentes) R$21,95/un; [ML IS61C256 sem sufixo](https://www.mercadolivre.com.br/ci-is61c256/up/MLBU1771374212) R$20,57 não assegura -15N | Oferta Magalu em 15/12: vendedor em São Paulo, CNPJ 46.684.537/0001-19, declara pronta entrega e entrega Magalu; saldo de 2 não explícito, reputação 1,0, confirmar autenticidade e quantidade antes de compra. | Candidata alternativa, triagem de pinos/tempo abaixo; não liberada |
+| U51 ABTH245 (2) | [Mult SN74HCT245N](https://www.multcomercial.com.br/circuito-integrado-sn74hct245n-dip-20-cod-loja-1489-texas.html) R$4,86 Pix, [Proesi HC245 DIP](https://www.proesi.com.br/74hc245-circuito-integrado-dip-20) R$2,04 | Mult saldo 25 em consulta anterior; Proesi 40; nenhuma oferta nacional exata ABTH comprovada; não considerar HC/HCT substituição direta. | HCT245 candidato para retiming/proteção/keeper; HC245 com limiar diferente não prioritário |
+| 4 Flash (6 com reservas) | [Display Max SST39SF040-70-4C-NH PLCC kit 5](https://www.displaymax.com.br/sst39sf040-70-4c-nh-ci-plcc-kit-c-05-pcs.html) R$56/kit; [Evatron AM29F010 PLCC](https://evatron.com.br/produto/am29f010-plcc/) R$16/un | Display Max preço anunciado; quantidade de kits não confirmada (2 kits se comprar 6, R$112). Evatron São Paulo, 288 anunciadas/enviadas domesticamente, mas velocidade/sufixo não anunciados e 128KiB não cabe raster 256KiB. | Priorizar 040-70 e consultar 55ns. Não trocar sem ampliar pinagem no pino 1 e resolver margens. |
+| CD74HCT153E (7) | [Equitronic SN74HC153 DIP16](https://loja.equitronic.com.br/componentes-eletronicos/circuito-integrado/smd/circuito-integrado-sn74hc153-dip-16) R$0,85, disponibilidade imediata, saldo a confirmar. [Proesi HC153](https://www.proesi.com.br/queima-estoque) R$7,57 em índice, página atual não confirma item. Mult HC153 esgotado. | Nenhum HCT153 DIP nacional confirmado, HC153 não é HCT: ABTH/SRAM saídas TTL não garantem VIH HC. | Alternativa HC153 apenas após avaliação de todos os drivers e níveis; não substituir por nome parecido. |
+| SN74HC574N (8) | [Fornell/Mercado Livre](https://www.mercadolivre.com.br/loja/fornell?category_id=MLB38249&client=recoview-selleritems&item_id=MLB1911016044&official_store_id=285942&recos_listing=true) kit anunciado 10 SN74HC574N DIP20 por R$64,99, +25 vendidos, frete grátis anunciado | Catálogo do vendedor, não página de anúncio individual; abrir/confirmar origem do envio, saldo e fabricante antes de classificar como compra pronta. | Lead concreto nacional provável, envio ainda a verificar |
+| CD74HCT273E (6) | [Fornell/ML SN74HCT273N DIP20 Nexperia](https://www.mercadolivre.com.br/circuito-integrado-sn74hct273n-dip-20/p/MLB2091166594) R$19,79; [Achei HCT273D NXP SO20](https://www.acheicomponentes.com.br/circuitos-integrados/smd/soic-20/circuito-integrado-74hct273d-smd-so-20) R$3,00, 1412 anunciadas; [Proesi HC273 DIP](https://www.proesi.com.br/74hc273-circuito-integrado-dip-20) R$8,79, 16 | Fornell saldo/origem não verificados, NXP diferente de TI. SMD/adaptador e HC não são opção DIP automaticamente. | Cotar Nexperia DIP primeiro; SMD adaptado fallback se necessário |
+| SN74HC11N (2) | [A2 Robotics 74HC11](https://www.a2robotics.com.br/circuito-integrado-74hc11) R$2,38 Pix | Disponível, saldo/fabricante e DIP14 a confirmar; loja CNPJ e telefone DDD11. | Oferta nacional família, não exato garantido |
+| MCP100-475DI/TO (2) | [Robomakers MCP101-475](https://robomakers.com.br/componentes/circuito-integrado/mcp101-475-p) R$2,44 Pix | 100 anunciadas mas máximo de compra 0 no texto; confirmar. MCP101 é reset ativo ALTO, MCP100 ativo BAIXO, não equivalente direto. | Avaliar inversão de polaridade, pinagem, trip e proteção com uma porta livre se houver, sem pressupor dispensabilidade. |
+| MCP1825S-3302E/AB (2) | [Achei LM1117T-3.3 TI TO220](https://www.acheicomponentes.com.br/circuitos-integrados/transistor-regulador-de-tensao-lm1117t-3-3-to-220-800ma) R$14,20, 25; [Proesi módulo AMS1117 3.3V](https://www.proesi.com.br/regulador-de-tens-o-ams1117-3-3v) R$4,31 Pix, 175 | LM1117 é TO220 e 3,3V, requer análise de pinagem, dropout, carga, estabilidade/ESR e sequência de alimentação; SOT223 MCP1825S-3302E/DB Achei ESGOTADO (página diz não disponível). | Alternativa nacional, não drop-in |
+| TN0702N3-G (8 + 2 extras) | [Proesi 2N7000 TO92](https://www.proesi.com.br/2n7000-transistor) R$0,95, 321 anunciadas | Não confirmar equivalência de pinagem, Rds_on em VGS da saída HCT, limiar, capacitância, baixo nível de linha; testar matriz 8x8. | Alternativa a qualificar |
+| X56 HO-13C 20MHz 5V (1+1) | [Ecotron Crystek DIP14 20MHz](https://www.ecotroncomponentes.com.br/componentes-eletronicos/cristais/cristal-20mhz-dip14-20-000mhz-20x13x5mm-dip-14-20-000mhz-crystek) R$9,90 | 6 anunciadas, envio nacional explícito, SKU 24006; confirmar MPN, se oscilador ativo alimentado em 5V, níveis, duty, carga. Não comprar cristal passivo. | Lead nacional a confirmar |
+
+Outros HC/HCT, passivos e materiais com ofertas nacionais do levantamento anterior mantidos (HC161 Proesi R$1,52/50; componentes HC00/08/244 Achei, HCT74/08 fabricantes alternativos etc.). Não contar anúncio do Marketplace como confirmação de despacho nacional quando a página individual não abre. Nenhuma cesta nacional 100% pronta, sem consulta de checkout; não fechar orçamento artificial. Quanto a reservas, reduzir apenas se usuário desejar.
+
+### Triagem técnica concreta SRAM
+
+Datasheets [ISSI SR020-10 (24/05/1999)](https://datasheet.octopart.com/IS61C256AH-15N-ISSI-datasheet-180103306.pdf) e [Alliance Rev1.0 (06/2024)](https://www.alliancememory.com/wp-content/uploads/AllianceMemory_AS7C256C-15PCN_Datasheet_Rev1.0_June2024.pdf). Ambas 32KiB x8 (32K palavras de 8 bits), DIP28 estreito, faixa de uso comum 5V 0–70°C; ISSI -15N 4,5–5,5V. Comparação local JS dos 28 pinos (normalizou índice IO1..8 contra IO0..7 e VSS/GND) 28/28 iguais, controle negativo troca A10 e OE# rejeitado. Não é teste de placa. ISSI VOH mín 2,4V a -4mA, VIH mín 2,2V, VOL máx 0,4V a 8mA; não alimentar entrada HC com um VOH garantido TTL sem tradução. 
+
+| Parâmetro (ns; condição de datasheet) | Alliance 15 | ISSI 15 | Delta |
+|---|---:|---:|---:|
+| A→dados válido máximo | 15 | 15 | 0 |
+| CE→dados máximo | 15 | 15 | 0 |
+| OE→dados máximo | 7 | 7 | 0 |
+| CE→Hi-Z máximo | 7 | 8 | +1 |
+| CE→Low-Z mínimo | 4 | 3 | -1 |
+| OE→Hi-Z máximo | 7 | 7 | 0 |
+| Hold de saída mínimo | 3 | 2 | -1 |
+| WE→Low-Z mínimo | 4 | 0 | -4 |
+| WE→Hi-Z máximo | 8 | 7 | -1 |
+| Setup de dados à escrita mínimo | 8 | 9 | +1 |
+| Pulso WE mínimo (OE baixo) | 10 | 10 | 0 |
+
+Diferenças pequenas porém reais para turnaround/hold; não aprovar sem aplicar aos contratos atuais e conferir carga/corrente ISSI máx 145mA em fMAX/sem carga, reset e PDN. A oferta nacional é alternativa comprovável por anúncio, não estoque autenticado ou compra realizada. 
+
+### Triagem técnica concreta Flash
+
+[Microchip DS20005022C p.4](https://ww1.microchip.com/downloads/en/DeviceDoc/20005022C.pdf): 31/32 funções de pinos PLCC iguais entre 020A e 040; pino 1 da 020A NC, da 040 A18, requer nível definido adicional (p.ex. GND para metade inferior, a qualificar). tools/rev10_raster67_flash_contract.py confirma U212.1 NC, tools/rev10_hc_flash55.py confirma imagem raster 262144 bytes e duas de diagnóstico 131072 bytes; AM29F010 128KiB não sustenta raster 256KiB. 70ns adiciona 15ns no caminho de leitura; não creditar automaticamente margens. O candidato 64 mantém 4 Flash, 020A-55 permanece referência até candidato 040-70 testado (incluindo mapeamento/pinos e temporização, programação/readback); não reabrir arquitetura ULA/VGA. Se 55ns nacional não houver, concentrar qualificação na 040-70 anunciada, não procurar importação.
+
+Próxima rodada: aplicar o envelope ISSI ao teste de turnaround/hold da SRAM e avaliar Flash040-70 em variante preservando 64; em paralelo qualificar alternativas nacionais U51/HCT153 e supervisor/LDO/FET com circuitos reais somente após confirmação comercial. Rejeitar alteração que perca proteção, funcionalidade ou margem. Sem nova CI por triagem documental.
+
 ## 2026-12-15 — Triagem ampliada de todos os 21 MPNs U
 
 Os valores são anúncios, não cotações entregues. Quantidade inclui reservas do CSV. As alternativas nacionais da mesma família/função DIP não são qualificadas automaticamente: cruzar datasheet (pinagem, Vih/Vil, Ioh/Iol, atrasos máximos e mínimos, carga, PVT), fabricante e lote antes da seleção. Não integrar ofertas esgotadas. Distribuidor com site brasileiro não equivale a estoque físico brasileiro. Estoques pesquisados podem mudar.

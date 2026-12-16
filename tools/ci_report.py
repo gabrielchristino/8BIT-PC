@@ -120,6 +120,7 @@ def build(needs, selected, root):
             ("raster63-alu4-pipeline-audit","PASS 63 IC pipeline pin plan retirement and branch bubbles four negatives; electrical qualification BLOCKED"),
             ("raster63-logic-alu-audit","PASS logic ALU three candidates exhaustive vectors four negatives; hardware unchanged"),
             ("raster64-discrete-nand-audit","PASS nand discrete HC ALU exact connectivity and exhaustive arithmetic; electrical qualification BLOCKED"),
+            ("raster64-mouser-audit","PASS 64 IC Mouser oscillator VGA exact pin delta seven negatives; electrical and physical qualification BLOCKED"),
             ("raster65-discrete-alu-audit","PASS both discrete HC ALU exact connectivity and exhaustive arithmetic; electrical qualification BLOCKED"),
             ("raster-discrete-alu-digital-audit","PASS Digital discrete HC ALU integrated unchanged-oracle replay; electrical qualification BLOCKED"),
             ("raster-discrete-alu-timing-audit","PASS discrete HC ALU comparative timing and topology screen; electrical qualification BLOCKED"),

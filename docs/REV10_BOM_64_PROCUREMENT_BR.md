@@ -1,5 +1,26 @@
 # Levantamento de compra — ISA-1 64 CIs
 
+## 2026-12-16 — Conferência da lista nacional enviada pelo usuário
+
+Recebida lista consolidada de compras (Texto colado(2).txt). Comparação automática das 21 linhas de MPN/quantidade declarados com REV10_BOM_64_SELECTED.csv no HEAD b9aee0d57d33e22331ea4bffc26de719db4402c8: 21/21 quantidades iguais, 64 instalados + 27 reservas = 91. Correspondência de cabeçalhos, não dos itens efetivamente anunciados; não abrir carrinhos nem declarar saldo, preço, condição, autenticidade ou expedição verificados. #377, netlist, BOM instalada e gates preservados.
+
+| Item da lista recebida | Correção / condição antes de confirmar a cesta |
+|---|---|
+| 6 HCT273; link kit 10 | URL contém 74hc273n, divergente de HCT273. Confirmar ou substituir o anúncio por HCT DIP20; não tratar HC como HCT. Lead Fornell HCT273 já registrado abaixo. |
+| 2 ABTH245 → ACT245E | Não equivalente direta: manter U51 ABTH até conferir retenção, alimentação parcial, DC, tempos e proteção/turnaround; ACT245 não é qualificação pelo atraso nominal. |
+| 2 AS7C256C-15PCN → ISSI -20N ou CY7C199-15PC | ISSI -20N acrescenta 5ns A/CE; não confundir com -15N já triada. Priorizar proposta ISSI -15N, CY7C199-15PC alternativa a qualificar com datasheet e lote. |
+| 6 Flash 020A-55 → anúncio 39SF020A, texto menciona 70ns | Solicitar foto e sufixo 55/70, estoque nacional; não creditar duas fases genericamente a todos os caminhos. 70ns acrescenta 15ns; variante e avaliação temporal necessárias, preservar 020A-55; alternativa 040-70 exige também A18 definido. |
+| MCP100-475DI/TO anunciado | Lead do MPN exato, confirmar marcação, estoque, pinagem e origem. |
+| MCP1825S → LD1117V33 | Não drop-in só por adaptar pinos: requer verificação de pinagem, ESR/capacitância, dropout e sequência/alimentação. |
+| TN0702N3-G → BS170 | Não equivalente automática: datasheet/pinagem, Rds(on) na tensão de gate efetiva, níveis e matriz 8×8. |
+| HC161 prefixo SN, HCT138/157/161 e MM74HCT08/74, GD74HCT153 | Candidatos de mesma função/família; não declarar temporização idêntica sem datasheet/lote. HCT74/161/244 e muxes têm caminhos temporais críticos. Verificar DIP, fabricante, saldo e autenticidade; confirmar HC08 anúncio DIP14 (divergência de descrição previamente notada). |
+| 750R e 1k5 de 5%; kit resistores; capacitores | Manter DAC 1% conforme BOM; confirmar 9 valores e quantidade efetiva do kit. 100nF radial X7R, não assumir disco genérico; 4,7/22uF cerâmicos X7R/X7S, eletrolíticos não são substituição direta (ESR, PDN e estabilidade do LDO). |
+| X56 Crystek 20MHz DIP14 | Confirmar oscilador ativo 5V, 4 terminais adequados, pinagem, duty, níveis, carga; cristal passivo não serve. |
+| Protoboard/materiais | 20 placas cobrem proposta 16+2 compactos+reservas ou 18+2 se compactos em PB, condicionado ao fit real. Completar base, 2 suportes MCLK/MVGA, distribuição com proteção dimensionada, ~80m sinal, ~20m alimentação local, ~25m painel, ~5m por cor distribuição, 4 barras fêmea de 40 (vs 2 na lista), breakout IDC, terminações RGB 75Ω para ensaio, fonte limitada/carga. Confirmar 5 adaptadores com soquete/breakout e acesso lateral; programador separado. |
+| Teclado, instrumentos e vídeo | 70 switches e 70 BAT85 cobrem 64+reservas; confirmar geometria das keycaps/estabilizadores (layout próprio), polaridade do painel e cabo IDC. Analisador 24MS/s não qualifica clock 20MHz, bordas/skew; confirmar limites de entrada 5V, osciloscópio apropriado, VGA curto ativo→HDMI. ATX intacta, PWR_OK não é alimentação. |
+
+Kits explicitamente indicados (10 HCT138, 8 HCT153, 5 HCT157, 14 HCT161, 10 HCT273 se corrigido) somariam 25 reservas além das 91 unidades planejadas = 116 peças U hipotéticas (119 se SRAM comprada em kit 5 em vez de 2). Não contabilizar kit HC273 como cobertura HCT273; valores sem checkout. Priorizar confirmação exata Flash55 e leads nacionais, U51 e ISSI15; não reabrir arquitetura nem promover substitutas sem qualificação. Nenhuma compra, teste elétrico novo ou CI; checkpoint documental apenas.
+
 ## 2026-12-16 — SRAM ISSI: triagem diferencial aplicada à candidata 64
 Ver [REV10_SRAM_ISSI_SCREEN.md](REV10_SRAM_ISSI_SCREEN.md): XML real #377 28 pinos U40/controle/DQ e seis negativos, 20 combinações lógicas e 9 cenários proxy. Leitura máxima A/CE/OE igual, setup de escrita +1ns, CE Hi-Z +1ns, CE Low-Z e hold mínimos −1ns, WE Low-Z mínimo −4ns quando OE permite. Não aprovada eletricamente; alternativa condicional para consulta de estoque/procedência, sem alteração do MPN instalado, preço, quantidade, nem novo levantamento. 2 unidades (1 U40 +1 reserva), confirmar fornecedor e lote; manter ABTH245. Sem compra ou liberação. Próximo gargalo: Flash nacional.
 Atualizado em 2026-12-15, base #377. Estoques e preços anunciados na consulta web, sem checkout ou compra. Quantidade instalada + reservas sugeridas conforme BOM. Não substituir MPN por sufixo/encapsulamento/família sem evidência.

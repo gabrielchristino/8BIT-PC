@@ -1,5 +1,9 @@
 # ISA-1 — protocolo operacional
 
+## 2026-12-16 — Mouser fornecedora principal
+Usuário escolhe Mouser para a eletrônica após cotação FORTE; preservar os 21 MPNs U originais (64 instalados/95 com reservas), inclusive SN74HC00N e SN74HCT244N, sem duplicar alternativas DigiKey. Autoriza qualificar X56 ECS-2100AX-200 e J301 L77HDE15SD1CH4RHNVGA em variante separada com CI; confirmação de disponibilidade/custo entregue e gates físicos obrigatórios. Cotar materiais auxiliares Mouser vs nacional; não efetuar compra.
+
+
 ## 2026-12-16 — DigiKey autorizada para cotação e aquisição planejada
 Usuário revoga a restrição de compra exclusivamente nacional e escolhe DigiKey como fornecedora principal pela simplicidade. Permitir importação direta na cotação, comparar custo entregue e tributos; lojas nacionais complementares para indisponíveis e materiais comuns. Esta decisão prevalece sobre as restrições comerciais anteriores, sem alterar BOM técnica, candidata 64, critérios de equivalência ou gates físicos. Conferir MPN, encapsulamento, estoque e mínimos antes de fechar CSV; não executar compra pelo agente. Sem CI por documentação.
 

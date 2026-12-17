@@ -1,5 +1,9 @@
 # ISA-1 — protocolo operacional
 
+## 2026-12-16 — Mult Comercial + Mouser, avaliação em lote
+Usuário autoriza cotação e qualificação em lote de 17 modelos/83 unidades na Mult Comercial (21 ofertas, incluindo reposição e U51 ACT245). Priorizar custo entregue e menor número de fornecedores; Mouser para especializados e FB Componentes aguardando cotação. Esta preferência comercial atualiza a decisão anterior de Mouser principal sem alterar a referência de 64 CIs, 4 Flash, 4/20 MHz, VGA RGB222, teclado 8×8 ou proteções. Não duplicar MPNs nem quantidades; conferir marca/lote/estoque. Manter ACT245 excluído da referência até garantir equivalência elétrica; a triagem constatou perda de garantias bus hold/Ioff/power-up/down 3-state. [Matriz e estados](docs/REV10_MULT_64_CART.json), [relatório](docs/REV10_MULT_64_QUALIFICATION.md). Sem compra/fabricação. A CI deve testar o lote e as variantes separadas sem promover automaticamente.
+
+
 ## 2026-12-16 — Mouser fornecedora principal
 Usuário escolhe Mouser para a eletrônica após cotação FORTE; preservar os 21 MPNs U originais (64 instalados/95 com reservas), inclusive SN74HC00N e SN74HCT244N, sem duplicar alternativas DigiKey. Autoriza qualificar X56 ECS-2100AX-200 e J301 L77HDE15SD1CH4RHNVGA em variante separada com CI; confirmação de disponibilidade/custo entregue e gates físicos obrigatórios. Cotar materiais auxiliares Mouser vs nacional; não efetuar compra.
 

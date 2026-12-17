@@ -1,0 +1,383 @@
+{
+  "as_of": "2026-12-16",
+  "reference_sha": "7ace1b3c8f9f985b3305400b3c20eaaabff888cd",
+  "baseline_run": 377,
+  "commercial": {
+    "cart_brl": 215.25,
+    "pix_brl": 193.73,
+    "freight_included": false,
+    "source": "usuário; estoque e autenticidade não verificados"
+  },
+  "groups": [
+    {
+      "model": "74HC161",
+      "quantity": 10,
+      "state": "cart",
+      "reference_mpn": "CD74HC161E",
+      "refs": [
+        "U12",
+        "U13",
+        "U203",
+        "U204",
+        "U205",
+        "U206",
+        "U207"
+      ],
+      "dip_pins": 16,
+      "options": [
+        {
+          "advertised_mpn": "GD74HC161",
+          "advertised_manufacturer": "LGS",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-gd74hc161-dip-16-cod-loja-790-lgs.html",
+          "screen_status": "identity"
+        }
+      ]
+    },
+    {
+      "model": "74HC00",
+      "quantity": 4,
+      "state": "cart",
+      "reference_mpn": "SN74HC00N",
+      "refs": [
+        "U21",
+        "U29",
+        "U221"
+      ],
+      "dip_pins": 14,
+      "options": [
+        {
+          "advertised_mpn": "SN74HC00N",
+          "advertised_manufacturer": "Texas Instruments",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-sn74hc00n-dip-14-cod-loja-475-texas.html",
+          "screen_status": "exact"
+        }
+      ]
+    },
+    {
+      "model": "74HC08",
+      "quantity": 4,
+      "state": "cart",
+      "reference_mpn": "SN74HC08N",
+      "refs": [
+        "U54",
+        "U301",
+        "U302"
+      ],
+      "dip_pins": 14,
+      "options": [
+        {
+          "advertised_mpn": "SN74HC08N",
+          "advertised_manufacturer": "Texas Instruments",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-sn74hc08n-dip14-texas-1.html",
+          "screen_status": "exact"
+        }
+      ]
+    },
+    {
+      "model": "74HC11",
+      "quantity": 2,
+      "state": "cart",
+      "reference_mpn": "SN74HC11N",
+      "refs": [
+        "U49"
+      ],
+      "dip_pins": 14,
+      "options": [
+        {
+          "advertised_mpn": "SN74HC11N",
+          "advertised_manufacturer": "NXP",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-sn74hc11n-dip-14-cod-loja-445-nxp.html",
+          "screen_status": "identity"
+        },
+        {
+          "advertised_mpn": "HD74HC11N",
+          "advertised_manufacturer": "Texas (anúncio)",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-hd74hc11n-dip-14-texas.html",
+          "screen_status": "identity"
+        }
+      ]
+    },
+    {
+      "model": "74HC244",
+      "quantity": 2,
+      "state": "cart",
+      "reference_mpn": "SN74HC244N",
+      "refs": [
+        "U201"
+      ],
+      "dip_pins": 20,
+      "options": [
+        {
+          "advertised_mpn": "M74HC244B1R",
+          "advertised_manufacturer": "STMicroelectronics",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-m74hc244b1r-dip-20-st.html",
+          "screen_status": "screen"
+        }
+      ]
+    },
+    {
+      "model": "74HCT153",
+      "quantity": 10,
+      "state": "cart",
+      "reference_mpn": "CD74HCT153E",
+      "refs": [
+        "U24",
+        "U25",
+        "U26",
+        "U27",
+        "U44"
+      ],
+      "dip_pins": 16,
+      "options": [
+        {
+          "advertised_mpn": "SN74HCT153",
+          "advertised_manufacturer": "Philips",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-sn74hct153-dip16-cod-loja-1733-philips.html",
+          "screen_status": "identity"
+        }
+      ]
+    },
+    {
+      "model": "74HCT138",
+      "quantity": 3,
+      "state": "cart",
+      "reference_mpn": "CD74HCT138E",
+      "refs": [
+        "U4",
+        "U107"
+      ],
+      "dip_pins": 16,
+      "options": [
+        {
+          "advertised_mpn": "SN74HCT138N",
+          "advertised_manufacturer": "Texas Instruments",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-sn74hct138n-dip-16-cod-loja-1485-texas.html",
+          "screen_status": "screen"
+        }
+      ]
+    },
+    {
+      "model": "74HCT273",
+      "quantity": 6,
+      "state": "cart",
+      "reference_mpn": "CD74HCT273E",
+      "refs": [
+        "U101",
+        "U102",
+        "U103",
+        "U213"
+      ],
+      "dip_pins": 20,
+      "options": [
+        {
+          "advertised_mpn": "SN74HCT273N",
+          "advertised_manufacturer": "Texas Instruments",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-sn74hct273n-dip-20-cod-loja-3879-texas.html",
+          "screen_status": "screen"
+        }
+      ]
+    },
+    {
+      "model": "74HCT157",
+      "quantity": 3,
+      "state": "cart",
+      "reference_mpn": "CD74HCT157E",
+      "refs": [
+        "U22",
+        "U23"
+      ],
+      "dip_pins": 16,
+      "options": [
+        {
+          "advertised_mpn": "CD74HCT157E",
+          "advertised_manufacturer": "Harris",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-cd74hct157e-dip16-cod-loja-1735-harris.html",
+          "screen_status": "legacy"
+        }
+      ]
+    },
+    {
+      "model": "74HCT14",
+      "quantity": 3,
+      "state": "cart",
+      "reference_mpn": "SN74HCT14N",
+      "refs": [
+        "U104",
+        "U105"
+      ],
+      "dip_pins": 14,
+      "options": [
+        {
+          "advertised_mpn": "74HCT14AN",
+          "advertised_manufacturer": "não informado",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-74hct14an-dip-14.html",
+          "screen_status": "identity"
+        },
+        {
+          "advertised_mpn": "SN74HCT14N",
+          "advertised_manufacturer": "Renesas",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-sn74hct14n-dip-14-cod-loja-1421-renesas.html",
+          "screen_status": "identity"
+        }
+      ]
+    },
+    {
+      "model": "74HCT74",
+      "quantity": 16,
+      "state": "cart",
+      "reference_mpn": "SN74HCT74N",
+      "refs": [
+        "U45",
+        "U46",
+        "U47",
+        "U55",
+        "U230",
+        "U202",
+        "U1",
+        "U2",
+        "U3",
+        "U5",
+        "U6",
+        "U7",
+        "U8",
+        "U9"
+      ],
+      "dip_pins": 14,
+      "options": [
+        {
+          "advertised_mpn": "SN74HCT74N",
+          "advertised_manufacturer": "NXP",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-sn74hct74n-dip-14-cod-loja-1488-nxp.html",
+          "screen_status": "identity"
+        }
+      ]
+    },
+    {
+      "model": "74HCT00",
+      "quantity": 2,
+      "state": "cart",
+      "reference_mpn": "SN74HCT00N",
+      "refs": [
+        "U16"
+      ],
+      "dip_pins": 14,
+      "options": [
+        {
+          "advertised_mpn": "SN74HCT00N",
+          "advertised_manufacturer": "Texas Instruments",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-sn74hct00n-dip14-cod-loja-1728-texas.html",
+          "screen_status": "exact"
+        }
+      ]
+    },
+    {
+      "model": "74HCT08",
+      "quantity": 3,
+      "state": "cart",
+      "reference_mpn": "SN74HCT08N",
+      "refs": [
+        "U48",
+        "U231"
+      ],
+      "dip_pins": 14,
+      "options": [
+        {
+          "advertised_mpn": "SN74HCT08N",
+          "advertised_manufacturer": "National Semiconductor",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-sn74hct08n-dip14-cod-loja-1483-national.html",
+          "screen_status": "identity"
+        }
+      ]
+    },
+    {
+      "model": "74HC574",
+      "quantity": 8,
+      "state": "restock",
+      "reference_mpn": "SN74HC574N",
+      "refs": [
+        "U30",
+        "U31",
+        "U32",
+        "U33",
+        "U34",
+        "U42"
+      ],
+      "dip_pins": 20,
+      "options": [
+        {
+          "advertised_mpn": "SN74HC574N",
+          "advertised_manufacturer": "Texas Instruments",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-sn74hc574n-dip-20-cod-loja-2825-texas.html",
+          "screen_status": "exact"
+        }
+      ]
+    },
+    {
+      "model": "74HCT161",
+      "quantity": 3,
+      "state": "restock",
+      "reference_mpn": "CD74HCT161E",
+      "refs": [
+        "U10",
+        "U11"
+      ],
+      "dip_pins": 16,
+      "options": [
+        {
+          "advertised_mpn": "SN74HCT161",
+          "advertised_manufacturer": "Philips",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-sn74hct161-dip16-cod-loja-1762-philips.html",
+          "screen_status": "identity"
+        },
+        {
+          "advertised_mpn": "74HCT161N",
+          "advertised_manufacturer": "Texas Instruments",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-74hct161n-dip-16-texas.html",
+          "screen_status": "identity"
+        }
+      ]
+    },
+    {
+      "model": "74HCT244",
+      "quantity": 2,
+      "state": "restock",
+      "reference_mpn": "SN74HCT244N",
+      "refs": [
+        "U58"
+      ],
+      "dip_pins": 20,
+      "options": [
+        {
+          "advertised_mpn": "SN74HCT244",
+          "advertised_manufacturer": "NXP",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-sn74hct244-dip-20-cod-loja-2519-nxp.html",
+          "screen_status": "identity"
+        },
+        {
+          "advertised_mpn": "SN74HCT244N",
+          "advertised_manufacturer": "Texas Instruments",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-sn74hct244n-dip20-texas.html",
+          "screen_status": "exact"
+        }
+      ]
+    },
+    {
+      "model": "74ACT245",
+      "quantity": 2,
+      "state": "trial",
+      "reference_mpn": "SN74ABTH245N",
+      "refs": [
+        "U51"
+      ],
+      "dip_pins": 20,
+      "options": [
+        {
+          "advertised_mpn": "SN74ACT245N",
+          "advertised_manufacturer": "Texas Instruments",
+          "url": "https://www.multcomercial.com.br/circuito-integrado-sn74act245n-dip-20-cod-loja-5401-texas.html",
+          "screen_status": "blocked"
+        }
+      ]
+    }
+  ]
+}

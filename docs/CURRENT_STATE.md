@@ -1,5 +1,9 @@
 # Estado atual — 2026-12-01
 
+## 2026-12-16 — Mult Comercial: qualificação em lote e variantes isoladas
+Usuário prioriza combinar Mult Comercial (13 modelos/68 unidades, R$215,25 ou R$193,73 PIX sem frete), reposição 3/13, ACT245 em estudo 1/2, Mouser especializada e FB Componentes aguardando cotação. [Matriz 17/83 e 21 links](REV10_MULT_64_CART.json); [relatório técnico](REV10_MULT_64_QUALIFICATION.md). HEAD inicial 73e5e092d3e918504909ba13ef8b9ca6607d7540, #379 e136fafe73246afe1a233bdc8c6d23613a48ef56, 18/18, 1060 evidências sem ausentes. #377/64 oficial intacta. Local Python 3.12.16 sobre XML #377 real SHA256 198f53bc1d46a9a7c58263b2a8da7a02bb9d49f66d5a959096756885a9b77f1d: 57 CIs de lógica, 1418 terminais, 380 redes, 20 controles SRAM, 65536 pares de bytes, 8 negativos. KiCad 10.0.8 ERC 0 em duas variantes separadas, BOM/XML com 64 CIs e mesmos endpoints/passivos: documented (sete MPN ST/TI) e act-rejected (só U51). ACT245 não aprovado: ausência de bus hold/Ioff/power-up 3-state, +5,1/5,8/5,1ns data/enable/disable wide, DQ flutuante no turnaround. Preferir ABTH. MPNs genuínos TI idênticos 5 linhas (3 disponíveis, 2 reposição); Harris CD74HCT157E histórico compatível documentalmente mas confirmar lote; demais em triagem de identidade/tempo. CI criada integrada ao inventory + markers obrigatórios, planner 12/3/9 testes locais PASS. Próxima ação: confirmar run pelo SHA técnico, validar consolidação; resolver MPNs divergentes/lotes (fotos da Mult), envelopes de fabricante completos e temporização combinada; não transformar ERC/CI em aprovação física. Sem compra/alteração BOM/ROM selecionadas.
+
+
 ## 2026-12-16 — Mouser e variante de aquisição
 Mouser escolhida, 21 MPNs U originais preservados, 64 instalados/95 para cotação. ECS DIP8 e Amphenol DE15 em variante separada raster64-mouser, teste de manifesto V8 7 negativos, 15 cargas fonte (14 <=50pF), CI pendente. Ver HANDOFF e tools/rev10_mouser64.py; sem promoção física.
 

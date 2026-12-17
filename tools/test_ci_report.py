@@ -781,6 +781,24 @@ class Report(unittest.TestCase):
                 self.assertIn("inventory/raster64-mouser-audit",result["missing_required_evidence"])
             mouser.write_text("PASS 64 IC Mouser oscillator VGA exact pin delta seven negatives; electrical and physical qualification BLOCKED\n")
             self.assertNotIn("inventory/raster64-mouser-audit",build(needs,["inventory"],root)["missing_required_evidence"])
+            mult=p.parent/"raster64-mult-audit.txt"
+            marker="PASS Mult 64 procurement matrix topology and differential screens; electrical qualification BLOCKED"
+            for content in (None,"","PASS Mult 64\n","no test cases given\n",marker+"\nextra\n"):
+                if content is not None: mult.write_text(content)
+                result=build(needs,["inventory"],root)
+                self.assertFalse(result["success"])
+                self.assertIn("inventory/raster64-mult-audit",result["missing_required_evidence"])
+            mult.write_text(marker+"\n")
+            self.assertNotIn("inventory/raster64-mult-audit",build(needs,["inventory"],root)["missing_required_evidence"])
+            for trial in ("documented","act-rejected"):
+                key=f"raster64-mult-{trial}-audit"
+                variant=p.parent/(key+".txt")
+                marker=f"PASS {trial} trial exact MPN-only BOM delta, 64 ICs, unchanged 1418 endpoints; NOT approved"
+                for content in (None,"","PASS trial\n",marker+"\nextra\n"):
+                    if content is not None: variant.write_text(content)
+                    self.assertIn("inventory/"+key,build(needs,["inventory"],root)["missing_required_evidence"])
+                variant.write_text(marker+"\n")
+                self.assertNotIn("inventory/"+key,build(needs,["inventory"],root)["missing_required_evidence"])
             discrete_both=p.parent/"raster65-discrete-alu-audit.txt"
             for content in (None,"","PASS both discrete HC ALU\n","no test cases given\n"):
                 if content is not None: discrete_both.write_text(content)

@@ -1219,6 +1219,28 @@ jobs:
             rm -f "$work/$mode/rev10_mainboard.kicad_prl"
             tar -czf "reports/$name-kicad.tar.gz" -C "$work/$mode" .
           done
+      - name: Screen Mult Comercial procurement and isolated MPN variants
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          mkdir "$work/base"
+          tar -xzf reports/raster64-discrete-nand-kicad.tar.gz -C "$work/base"
+          base=reports/raster64-discrete-nand-netlist.xml
+          for trial in documented act-rejected; do
+            name="raster64-mult-$trial"
+            python3 tools/rev10_mult64_screen.py --xml "$base" --trial "$trial" --generate "$work/base" "$work/$trial"
+            schematic="$work/$trial/rev10_mainboard.kicad_sch"
+            kicad-cli sch erc --severity-all --exit-code-violations -o "reports/$name-erc.rpt" "$schematic"
+            kicad-cli sch export netlist --format kicadxml -o "reports/$name-netlist.xml" "$schematic"
+            kicad-cli sch export bom -o "reports/$name-bom.csv" "$schematic"
+            python3 tools/rev10_mult64_screen.py --xml "$base" --trial "$trial" --compare "reports/$name-netlist.xml" | tee "reports/$name-audit.txt"
+            grep -Fxq "PASS $trial trial exact MPN-only BOM delta, 64 ICs, unchanged 1418 endpoints; NOT approved" "reports/$name-audit.txt"
+            rm -f "$work/$trial/rev10_mainboard.kicad_prl"
+            tar -czf "reports/$name-kicad.tar.gz" -C "$work/$trial" .
+          done
+          python3 tools/rev10_mult64_screen.py --xml "$base" | tee reports/raster64-mult-audit.txt
+          grep -Fxq 'PASS Mult 64 procurement matrix topology and differential screens; electrical qualification BLOCKED' reports/raster64-mult-audit.txt
       - name: Separate Mouser 64 IC clock and VGA package trial
         run: |
           set -euo pipefail

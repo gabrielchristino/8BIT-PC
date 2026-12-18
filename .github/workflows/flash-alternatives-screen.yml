@@ -1,0 +1,44 @@
+name: Flash alternatives exploratory screen
+on:
+  push:
+    branches: [rev10/development]
+    paths: ['.github/workflows/flash-alternatives-screen.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conditional timing and arithmetic screen
+        shell: python
+        run: |
+          # Base #380; proxy terms from docs/HANDOFF.md (#376).
+          # Not electrical signoff. No hardware or ROM changes.
+          def add4(a,b,c):
+              n=a+b+c
+              return n&15,n>>4
+          def add8(a,b):
+              lo,c=add4(a&15,b&15,0)
+              hi,_=add4(a>>4,b>>4,c)
+              return lo|(hi<<4)
+          for a in range(256):
+              for b in range(256):
+                  assert add8(a,b)==(a+b)&255
+          assert add8(15,1)!=0 # missing carry negative
+          print("PASS 65536 ideal cascaded ADD vectors")
+          # At 4MHz, wide ADD margins -44/-51/-62 ns.
+          # Hypothesis: full feedback window scales with CPU period.
+          for mhz in (4, 10/3, 2.5, 2):
+              margins=[round(1000/mhz-250+m,2) for m in (-44,-51,-62)]
+              print("ADD feedback proxy",mhz,margins)
+          # AVR LPM/ELPM lower bound only; no GPIO or arbitration.
+          for mhz in (16,):
+              for cycles in (3,8,16):
+                  print("AVR response scenario ns",cycles,1000*cycles/mhz)
+              assert 3000/mhz>55
+          # Two independent 64KiB byte outputs; full raster 256KiB.
+          assert 2*65536+262144>256*1024
+          print("ATmega2560 cannot store all full program+raster tables uncompressed")
+          print("Flash70 adds 15ns to each affected access versus Flash55")
+          print("BLOCKED electrical qualification, boot arbitration, VGA, setup/hold and physical build")

@@ -10,10 +10,16 @@ jobs:
   screen:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - shell: python
         run: |
           from collections import Counter
           from itertools import product
+          import csv
+          rows=list(csv.DictReader(open('docs/proto64/terminals.csv')))
+          for ref in ('U203','U205'):
+              assert any(r['ref']==ref and r['pinfunction']=='ENT' and r['net']=='+5V' for r in rows)
+              assert any(r['ref']==ref and r['pinfunction']=='RCO' and r['net'].startswith('unconnected-') for r in rows)
           
           # Gate network, using only catalog HC gates. Shared terms are explicit.
           gates=[]
@@ -32,8 +38,8 @@ jobs:
           p=A('p',x[6],x[5])
           q=A('q',x[4],x[3],x[2],x[1])
           h=O('h',x[7],A('h0',p,q))
-          hc=A('hc',*x[:4])
-          vc=A('vc',*y[:4])
+          hc='rco203'
+          vc='rco205'
           v8=A('v8',vc,A('vhi',*y[4:8]))
           v524=A('v524',y[9],O('v524a',O('v524b',*y[6:9]),O('v524c',y[4],y[5],A('v524d',y[3],y[2]))))
           reset=gate('reset','NAND',h,v524)
@@ -49,6 +55,9 @@ jobs:
           def evaluate(a,b,fault=None):
               d={k:bool(a>>i&1) for i,k in enumerate(x)}
               d.update({k:bool(b>>i&1) for i,k in enumerate(y)})
+              d['rco203']=all(d[k] for k in x[:4])
+              d['rco205']=all(d[k] for k in y[:4])
+              if fault in ('rco203','rco205'): d[fault]=not d[fault]
               for n,op,args in gates:
                   z=[d[k] for k in args]
                   d[n]=all(z) if op=='AND' else any(z) if op=='OR' else not all(z) if op=='NAND' else not z[0]
@@ -59,13 +68,15 @@ jobs:
           for b in range(1024):
               for a in range(256):
                   assert evaluate(a,b)==reference(a,b),(a,b)
-          for fault,a,b in [('h',126,0),('hs',103,0),('vs',0,490),('vis',0,0)]:
+          for fault,a,b in [('h',126,0),('hs',103,0),('vs',0,490),('vis',0,0),('rco203',15,0),('rco205',0,15)]:
               assert evaluate(a,b,fault)!=reference(a,b)
-          print('PASS 262144 raster addresses, all eight outputs, four injected faults')
+          print('PASS 262144 raster addresses, all eight outputs, six injected faults')
           counts=Counter((op,len(args)) for _,op,args in gates)
           print('Gate inventory',counts)
           catalog={('AND',2):('HC08',4),('AND',3):('HC11',3),('OR',2):('HC32',4),('NOT',1):('HC04',6),('NAND',4):('HC20',2),('NAND',2):('HC00',4)}
           packages={catalog[k][0]:(v+catalog[k][1]-1)//catalog[k][1] for k,v in counts.items()}
           print('Standalone DIP packages',packages,sum(packages.values()))
+          assert sum(packages.values())==13
+          print('PASS RCO reuse candidate: U203 and U205, ENT tied high; registered outputs preserved')
           print('BLOCKED package mapping, real ROM binary comparison, timing, hazards, KiCad ERC and fabrication')
           

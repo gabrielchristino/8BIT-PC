@@ -1,0 +1,38 @@
+name: Zero parallel Flash ESP32-S3 screen
+on:
+  push:
+    branches: [rev10/development]
+    paths: ['.github/workflows/zero-flash-s3.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Abstract boot and capacity screen
+        shell: python
+        run: |
+          import hashlib
+          sizes=(65536,65536,65536,262144)
+          images=[bytes(((a>>8)^a^i)&255 for a in range(n)) for i,n in enumerate(sizes)]
+          def boot(images, fault=None):
+              if tuple(map(len,images))!=sizes: return False
+              banks=[bytearray(a) for a in images]
+              if fault=="corrupt": banks[2][0]^=1
+              if any(hashlib.sha256(a).digest()!=hashlib.sha256(b).digest() for a,b in zip(images,banks)): return False
+              # Abstract interlock: loader must release before CPU enable.
+              loader=True
+              cpu=False
+              if fault!="overlap": loader=False
+              if loader: return False
+              cpu=True
+              return cpu and not loader
+          assert boot(images)
+          assert not boot(images,"corrupt")
+          assert not boot(images,"overlap")
+          assert not boot([images[0][:-1],*images[1:]])
+          print("PASS",sum(sizes),"synthetic bytes; three negative scenarios")
+          for capacity in (32768,65536,131072,262144,524288):
+              print("SRAM bytes",capacity,"packages",sum((n+capacity-1)//capacity for n in sizes))
+          print("BLOCKED real ROMs, GPIO mapping, hardware interlock, level translation, timing, ERC, BOM and fabrication")

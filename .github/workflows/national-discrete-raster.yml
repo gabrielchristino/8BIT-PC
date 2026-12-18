@@ -20,8 +20,12 @@ jobs:
           def gate(name,op,*args):
               gates.append((name,op,args))
               return name
-          def A(n,*a): return gate(n,'AND',*a)
-          def O(n,*a): return gate(n,'OR',*a)
+          def A(n,*a):
+              if len(a)==4: return N(n,gate(n+'_nand','NAND',*a))
+              return gate(n,'AND',*a)
+          def O(n,*a):
+              if len(a)==3: return gate(n,'OR',gate(n+'_pair','OR',*a[:2]),a[2])
+              return gate(n,'OR',*a)
           def N(n,a): return gate(n,'NOT',a)
           x=[f'x{i}' for i in range(8)]
           y=[f'y{i}' for i in range(10)]
@@ -32,13 +36,14 @@ jobs:
           vc=A('vc',*y[:4])
           v8=A('v8',vc,A('vhi',*y[4:8]))
           v524=A('v524',y[9],O('v524a',O('v524b',*y[6:9]),O('v524c',y[4],y[5],A('v524d',y[3],y[2]))))
-          reset=N('reset',A('reset0',h,v524))
-          x103=O('x103',x[7],A('x103a',p,O('x103b',x[4],x[3],A('x103c',*x[:3]))))
+          reset=gate('reset','NAND',h,v524)
+          shared=O('shared',x[4],x[3])
+          x103=O('x103',x[7],A('x103a',p,O('x103b',shared,A('x103c',*x[:3]))))
           x118=O('x118',x[7],A('x118a',p,x[4],O('x118b',x[3],A('x118c',x[2],x[1]))))
           hs=A('hs',x103,N('nx118',x118))
           v480=A('v480',*y[5:9])
           vs=A('vs',v480,A('vs0',N('ny9',y[9]),N('ny4',y[4]),y[3]),A('vs1',N('ny2',y[2]),y[1]))
-          x100=O('x100',x[7],A('x100a',p,O('x100b',x[4],x[3],x[2])))
+          x100=O('x100',x[7],A('x100a',p,O('x100b',shared,x[2])))
           vis=N('vis',O('vis0',x100,y[9],v480))
           outputs=[h,hc,reset,vc,v8,hs,vs,vis]
           def evaluate(a,b,fault=None):
@@ -46,7 +51,7 @@ jobs:
               d.update({k:bool(b>>i&1) for i,k in enumerate(y)})
               for n,op,args in gates:
                   z=[d[k] for k in args]
-                  d[n]=all(z) if op=='AND' else any(z) if op=='OR' else not z[0]
+                  d[n]=all(z) if op=='AND' else any(z) if op=='OR' else not all(z) if op=='NAND' else not z[0]
                   if n==fault: d[n]=not d[n]
               return tuple(d[k] for k in outputs)
           def reference(a,b):
@@ -57,6 +62,10 @@ jobs:
           for fault,a,b in [('h',126,0),('hs',103,0),('vs',0,490),('vis',0,0)]:
               assert evaluate(a,b,fault)!=reference(a,b)
           print('PASS 262144 raster addresses, all eight outputs, four injected faults')
-          print('Gate inventory',Counter((op,len(args)) for _,op,args in gates))
+          counts=Counter((op,len(args)) for _,op,args in gates)
+          print('Gate inventory',counts)
+          catalog={('AND',2):('HC08',4),('AND',3):('HC11',3),('OR',2):('HC32',4),('NOT',1):('HC04',6),('NAND',4):('HC20',2),('NAND',2):('HC00',4)}
+          packages={catalog[k][0]:(v+catalog[k][1]-1)//catalog[k][1] for k,v in counts.items()}
+          print('Standalone DIP packages',packages,sum(packages.values()))
           print('BLOCKED package mapping, real ROM binary comparison, timing, hazards, KiCad ERC and fabrication')
           

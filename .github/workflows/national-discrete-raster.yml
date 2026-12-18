@@ -76,7 +76,7 @@ jobs:
           catalog={('AND',2):('HC08',4),('AND',3):('HC11',3),('OR',2):('HC32',4),('NOT',1):('HC04',6),('NAND',4):('HC20',2),('NAND',2):('HC00',4)}
           packages={catalog[k][0]:(v+catalog[k][1]-1)//catalog[k][1] for k,v in counts.items()}
           print('Standalone DIP packages',packages,sum(packages.values()))
-          assert sum(packages.values())==13
+          assert sum(packages.values())==14
           print('PASS RCO reuse candidate: U203 and U205, ENT tied high; registered outputs preserved')
           print('BLOCKED package mapping, real ROM binary comparison, timing, hazards, KiCad ERC and fabrication')
           

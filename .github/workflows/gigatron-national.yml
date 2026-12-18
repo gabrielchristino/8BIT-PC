@@ -1,8 +1,5 @@
 name: Gigatron national feasibility
 on:
-  push:
-    branches: [rev10/development]
-    paths: ['.github/workflows/gigatron-national.yml']
   workflow_dispatch:
 permissions:
   contents: read

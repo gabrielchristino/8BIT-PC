@@ -1,0 +1,37 @@
+name: Zero Flash TTL three SRAM screen
+on:
+  push:
+    branches: [rev10/development]
+    paths: ['.github/workflows/zero-flash-ttl.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ideal raster and reduced program bank screen
+        shell: python
+        run: |
+          def raster(h,v):
+              return (h==799,v==524 and h==799,h<640 and v<480,not(656<=h<752),not(490<=v<492))
+          def decode(h,v):
+              return (h==799,h==799 and v==524,h<=639 and v<=479,h<656 or h>=752,v<490 or v>=492)
+          for v in range(525):
+              for h in range(800):
+                  assert raster(h,v)==decode(h,v)
+          assert sum(not decode(h,0)[3] for h in range(800))==96
+          assert sum(not decode(0,v)[4] for v in range(525))==2
+          assert decode(640,0)[2]==False
+          assert decode(799,524)[:2]==(True,True)
+          # Reduced program banks: explicitly reject addresses outside 15 bits.
+          def read(a,banks):
+              if not 0<=a<32768: raise ValueError("address outside candidate")
+              return banks[0][a]|banks[1][a]<<8
+          banks=[bytes((a>>8)&255 for a in range(32768)),bytes(a&255 for a in range(32768))]
+          for a in range(32768): assert read(a,banks)==((a&255)<<8)|(a>>8)
+          try: read(32768,banks)
+          except ValueError: pass
+          else: raise AssertionError("alias")
+          print("PASS 420000 ideal raster positions and 32768 program words")
+          print("BLOCKED full U212 truth table equivalence, real ROMs, gate synthesis, memory map, boot hardware, timing and fabrication")

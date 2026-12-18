@@ -1,5 +1,8 @@
 # ISA-1 — próxima rodada
 
+## 2026-12-18 — Retorno ao ISA-1 e biblioteca nacional
+Usuário encerra exploração Gigatron; disparo automático desativado em 445f56d. Referência 64/4 intacta. [Biblioteca nacional](REV10_NATIONAL_LIBRARY.md): cinco catálogos, demanda auditada 64 posições, 56 HC/HCT. Acesso aos catálogos indisponível nesta rodada; preços e estoques não confirmados. Próxima ação: completar matriz comercial, qualificar memórias nacionais e lacunas de lógica; manter gates físicos e proteção. Sem nova arquitetura ou CI documental.
+
 ## 2026-12-18 — Cortes de custo, estudo sem mudança de referência
 HEAD inicial 23577502d2df7049fafb215b567c6fd47148a424. [#380](https://github.com/gabrielchristino/8BIT-PC/actions/runs/49941796462), tentativa 1, SHA técnico 340ae235233d9a62d042be7b0854b43613fac88a, aprovada em 18/18 jobs, 1.065 evidências, zero obrigatórias ausentes. [Estudo de custo e cortes](REV10_64_CUTS.md) com teste local em docs/examples. 64/4 preservada. Próxima ação recomendada para a frente de custo, conferir em variante separada se U57/C61/C67 podem sair sem consumidores em +3V3, mantendo C60, U59, proteções e 5V. Exigir comparação de XML/BOM, ERC, regressão e revisão de partida. Ainda faltam HC574, HCT161, HCT244, ABTH245 na Mult e qualificação do lote. Nenhuma liberação de compra, alteração da montagem ou fabricação.
 

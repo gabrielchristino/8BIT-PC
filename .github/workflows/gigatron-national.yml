@@ -1,0 +1,50 @@
+name: Gigatron national feasibility
+on:
+  push:
+    branches: [rev10/development]
+    paths: ['.github/workflows/gigatron-national.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: kervinck/gigatron-rom
+          ref: f072262b948e5e86669bb85aa7375c0ba72050af
+          path: upstream
+      - shell: bash
+        run: |
+          set -euo pipefail
+          cd upstream
+          cc -O2 Docs/gtemu.c -o /tmp/gtemu
+          python3 - <<'PY'
+          import subprocess,re
+          from pathlib import Path
+          from hashlib import sha256
+          rom=Path('ROMv6.rom').read_bytes()
+          assert len(rom)==131072
+          banks=rom[::2],rom[1::2]
+          assert all(len(b)==65536 for b in banks)
+          assert bytes(v for pair in zip(*banks) for v in pair)==rom
+          for b in banks: print('AT29C512 candidate bank SHA256',sha256(b).hexdigest())
+          p=subprocess.Popen(['/tmp/gtemu','ROMv6.rom'],stdout=subprocess.PIPE,text=True)
+          try:
+              lines=[p.stdout.readline() for _ in range(12000)]
+          finally:
+              p.terminate()
+              p.wait(timeout=5)
+          assert all(lines), 'emulator exited early'
+          stable=lines[-3000:]
+          assert all(re.search(r' line\s+-?\d+ xout ',s) for s in stable)
+          assert all('~ line' not in s for s in stable), 'horizontal cycle mismatch'
+          print('PASS upstream ROMv6 emulator: 3000 stable horizontal lines')
+          for mhz in (6.25,4,2):
+              period=1000/mhz
+              print('Clock MHz',mhz,'line Hz',mhz*1e6/200,'frame Hz',mhz*1e6/200/525,'ROM120 remaining ns before other delays',period-120)
+          assert 6.25e6/200==31250
+          assert 4e6/200<30000
+          print('BLOCKED electrical timing, keyboard integration, national BOM and physical release')
+          PY

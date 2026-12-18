@@ -1,0 +1,39 @@
+name: National memory connectivity screen
+on:
+  push:
+    branches: [rev10/development]
+    paths: ['.github/workflows/national-memory-connectivity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: python
+        run: |
+          import csv
+          from pathlib import Path
+          rows=list(csv.DictReader(Path('docs/proto64/terminals.csv').open()))
+          def net(ref,fn):
+              matches=[r['net'] for r in rows if r['ref']==ref and r['pinfunction']==fn]
+              assert len(matches)==1,(ref,fn,matches)
+              return matches[0]
+          for ref in ('U14','U15','U20'):
+              assert all(net(ref,'A'+str(i))!='GND' for i in range(16))
+              assert net(ref,'A16')==net(ref,'A17')=='GND'
+              assert net(ref,'WE#')=='+5V'
+              assert net(ref,'CE#')==net(ref,'OE#')=='GND'
+              assert len({net(ref,'A'+str(i)) for i in range(16)})==16
+              print(ref,'65536 reachable addresses; AT29C512 depth sufficient')
+          assert len({net('U40','A'+str(i)) for i in range(15)})==15
+          assert net('U40','CE#')=='RAM_CE_N'
+          assert net('U40','OE#')=='RAM_OE_N'
+          assert net('U40','WE#')=='RAM_WE_N'
+          # Differential timing only: additional access delay, not a complete SRAM cycle.
+          for old,new in ((15,70),(55,120)):
+              print('Access penalty ns',old,new,new-old)
+          print('PASS actual manifest address depth and control net audit')
+          print('BLOCKED exact device pinout, output thresholds, ROM extraction, SRAM read/write timing, arbitration and fabrication')
+          

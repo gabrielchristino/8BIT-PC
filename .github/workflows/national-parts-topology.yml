@@ -1,0 +1,35 @@
+name: National parts topology screen
+on:
+  push:
+    branches: [rev10/development]
+    paths: ['.github/workflows/national-parts-topology.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: python
+        run: |
+          import csv
+          from pathlib import Path
+          rows=list(csv.DictReader(Path('docs/proto64/terminals.csv').open()))
+          def audit(rows):
+              assert {(r['ref'],r['pin']) for r in rows if r['net']=='+3V3'}=={('U57','3'),('C61','1'),('C67','1')}
+              return [r for r in rows if r['ref'] not in {'U57','C61','C67'}]
+          reduced=audit(rows)
+          assert len(rows)==1418 and len(reduced)==1411
+          assert any(r['ref']=='U59' for r in reduced)
+          assert any(r['ref']=='C60' and r['net']=='+5V' for r in reduced)
+          try:
+              audit(rows+[dict(ref='U999',pin='1',net='+3V3')])
+          except AssertionError:
+              pass
+          else:
+              raise AssertionError('unexpected 3V3 consumer accepted')
+          for ref in ('U10','U11','U58','U51','U40','U59'):
+              print(ref,[(r['pin'],r['net'],r['pinfunction']) for r in reduced if r['ref']==ref])
+          print('PASS static 3V3 removal projection; 63 ICs, 1411 terminals; negative consumer rejected')
+          print('BLOCKED schematic/ERC, reset, SRAM timing, HC thresholds, bus isolation and fabrication')

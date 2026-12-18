@@ -1,0 +1,62 @@
+name: National discrete raster screen
+on:
+  push:
+    branches: [rev10/development]
+    paths: ['.github/workflows/national-discrete-raster.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: python
+        run: |
+          from collections import Counter
+          from itertools import product
+          
+          # Gate network, using only catalog HC gates. Shared terms are explicit.
+          gates=[]
+          def gate(name,op,*args):
+              gates.append((name,op,args))
+              return name
+          def A(n,*a): return gate(n,'AND',*a)
+          def O(n,*a): return gate(n,'OR',*a)
+          def N(n,a): return gate(n,'NOT',a)
+          x=[f'x{i}' for i in range(8)]
+          y=[f'y{i}' for i in range(10)]
+          p=A('p',x[6],x[5])
+          q=A('q',x[4],x[3],x[2],x[1])
+          h=O('h',x[7],A('h0',p,q))
+          hc=A('hc',*x[:4])
+          vc=A('vc',*y[:4])
+          v8=A('v8',vc,A('vhi',*y[4:8]))
+          v524=A('v524',y[9],O('v524a',O('v524b',*y[6:9]),O('v524c',y[4],y[5],A('v524d',y[3],y[2]))))
+          reset=N('reset',A('reset0',h,v524))
+          x103=O('x103',x[7],A('x103a',p,O('x103b',x[4],x[3],A('x103c',*x[:3]))))
+          x118=O('x118',x[7],A('x118a',p,x[4],O('x118b',x[3],A('x118c',x[2],x[1]))))
+          hs=A('hs',x103,N('nx118',x118))
+          v480=A('v480',*y[5:9])
+          vs=A('vs',v480,A('vs0',N('ny9',y[9]),N('ny4',y[4]),y[3]),A('vs1',N('ny2',y[2]),y[1]))
+          x100=O('x100',x[7],A('x100a',p,O('x100b',x[4],x[3],x[2])))
+          vis=N('vis',O('vis0',x100,y[9],v480))
+          outputs=[h,hc,reset,vc,v8,hs,vs,vis]
+          def evaluate(a,b,fault=None):
+              d={k:bool(a>>i&1) for i,k in enumerate(x)}
+              d.update({k:bool(b>>i&1) for i,k in enumerate(y)})
+              for n,op,args in gates:
+                  z=[d[k] for k in args]
+                  d[n]=all(z) if op=='AND' else any(z) if op=='OR' else not z[0]
+                  if n==fault: d[n]=not d[n]
+              return tuple(d[k] for k in outputs)
+          def reference(a,b):
+              return (a>=126,a%16==15,not(a>=126 and b>=524),b%16==15,b%256==255,103<=a<118,490<=b<492,a<100 and b<480)
+          for b in range(1024):
+              for a in range(256):
+                  assert evaluate(a,b)==reference(a,b),(a,b)
+          for fault,a,b in [('h',126,0),('hs',103,0),('vs',0,490),('vis',0,0)]:
+              assert evaluate(a,b,fault)!=reference(a,b)
+          print('PASS 262144 raster addresses, all eight outputs, four injected faults')
+          print('Gate inventory',Counter((op,len(args)) for _,op,args in gates))
+          print('BLOCKED package mapping, real ROM binary comparison, timing, hazards, KiCad ERC and fabrication')
+          

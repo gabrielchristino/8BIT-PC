@@ -38,7 +38,26 @@ jobs:
               p.wait(timeout=5)
           assert all(lines), 'emulator exited early'
           stable=lines[-3000:]
-          assert all(re.search(r' line\s+-?\d+ xout ',s) for s in stable)
+          pattern=re.compile(r'(?P<bad>~?) line\s+(?P<y>-?\d+)\s+xout\s+[0-9a-f]{2}\s+t\s+[0-9.]+\s*
+          assert all('~ line' not in s for s in stable), 'horizontal cycle mismatch'
+          print('PASS upstream ROMv6 emulator: 3000 stable horizontal lines')
+          for mhz in (6.25,4,2):
+              period=1000/mhz
+              print('Clock MHz',mhz,'line Hz',mhz*1e6/200,'frame Hz',mhz*1e6/200/525,'ROM120 remaining ns before other delays',period-120)
+          assert 6.25e6/200==31250
+          assert 4e6/200<30000
+          print('BLOCKED electrical timing, keyboard integration, national BOM and physical release')
+          PY
+)
+          matches=[pattern.search(s) for s in stable]
+          assert all(matches), repr(next((s for s,m in zip(stable,matches) if not m), ''))
+          assert not any(m['bad'] for m in matches), 'horizontal cycle mismatch'
+          ys=[int(m['y']) for m in matches]
+          resets=[i for i,y in enumerate(ys) if y==-36]
+          assert len(resets)>=4, resets
+          assert all(b-a==525 for a,b in zip(resets,resets[1:])), resets
+          print('PASS vertical frame intervals', [b-a for a,b in zip(resets,resets[1:])])
+          assert pattern.search('pixels~ line 1   xout 00 t 0.000')['bad']=='~'
           assert all('~ line' not in s for s in stable), 'horizontal cycle mismatch'
           print('PASS upstream ROMv6 emulator: 3000 stable horizontal lines')
           for mhz in (6.25,4,2):

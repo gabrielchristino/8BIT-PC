@@ -1,0 +1,44 @@
+name: EEPROM SRAM discrete boot screen
+on:
+  push:
+    branches: [rev10/development]
+    paths: ['.github/workflows/eeprom-sram-boot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Parallel bank boot model
+        shell: python
+        run: |
+          # Abstract synchronous boot copier: 2 x 32KiB EEPROM -> 2 x SRAM.
+          # Four 500ns phases, illustrative only, not datasheet qualification.
+          N=32768
+          rom=[bytes(((a>>8)^a^(b*173))&255 for a in range(N)) for b in range(2)]
+          def simulate(fault=None):
+              ram=[bytearray(N),bytearray(N)]
+              writes=0
+              for a in range(N):
+                  address=a if fault!="alias" else a&16383
+                  # SETTLE, WRITE, HOLD, ADVANCE. CPU held reset throughout.
+                  for phase in range(4):
+                      cpu_enabled=False
+                      we=phase==1
+                      if fault=="early_cpu" and a==1: cpu_enabled=True
+                      if cpu_enabled: return False
+                      if we:
+                          for b in range(2):
+                              if fault=="missing_bank" and b==1: continue
+                              ram[b][address]=rom[b][a]
+                          writes+=1
+                  if fault=="early_done" and a==N-2: break
+              # Reference scoreboard, not a proposed hardware readback circuit.
+              return writes==N and all(bytes(r)==s for r,s in zip(ram,rom))
+          assert simulate()
+          for f in ("alias","early_cpu","missing_bank","early_done"):
+              assert not simulate(f),f
+          print("PASS 32768 parallel words, 65536 bytes, four injected faults")
+          print("Nominal boot copy ms",N*4*500/1e6)
+          print("BLOCKED actual ROMs, counter and interlock schematic, SRAM timing, reset, electrical and physical qualification")

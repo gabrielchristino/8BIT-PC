@@ -16,6 +16,14 @@ jobs:
           from collections import Counter
           from itertools import product
           import csv
+          from pathlib import Path
+          from hashlib import sha256
+          roms=list(Path('.').rglob('raster63-hc-4mhz.bin'))
+          assert roms, 'reference raster binary missing'
+          images=[p.read_bytes() for p in roms]
+          assert all(len(b)==262144 and b==images[0] for b in images), 'ambiguous raster images'
+          image=images[0]
+          print('Reference raster SHA256',sha256(image).hexdigest())
           rows=list(csv.DictReader(open('docs/proto64/terminals.csv')))
           for ref in ('U203','U205'):
               assert any(r['ref']==ref and r['pinfunction']=='ENT' and r['net']=='+5V' for r in rows)
@@ -67,7 +75,9 @@ jobs:
               return (a>=126,a%16==15,not(a>=126 and b>=524),b%16==15,b%256==255,103<=a<118,490<=b<492,a<100 and b<480)
           for b in range(1024):
               for a in range(256):
-                  assert evaluate(a,b)==reference(a,b),(a,b)
+                  actual=evaluate(a,b)
+                  assert actual==reference(a,b),(a,b)
+                  assert sum(int(v)<<i for i,v in enumerate(actual))==image[a|(b<<8)],(a,b,'ROM mismatch')
           for fault,a,b in [('h',126,0),('hs',103,0),('vs',0,490),('vis',0,0),('rco203',15,0),('rco205',0,15)]:
               assert evaluate(a,b,fault)!=reference(a,b)
           print('PASS 262144 raster addresses, all eight outputs, six injected faults')
@@ -78,5 +88,9 @@ jobs:
           print('Standalone DIP packages',packages,sum(packages.values()))
           assert sum(packages.values())==14
           print('PASS RCO reuse candidate: U203 and U205, ENT tied high; registered outputs preserved')
-          print('BLOCKED package mapping, real ROM binary comparison, timing, hazards, KiCad ERC and fabrication')
+          corrupted=bytearray(image)
+          corrupted[0]^=1
+          assert sum(int(v)<<i for i,v in enumerate(evaluate(0,0)))!=corrupted[0]
+          print('PASS binary equivalence and corrupted ROM negative control')
+          print('BLOCKED package mapping, timing, hazards, KiCad ERC and fabrication')
           

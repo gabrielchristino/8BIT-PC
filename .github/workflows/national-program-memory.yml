@@ -1,0 +1,39 @@
+name: National program memory timing screen
+on:
+  push:
+    branches: [rev10/development]
+    paths: ['.github/workflows/national-program-memory.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reference path differential and BOM
+        shell: python
+        run: |
+          import csv
+          from pathlib import Path
+          rows=list(csv.DictReader(Path('docs/REV10_BOM_64_SELECTED.csv').open()))
+          logic=[r for r in rows if r['classe']=='CI' and ('74HC' in r['valor_ou_mpn'])]
+          assert sum(int(r['instalados']) for r in logic)==56
+          assert sum(int(r['instalados']) for r in rows if r['classe']=='CI')==64
+          for r in logic:
+              print(r['valor_ou_mpn'],r['instalados'],r['quantidade_com_reserva'])
+          # Existing OP5 room25 proxy from tools/rev10_hc_flash55.py.
+          # Hypothetical four-phase window, five phases per CPU cycle.
+          def margin(mhz,access,skew):
+              return 800/mhz-28-39-access-29-34-20-skew-5
+          assert margin(4,55,3)==-13
+          assert margin(4,55,21)==-31
+          for name,access,depth in [('SST39SF020A',55,262144),('AT29C512-70JU',70,65536),('AT29C512-12PC',120,65536),('AT29C010A-70TU',70,131072),('AT28C256-15',150,32768),('AT28C256-20',200,32768)]:
+              for mhz in (4,10/3,2.5,2,1):
+                  print(name,mhz,[round(margin(mhz,access,s),2) for s in (3,10,21)],'full PC depth',depth>=65536)
+          assert margin(2.5,120,21)<0
+          assert margin(2,120,21)>0
+          assert margin(2,200,21)<0
+          # Raster table requires 18 address bits; these are program-only candidates.
+          print('Projected ADD variant: 65 ICs, 58 HC/HCT, 3 parallel nonvolatile memories before raster replacement')
+          print('BLOCKED pin mapping, actual ROM bank selection, phase/clock generation, hold, PVT, raster synthesis, electrical and fabrication')

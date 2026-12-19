@@ -1,0 +1,36 @@
+name: KBD3 electrical screening
+# Conditional RC and threshold model; not electrical signoff.
+on:
+  push:
+    branches: [rev10/development]
+    paths: ['.github/workflows/kbd3-screen.yml']
+  workflow_dispatch:
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: RC and diode sensitivity
+        run: |
+          python3 - <<'PY'
+          from math import log
+          # Hypothetical envelopes from external review; exact MPN PDFs pending.
+          def rise(r,c): return log(9)*r*c/1000
+          def current(r): return 8*5.5/r*1000
+          for r in (2200,4700,10000,22000):
+              for c in (50,100,150):
+                  print(r,c,rise(r,c),current(r))
+          assert rise(22000,100)>500
+          assert current(2200)>4
+          assert not any(rise(r,c)<=500 and current(r)<=4 for r in (2200,4700,10000,22000) for c in (50,100,150))
+          for vf in (.24,.32,.36,.65,.70):
+              for threshold in (.8,.9,1.35):
+                  print('low margin',vf,threshold,threshold-(.33+vf))
+          assert .33+.70>.9
+          assert .33+.36<.9
+          # Leakage sensitivity, seven reverse-biased diodes plus input.
+          for r in (10000,22000):
+              for leakage in (1,10,50,100):
+                  print('high margin',r,leakage,4.5-r*(7*leakage+1)*1e-6-3.15)
+          assert 4.5-22000*(7*100+1)*1e-6<3.15
+          print('PASS conditional KBD3 screening; exact diode PVT, slew, topology and physical qualification BLOCKED')
+          PY

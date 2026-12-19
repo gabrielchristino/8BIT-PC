@@ -1,0 +1,37 @@
+name: National memory timing sweep
+# Analytical screen only; no hardware promotion.
+on:
+  push:
+    branches: [rev10/development]
+    paths: ['.github/workflows/national-memory-sweep.yml']
+  workflow_dispatch:
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conditional timing sweep
+        run: |
+          python3 - <<'PY'
+          from fractions import Fraction
+          from pathlib import Path
+          source = Path('tools/rev10_hc_flash55.py').read_text()
+          for formula in ('op5 = 200-28-39-access-29-34-20-skew-5', 'ula = 250-35-45-access-31-43-25-skew-5', 'raster = 150-46-access-15-skew-5-1'):
+              assert formula in source, 'reference timing model changed'
+          def margins(div, access, skew):
+              # Hypothesis: 4/5 and 5/5 of CPU period, independent raster.
+              period = Fraction(1000*div,20)
+              return (period*4/5-28-39-access-29-34-20-skew-5,
+                      period-35-45-access-31-43-25-skew-5,
+                      150-46-access-15-skew-5-1)
+          for div in (5,6,7,8,10):
+              for access in (55,70,120):
+                  for skew in (3,10,21):
+                      print(div, access, skew, margins(div,access,skew))
+          assert margins(5,120,21)==(-96,-75,-58)
+          assert margins(8,120,21)==(24,75,-58)
+          assert margins(7,70,21)==(34,75,-8)
+          assert margins(5,55,21)==(-31,-10,7)
+          assert all(margins(d,120,21)[2]<0 for d in (5,6,7,8,10))
+          print('PASS 45 conditional timing scenarios; physical qualification BLOCKED')
+          PY

@@ -1,0 +1,44 @@
+name: VGA320 bank mapping
+on:
+  push:
+    branches: [rev10/development]
+    paths: ['.github/workflows/vga320-banks.yml']
+  workflow_dispatch:
+jobs:
+  mapping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Four bank framebuffer model
+        run: |
+          python3 - <<'PY'
+          from random import Random
+          rng=Random(320240)
+          frame=bytes(rng.randrange(64) for _ in range(320*240))
+          banks=[bytearray(32768) for _ in range(4)]
+          seen=set()
+          for y in range(240):
+              for x in range(320):
+                  b=x%4
+                  a=(y<<7)|(x>>2)
+                  assert (b,a) not in seen
+                  seen.add((b,a))
+                  banks[b][a]=frame[y*320+x]
+          def scan(bank_offset=0, stride=128):
+              return bytes(banks[(b+bank_offset)%4][y*stride+g]
+                           for y in range(240) for g in range(80) for b in range(4))
+          assert len(seen)==76800
+          assert max(a for b,a in seen)==30671
+          assert scan()==frame
+          assert scan(1)!=frame
+          assert scan(stride=80)!=frame
+          # Verify every individual write changes only its addressed byte.
+          for b,a in seen:
+              old=banks[b][a]
+              banks[b][a]=old^63
+              x=(a%128)*4+b
+              y=a//128
+              assert banks[b][a]==(frame[y*320+x]^63)
+              banks[b][a]=old
+          assert scan()==frame
+          print('PASS 76800 pixels, 76800 single-byte writes, two negative controls; timing/arbitration BLOCKED')
+          PY

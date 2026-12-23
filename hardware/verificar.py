@@ -233,6 +233,13 @@ def main():
     saida = Path(arg("--saida", RAIZ / "relatorio"))
     saida.mkdir(parents=True, exist_ok=True)
     esperado = json.loads((RAIZ / "projeto.json").read_text(encoding="utf-8"))
+    sinais = json.loads(Path(arg("--sinais")).read_text(encoding="utf-8")) if arg("--sinais") else None
+    # Os controles negativos rodam primeiro: eles limpam as listas a cada caso
+    guardados = ([], [])
+    if sinais:
+        controles(esperado, sinais)
+        guardados = (list(erros), list(notas))
+        erros.clear(); notas.clear()
     dados = esperado
     if arg("--netlist"):
         kicad = ler_kicad(arg("--netlist"), esperado["tipos"])
@@ -240,14 +247,8 @@ def main():
         dados = {**esperado, "pecas": [kicad[r] for r in sorted(kicad)]}
         for p in dados["pecas"]:
             p["redes"] = {k: p["redes"][k] for k in sorted(p["redes"], key=int)}
-    sinais = json.loads(Path(arg("--sinais")).read_text(encoding="utf-8")) if arg("--sinais") else None
-    if sinais:
-        controles(esperado, sinais)
-        guardados = (list(erros), list(notas))
-        erros.clear(); notas.clear()
     verificar(dados, sinais)
-    if sinais:
-        erros.extend(guardados[0]); notas.extend(guardados[1])
+    erros.extend(guardados[0]); notas.extend(guardados[1])
     (saida / "netlist.json").write_text(json.dumps(dados, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     texto = ["# Verificação do PC 74xx", ""]
     texto += [f"ERRO   {e}" for e in erros] + [f"AVISO  {a}" for a in avisos] + [f"ok     {n}" for n in notas]

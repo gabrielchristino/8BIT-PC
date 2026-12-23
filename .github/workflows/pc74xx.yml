@@ -74,6 +74,13 @@ jobs:
         run: |
           node emulador/exportar-sinais.js > reports/sinais.json
           python3 hardware/verificar.py --netlist reports/netlist.xml --sinais reports/sinais.json --saida reports
+      - name: Controle negativo do netlist do KiCad
+        run: |
+          sed '0,/"\/BUS3"/s//"\/BUS9"/' reports/netlist.xml > "$RUNNER_TEMP/ruim.xml"
+          if python3 hardware/verificar.py --netlist "$RUNNER_TEMP/ruim.xml" --saida "$RUNNER_TEMP/ruim"; then
+            echo "um fio trocado no netlist do KiCad passou sem erro" >&2
+            exit 1
+          fi
       - name: Simular o netlist do KiCad contra o emulador
         if: always()
         run: node simulacao/testes.js reports/netlist.json | tee reports/simulacao.txt

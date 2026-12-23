@@ -4,10 +4,13 @@
 ;  Memória de dados = LCD de RAM: r(n) é a célula n (0..79, na ordem da tela),
 ;  cg(n) é o byte n da CGRAM (0..63). pos(linha, coluna) posiciona o cursor.
 ;
-;  EEPROM do sistema (bancos 0x00-0x7F, só leitura): partida, menu e IDE.
-;  EEPROM nova (bancos 0x80-0xFF): o catálogo (0x80) e todos os programas,
-;  que a IDE edita, copia e apaga. Cada programa começa no byte 3 do seu
-;  banco; os bytes 0-2 de todo banco são o vetor de partida.
+;  EEPROM do sistema (bancos 0x00-0x7F): partida, menu, IDE e o catálogo
+;  nos primeiros bancos; os outros ficam para programas.
+;  EEPROM nova (bancos 0x80-0xFF): programas. O banco 0x80 é a ponte de
+;  gravação: enquanto a EEPROM do sistema grava (10 ms), o PC espera ali.
+;  Os programas (inclusive os de fábrica) a IDE edita, copia e apaga. Cada
+;  um começa no byte 3 do seu banco; os bytes 0-2 de todo banco são o vetor
+;  de partida.
 ; =====================================================================
 
 ; ---- memória do sistema: CGRAM do LCD de RAM (cg(63) é das Notas) ----
@@ -54,7 +57,8 @@ P_GRAVA = cg(43)        ; 0 = só conta os bytes, 1 = grava
 P_N     = cg(44)        ; letras digitadas
 L_BANCO = cg(45)
 
-CATALOGO = 0x80         ; banco do catálogo: 15 entradas de 16 bytes a partir do byte 16
+CATALOGO = cat_ini >> 8 ; banco do catálogo: 15 entradas de 16 bytes a partir do byte 16
+LIVRE   = CATALOGO + 1  ; primeiro banco do sistema livre para programas
                         ; (banco do programa ou 0xFF, e 15 letras do nome)
 TIPOS_OFS = 64
 
@@ -393,18 +397,22 @@ nv_ent:
 nv_e_ok:
     LDA ROM_TA
     STA T1
-    LDI VECTOR          ; banco livre (byte 3 = 0xFF) → T2
-    STA ROM_TA
-    LDI 0x81
+    LDI VECTOR          ; banco livre (byte 3 = 0xFF) → T2: primeiro os do
+    STA ROM_TA          ; sistema depois do catálogo, depois os da EEPROM nova
+    LDI LIVRE
     STA ROM_TB
 nv_b:
     LE
     CPI 0xFF
     JZ nv_b_ok
+nv_b2:
     LDA ROM_TB
     ADI 1
     STA ROM_TB
-    JNC nv_b
+    JC nv_cheio
+    CPI 0x80            ; a ponte de gravação não é de programa
+    JZ nv_b2
+    JMP nv_b
 nv_cheio:
     CLS1
     PRINT "Sem espaco"
@@ -864,8 +872,10 @@ et6: CPI 0x1D           ; →
     ADI 1
     STA ROM_TA
     LE
-    CPI 0x81
+    CPI LIVRE           ; só bancos de programa
     JNC ed_tecla
+    CPI 0x80
+    JZ ed_tecla
     STA E_BANCO
     LJMP editor
 
@@ -1852,8 +1862,9 @@ nomes2:
 tipos:
     .tipos
 
-; ================= Banco 0x80: catálogo (EEPROM nova) =================
-.bank 0x80
+; ================= Banco 22: catálogo (EEPROM do sistema, gravável) =================
+.bank 22
+cat_ini:
 .org 16
     .byte bank(calc)
     .ascii "Calculadora    "
@@ -1865,6 +1876,54 @@ tipos:
     .ascii "Pontos         "
     .byte bank(teste)
     .ascii "Teste da RAM   "
+
+; ================= Banco 18: gravação na EEPROM =================
+; GRAVA (macro) = STA ROM_V e FCALL grava: EEPROM[ROM_TB:ROM_TA] ← ROM_V.
+; A EEPROM que grava fica uns 10 ms sem poder ser lida; enquanto isso ela
+; devolve o bit 7 invertido (DATA polling). Quem grava lê de volta até o byte
+; vir certo, rodando sempre no outro chip.
+.bank 18
+grava:
+    LDA ROM_TB
+    CPI 0x80
+    JC gr_nova
+    LDI 0x80            ; EEPROM do sistema: a espera roda no banco 0x80
+    STA ROM_TR
+    LDA ROM_V
+    TAB
+    LDI ROM_TB
+    PTR
+    TBA
+    GRV                 ; volta no banco 0x80, no mesmo endereço de gr_volta
+gr_volta:
+    FRET
+gr_nova:                ; EEPROM nova: a espera roda aqui mesmo
+    LDI bank(gr_nova)
+    STA ROM_TR
+    LDA ROM_V
+    TAB
+    LDI ROM_TB
+    PTR
+    TBA
+    GRV
+gr_le:
+    LDI ROM_TB
+    PTR
+    LER
+    CMP ROM_V
+    JNZ gr_le
+    FRET
+
+; ================= Banco 0x80 (EEPROM nova): ponte de gravação =================
+.bank 0x80
+.org gr_volta & 255
+ponte:
+    LDI ROM_TB          ; lê o byte do sistema (LER volta para cá: ROM_TR = 0x80)
+    PTR
+    LER
+    CMP ROM_V
+    JNZ ponte
+    LJMP gr_volta
 
 ; =====================================================================
 ;  Programas (EEPROM nova): a IDE pode alterar, copiar e apagar

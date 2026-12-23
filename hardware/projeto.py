@@ -164,8 +164,8 @@ def construir():
     rom.update({f"A{8 + i}": f"BANK{i}" for i in range(7)})
     rom.update({f"IO{i}": f"BUS{i}" for i in range(8)})
     # Duas EEPROMs de programa: o bit 7 do banco escolhe o chip (0 = sistema, 1 = nova).
-    # A do sistema (menu e IDE) é só leitura: /WE no +5 V. Só a nova grava.
-    chip("U9", "X28C256", pl, **rom, **{"~CE": "BANK7", "~OE": "RO_N", "~WE": VCC})
+    # As duas recebem o mesmo /WE; só a selecionada grava.
+    chip("U9", "X28C256", pl, **rom, **{"~CE": "BANK7", "~OE": "RO_N", "~WE": "WE_N"})
     chip("U45", "X28C256", pl, **rom, **{"~CE": "CE2_N", "~OE": "RO_N", "~WE": "WE_N"})
     chip("U10", "74HCT574", pl, **{f"D{i}": f"PC{i}" for i in range(8)},
          **{f"Q{i}": f"BUS{i}" for i in range(8)}, **{"~OE": "LO_N", "CLK": "LCLK"})

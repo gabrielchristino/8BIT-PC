@@ -208,7 +208,7 @@
     }).join('');
     if (a.errors.length) return false;
     stop();
-    m.load(a.rom);
+    m.load(a.rom, a.symbols);
     m.reset();
     render();
     if (autoStart) start();

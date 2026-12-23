@@ -33,7 +33,7 @@ function tela(lcd) {
 function nova(freq) {
   const m = new PC.Machine();
   m.freq = freq || 10000;
-  m.load(asm.rom);
+  m.load(asm.rom, asm.symbols);
   m.reset();
   return m;
 }
@@ -176,7 +176,7 @@ function ocioso(mm, limite) {
 function aperta(mm, k) { ocioso(mm); mm.pressKey(typeof k === 'string' ? k.charCodeAt(0) : k); ocioso(mm); }
 function escreve(mm, texto) { for (const ch of texto) aperta(mm, ch); }
 function linha(mm, texto) { aperta(mm, PC.K.ENTER); escreve(mm, texto); aperta(mm, PC.K.ENTER); }
-const CAT = 0x80 * 256;
+const CAT = asm.symbols.CATALOGO * 256, LIVRE = asm.symbols.LIVRE;
 const nomeNoCatalogo = (rom, i) => String.fromCharCode(...rom.slice(CAT + 16 + 16 * i + 1, CAT + 32 + 16 * i)).trim();
 {
   m = nova();
@@ -199,7 +199,7 @@ const nomeNoCatalogo = (rom, i) => String.fromCharCode(...rom.slice(CAT + 16 + 1
   t = tela(m.lcd1);
   confere(t[0] === '03>LJMP  00:' + h2(asm.symbols.menu & 255) + '      ' && t[1].startsWith('06:--- fim'), 'programa novo começa com "volta ao menu"  [' + t[0] + ']');
   const banco = m.rom[CAT + 16 + 16 * 5];
-  confere(banco === 0x88 && nomeNoCatalogo(m.rom, 5) === 'Ola', 'catálogo ganhou "Ola" no banco ' + h2(banco));
+  confere(banco === LIVRE && nomeNoCatalogo(m.rom, 5) === 'Ola', 'catálogo ganhou "Ola" no primeiro banco livre da EEPROM do sistema (' + h2(banco) + ')');
   linha(m, 'cmd1 80');
   linha(m, 'prt "Ola!"');
   linha(m, 'HLT');
@@ -208,7 +208,7 @@ const nomeNoCatalogo = (rom, i) => String.fromCharCode(...rom.slice(CAT + 16 + 1
     'linhas montadas e mostradas com mnemônicos  [' + t.join(' | ') + ']');
   const B = banco * 256;
   const esperado = [PC.BY_NAME.CMD1.op, 0x80, ...[...'Ola!'].flatMap((c) => [PC.BY_NAME.PRT.op, c.charCodeAt(0)]), PC.BY_NAME.HLT.op, PC.BY_NAME.LJMP.op, 0, asm.symbols.menu & 255];
-  confere(Array.from(m.rom.slice(B + 3, B + 3 + esperado.length)).join() === esperado.join(), 'bytes gravados na EEPROM nova');
+  confere(Array.from(m.rom.slice(B + 3, B + 3 + esperado.length)).join() === esperado.join(), 'bytes gravados na EEPROM do sistema (espera na ponte, banco 0x80)');
   confere(m.warnings.length === 0, 'sem avisos (a gravação espera o fim de cada byte): ' + avisos(m).join('; '));
   aperta(m, PC.K.ENTER); escreve(m, 'xyz'); aperta(m, PC.K.ENTER);
   confere(tela(m.lcd1)[3].endsWith('?'), 'mnemônico desconhecido: "?" e continua digitando');
@@ -237,7 +237,7 @@ const nomeNoCatalogo = (rom, i) => String.fromCharCode(...rom.slice(CAT + 16 + 1
   // desliga e liga: os programas continuam na EEPROM, no menu
   const rom = m.rom.slice();
   m = nova();
-  m.load(rom);
+  m.load(rom, asm.symbols);
   m.reset();
   ocioso(m);
   for (let i = 0; i < 6; i++) aperta(m, PC.K.DOWN);
@@ -260,6 +260,18 @@ const nomeNoCatalogo = (rom, i) => String.fromCharCode(...rom.slice(CAT + 16 + 1
   aperta(m, 'a');
   aperta(m, PC.K.ENTER);
   confere(m.rom[CAT + 16 + 16 * 5] === 0xFF && m.rom[C2 + 3] === 0xFF, 'apagar tira do catálogo e libera o banco');
+  confere(m.warnings.length === 0, 'sem avisos: ' + avisos(m).join('; '));
+
+  // com os bancos livres do sistema ocupados, o programa novo vai para a EEPROM nova
+  m = nova();
+  for (let b = LIVRE; b < 0x80; b++) m.rom[b * 256 + 3] = PC.BY_NAME.HLT.op;
+  ocioso(m);
+  aperta(m, '6');
+  for (let i = 0; i < 5; i++) aperta(m, PC.K.DOWN);
+  aperta(m, PC.K.ENTER); escreve(m, 'Nova'); aperta(m, PC.K.ENTER);
+  linha(m, 'nop');
+  const N = m.rom[CAT + 16 + 16 * 5];
+  confere(N === 0x88 && m.rom[N * 256 + 3] === PC.BY_NAME.NOP.op, 'sistema cheio: o programa vai para o banco ' + h2(N) + ' da EEPROM nova (0x80 é a ponte)');
   confere(m.warnings.length === 0, 'sem avisos: ' + avisos(m).join('; '));
 
   // a Calculadora original pode ser editada: → segue o LJMP para o segundo banco

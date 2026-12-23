@@ -411,6 +411,7 @@
     constructor() {
       this.mc = buildMicrocode();
       this.rom = new Uint8Array(65536); // chip do sistema (bancos 0-127) + chip novo (128-255)
+      this.livre = 0; this.catalogo = -1;   // bancos do sistema que não podem ser gravados (load com os símbolos)
       this.romBusy = [0, 0];
       this.warnings = [];
       this.onWarn = null;
@@ -430,7 +431,10 @@
       if (this.warnings.length > 200) this.warnings.shift();
       if (this.onWarn) this.onWarn(item);
     }
-    load(rom) { this.rom.set(rom); }
+    load(rom, symbols) {
+      this.rom.set(rom);
+      if (symbols && symbols.LIVRE !== undefined) { this.livre = symbols.LIVRE; this.catalogo = symbols.CATALOGO; }
+    }
     // Ao ligar, só o passo, o PC e as fases são zerados pelo circuito de reset;
     // o resto começa com lixo (randomPowerOn = false zera tudo, para depurar).
     reset() {
@@ -499,9 +503,9 @@
       // Gravação na EEPROM: o endereço é o do PC e do banco neste passo
       if (c & S.WR) {
         const chip = this.bank >> 7;
-        if (chip === 0) this.warn('Gravação no banco ' + this.bank + ': a EEPROM do sistema não grava (/WE ligado no +5 V)');
-        else {
-          if (t < this.romBusy[chip]) this.warn('Gravação na EEPROM nova antes de terminar a anterior');
+        {
+          if (t < this.romBusy[chip]) this.warn('Gravação na EEPROM ' + (chip ? 'nova' : 'do sistema') + ' antes de terminar a anterior');
+          if (chip === 0 && this.bank < this.livre && this.bank !== this.catalogo) this.warn('Gravação no banco ' + this.bank + ', que guarda o sistema');
           if ((this.PC & 255) < VECTOR) this.warn('Gravação no vetor de partida do banco ' + this.bank);
           this.rom[(this.bank << 8) | this.PC] = bus;
           this.romBusy[chip] = t + T_WRITE;
@@ -603,14 +607,8 @@
         case 'FRET': out.push(['LDA', ['FRB']], ['TAB', []], ['LDA', ['FRA']], ['JBA', []]); break;
         // A ← EEPROM[ROM_TB:ROM_TA]
         case 'LE': { const l = L(); out.push(['LDI', ['bank(' + l + ')']], ['STA', ['ROM_TR']], ['LDI', ['ROM_TB']], ['PTR', []], ['LER', []], ['__LABEL', [l]]); break; }
-        // EEPROM[ROM_TB:ROM_TA] ← A e espera a gravação terminar (lendo até o byte voltar igual)
-        case 'GRAVA': {
-          const l = L(), l2 = L();
-          out.push(['STA', ['ROM_V']], ['LDI', ['bank(' + l + ')']], ['STA', ['ROM_TR']], ['LDA', ['ROM_V']], ['TAB', []],
-            ['LDI', ['ROM_TB']], ['PTR', []], ['TBA', []], ['GRV', []], ['__LABEL', [l]],
-            ['LDI', ['ROM_TB']], ['PTR', []], ['LER', []], ['__LABEL', [l2]], ['CMP', ['ROM_V']], ['JNZ', [l]]);
-          break;
-        }
+        // EEPROM[ROM_TB:ROM_TA] ← A, pela rotina "grava" do sistema (espera o fim da gravação)
+        case 'GRAVA': out.push(['STA', ['ROM_V']], ...expand('FCALL', ['grava'], ln)); break;
         case 'DELAY': { const l = L(); out.push(['LDI', [args[0] || '10']], ['__LABEL', [l]], ['SUI', ['1']], ['JNZ', [l]]); break; }
         case 'CLS1': { const l = L(); out.push(['CMD1', ['1']], ['LDI', ['12']], ['__LABEL', [l]], ['SUI', ['1']], ['JNZ', [l]]); break; }
         case 'CLS2': { const l = L(); out.push(['CMD2', ['1']], ['LDI', ['12']], ['__LABEL', [l]], ['SUI', ['1']], ['JNZ', [l]]); break; }
@@ -672,7 +670,7 @@
 
     // Passo 2: bytes
     const rom = new Uint8Array(65536);
-    rom.fill(0xFF, 32768);   // EEPROM nova: byte livre = 0xFF (como vem de fábrica e como a IDE apaga)
+    rom.fill(0xFF);          // byte livre = 0xFF (como a EEPROM vem de fábrica e como a IDE apaga)
     const used = new Uint8Array(65536);
     const bankEnd = {};
     const overflow = {};

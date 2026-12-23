@@ -61,17 +61,22 @@ no Actions.
   EEPROMs (`HW_BITS` em `emulador/core.js`), sem inversores. O carry de
   entrada é calculado no microcódigo (`CC ? C : SU`), e HLT congela o contador
   de passos.
-- **Duas EEPROMs de programa**: o bit 7 do banco escolhe o chip. A do sistema
-  (bancos 0x00–0x7F) guarda só a partida, o menu e a IDE, e é só leitura
-  (`/WE` no +5 V): um programa com defeito não estraga a IDE. A nova (bancos
-  0x80–0xFF) guarda o catálogo (banco 0x80) e todos os programas, inclusive
-  Calculadora, Notas, Desenho, Pontos e Teste, que a IDE pode alterar. Ela é
-  gravada uma vez no gravador (`usuario.bin`); depois o PC grava sozinho.
+- **Duas EEPROMs de programa**: o bit 7 do banco escolhe o chip, e as duas
+  recebem o mesmo `/WE`. A do sistema (bancos 0x00–0x7F) guarda a partida, o
+  menu, a IDE (bancos 0–21) e o catálogo de programas (banco 22); os bancos
+  23–127 são para programas. A nova (0x80–0xFF) é toda de programas, menos o
+  banco 0x80, a ponte de gravação. Os programas de fábrica (Calculadora,
+  Notas, Desenho, Pontos e Teste) vêm na nova (`usuario.bin`, gravado uma vez
+  no gravador) e a IDE pode alterá-los. Um programa novo vai para o primeiro
+  banco livre: primeiro os do sistema, depois os da nova.
 - **Gravação**: o bit WR do microcódigo forma `/WE = NAND(WR, QA)`, baixo nas
   fases S1–S2. `GRV` e `LER` leem banco e byte de destino e o banco de volta
-  em três células da RAM. Depois de gravar um byte, o código (no chip do
-  sistema) lê o mesmo endereço até ele voltar certo: durante os ~10 ms da
-  gravação a X28C256 devolve o bit 7 invertido (DATA polling).
+  em três células da RAM. Toda gravação passa pela rotina `grava` (banco 18):
+  depois de gravar, ela lê o mesmo endereço até o byte voltar certo (durante
+  os ~10 ms a X28C256 devolve o bit 7 invertido, o DATA polling). Como não dá
+  para buscar instruções num chip que está gravando, a espera de uma gravação
+  na EEPROM do sistema roda na ponte (banco 0x80 da nova); a de uma gravação
+  na nova roda no sistema. Só o software protege os bancos 0–21.
 - **IDE**: menu → IDE. A lista mostra os programas do catálogo e "+ Novo"; C
   copia e A apaga. No editor cada linha é uma instrução em mnemônicos
   (`03>LDI   05`); textos seguidos aparecem juntos (`PRT  "Ola!"`). Enter

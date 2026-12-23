@@ -30,7 +30,9 @@ function tela(lcd) {
   return out;
 }
 function nova(random) {
-  const s = new Sim(netlist, conteudo, { random, freq: 10000 });
+  // cada simulação com as próprias EEPROMs (a IDE grava nelas)
+  const proprio = Object.fromEntries(Object.entries(conteudo).map(([k, v]) => [k, v.slice()]));
+  const s = new Sim(netlist, proprio, { random, freq: 10000 });
   s.ligar();
   return s;
 }
@@ -120,7 +122,7 @@ for (let k = 1; k <= 3; k++) {
 }
 
 // ---------- 4. IDE: digitar um programa em mnemônicos e gravar na EEPROM nova ----------
-console.log('IDE pelas teclas da matriz, gravando na EEPROM nova');
+console.log('IDE pelas teclas da matriz, gravando nas duas EEPROMs');
 {
   const net = (s, n) => s.val[s.netId.get(n)];
   // roda até o programa esperar tecla (JNK) sem nenhuma pronta
@@ -132,6 +134,7 @@ console.log('IDE pelas teclas da matriz, gravando na EEPROM nova');
     return false;
   }
   function aperta(s, ch) { tecla(s, ch); ocioso(s); }
+  const ocioso2 = ocioso, aperta2 = aperta;
   const s = nova(false);
   ocioso(s);
   aperta(s, '6');
@@ -145,15 +148,30 @@ console.log('IDE pelas teclas da matriz, gravando na EEPROM nova');
     aperta(s, PC.K.ENTER);
   }
   const OK = [PC.BY_NAME.CMD1.op, 0x80, PC.BY_NAME.PRT.op, 0x4F, PC.BY_NAME.PRT.op, 0x4B, PC.BY_NAME.HLT.op];
-  const mem = s.parts.find((p) => p.ref === 'U45').st.mem;
-  const gravado = Array.from(mem.slice(0x0803, 0x0803 + OK.length));
+  const L = asm.symbols.LIVRE, CAT = asm.symbols.CATALOGO;
+  const u9 = s.parts.find((p) => p.ref === 'U9').st.mem;
+  const gravado = Array.from(u9.slice(L * 256 + 3, L * 256 + 3 + OK.length));
   console.log('  | ' + tela(s.lcd(1)).join('\n  | '));
-  confere(gravado.join() === OK.join(), 'U45 (banco 88): bytes gravados ' + gravado.map((v) => v.toString(16).padStart(2, '0')).join(' '));
-  confere(mem[0x0010 + 16 * 5] === 0x88, 'catálogo da U45 ganhou o programa');
+  confere(gravado.join() === OK.join(), 'U9 (banco ' + L.toString(16) + ', EEPROM do sistema): bytes gravados ' + gravado.map((v) => v.toString(16).padStart(2, '0')).join(' '));
+  confere(u9[CAT * 256 + 16 + 16 * 5] === L, 'catálogo (U9) ganhou o programa');
   tecla(s, 0x81);                      // F1 = Fn + Shift + Q; o programa termina em HLT
   s.ciclos(3000);
   confere(tela(s.lcd(1))[0].startsWith('OK'), 'F1 roda o programa e mostra OK');
   confere(problemas(s).length === 0, 'sem conflitos nem avisos: ' + problemas(s).slice(0, 5).join('; '));
+
+  // sistema cheio: a cópia vai para a EEPROM nova (U45)
+  const s2 = nova(false);
+  const m9 = s2.parts.find((p) => p.ref === 'U9').st.mem, m45 = s2.parts.find((p) => p.ref === 'U45').st.mem;
+  for (let b = L; b < 0x80; b++) m9[b * 256 + 3] = PC.BY_NAME.HLT.op;
+  ocioso2(s2);
+  aperta2(s2, '6');
+  for (let i = 0; i < 3; i++) aperta2(s2, PC.K.DOWN);     // Pontos (139 bytes)
+  aperta2(s2, 'c');
+  aperta2(s2, 'P');
+  aperta2(s2, PC.K.ENTER);
+  const p0 = (asm.symbols.pontos & 0xFF00) - 0x8000;
+  confere(Array.from(m45.slice(0x0800, 0x0900)).join() === Array.from(m45.slice(p0, p0 + 256)).join(), 'U45: cópia dos Pontos no banco 88');
+  confere(problemas(s2).length === 0, 'sem conflitos nem avisos: ' + problemas(s2).slice(0, 5).join('; '));
 }
 
 // ---------- 5. Controle negativo: um fio trocado tem de ser percebido ----------

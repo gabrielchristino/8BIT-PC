@@ -56,6 +56,7 @@ P_CH    = cg(42)
 P_GRAVA = cg(43)        ; 0 = só conta os bytes, 1 = grava
 P_N     = cg(44)        ; letras digitadas
 L_BANCO = cg(45)
+E_PRIM  = cg(46)        ; letra que abriu a linha digitada (0 = abriu com Enter)
 
 CATALOGO = cat_ini >> 8 ; banco do catálogo: 15 entradas de 16 bytes a partir do byte 16
 LIVRE   = CATALOGO + 1  ; primeiro banco do sistema livre para programas
@@ -853,14 +854,16 @@ et3_ach:
     LDA T4
     STA E_CUR
     JMP et_red
-et4: CPI 0x0D           ; Enter
+et4: CPI 0x0D           ; Enter: linha nova antes do cursor
     JNZ et5
+    LDI 0
+    STA E_PRIM
     LJMP entrada
 et5: CPI 0x0C           ; Fn+⌫
     JNZ et6
     LJMP apaga_linha
 et6: CPI 0x1D           ; →
-    JNZ ed_tecla
+    JNZ et7
     LDA E_BANCO
     STA ROM_TB
     LDA E_CUR
@@ -878,6 +881,12 @@ et6: CPI 0x1D           ; →
     JZ ed_tecla
     STA E_BANCO
     LJMP editor
+et7: CPI 0x21           ; uma letra também abre a linha nova, já com ela
+    JNC ed_tecla
+    CPI 0x7F
+    JC ed_tecla
+    STA E_PRIM
+    LJMP entrada
 
 ; ================= Banco 8: linha digitada =================
 .bank 8
@@ -903,6 +912,10 @@ en_ach:
     CMD1 0x0F
     LDI 0
     STA P_N
+    LDA E_PRIM
+    CPI 1
+    JNC en_k
+    JMP en_k3
 en_k:
     JNK en_k
     IN

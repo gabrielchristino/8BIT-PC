@@ -79,8 +79,9 @@ no Actions.
   na nova roda no sistema. Só o software protege os bancos 0–21.
 - **IDE**: menu → IDE. A lista mostra os programas do catálogo e "+ Novo"; C
   copia e A apaga. No editor cada linha é uma instrução em mnemônicos
-  (`03>LDI   05`); textos seguidos aparecem juntos (`PRT  "Ola!"`). Enter
-  escreve uma linha antes do cursor (operandos em hexadecimal ou `'c'`,
+  (`03>LDI   05`); textos seguidos aparecem juntos (`PRT  "Ola!"`). Digitar
+  abre uma linha nova antes do cursor (Enter também abre uma vazia), e Enter
+  a grava (operandos em hexadecimal ou `'c'`,
   `LJMP bb:aa`, `PRT "texto"`), Fn+⌫ apaga a linha, → entra no banco de um
   `LJMP`, F1 roda e Esc volta. Inserir ou apagar linhas corrige os saltos do
   banco (`JMP`, `Jcc`, `CALL` e `LJMP` para o próprio banco). Cada linha nova

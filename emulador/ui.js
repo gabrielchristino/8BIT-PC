@@ -90,9 +90,32 @@
   function press(v) {
     if (queue.length < 32) queue.push(typeof v === 'string' ? v.charCodeAt(0) : v);
     feed();
+    if (m.halted) { $('stat').textContent = 'Parado (HLT): aperte Reiniciar'; return; }
     if (!running) start();
   }
   const SPECIAL = { Enter: 0x0D, Backspace: 0x08, Escape: 0x1B, ArrowLeft: 0x1C, ArrowRight: 0x1D, ArrowUp: 0x1E, ArrowDown: 0x1F, Delete: 0x0C };
+  // Botões e a frequência não ficam com o foco: senão Espaço e Enter os
+  // acionariam e as teclas não chegariam ao PC.
+  document.addEventListener('click', (e) => {
+    const c = e.target.closest('button, input[type=checkbox]');
+    if (c) c.blur();
+  });
+  document.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') e.target.blur(); });
+  // Aviso quando a página não recebe as teclas (a página está dentro de outra
+  // e precisa de um clique antes).
+  const foco = $('foco');
+  function mostraFoco() {
+    const editando = document.activeElement && document.activeElement.tagName === 'TEXTAREA';
+    foco.hidden = document.hasFocus() && !editando;
+    foco.textContent = editando ? 'O editor de código está com o foco: clique no teclado do PC para digitar nele'
+      : 'Clique aqui para o PC receber as teclas do seu teclado';
+  }
+  window.addEventListener('focus', mostraFoco);
+  window.addEventListener('blur', mostraFoco);
+  document.addEventListener('focusin', mostraFoco);
+  document.addEventListener('focusout', () => setTimeout(mostraFoco, 0));
+  foco.addEventListener('click', () => { if (document.activeElement) document.activeElement.blur(); window.focus(); mostraFoco(); });
+  setTimeout(mostraFoco, 300);
   document.addEventListener('keydown', (e) => {
     const t = e.target;
     if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.tagName === 'INPUT')) return;

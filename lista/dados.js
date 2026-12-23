@@ -11,7 +11,7 @@ self.LISTA = {
   },
   itens: [
     // ---- Chips (Mult) ----
-    ['mult', 'chips', 'X28C256P-15 (EEPROM 32 KB)', 6, 8.10, 'sistema e programas novos, 3 de microcódigo e teclado'],
+    ['mult', 'chips', 'X28C256P-15 (EEPROM 32 KB)', 6, 8.10, 'sistema, programas, 3 de microcódigo e teclado'],
     ['mult', 'chips', '74HC132 (4 NAND Schmitt)', 8, 1.44, '6 na ALU, relógio e teclado'],
     ['mult', 'chips', '74HC386 (4 XOR)', 6, 2.88, 'ALU'],
     ['mult', 'chips', '74HC253 (2 seletores 4→1)', 4, 1.44, 'saída da ALU no barramento'],

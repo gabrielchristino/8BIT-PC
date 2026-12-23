@@ -3,9 +3,62 @@
 ;  Cada banco tem 256 bytes. LJMP troca de banco; JMP e CALL ficam no banco.
 ;  Memória de dados = LCD de RAM: r(n) é a célula n (0..79, na ordem da tela),
 ;  cg(n) é o byte n da CGRAM (0..63). pos(linha, coluna) posiciona o cursor.
+;
+;  EEPROM do sistema (bancos 0x00-0x7F, só leitura): partida, menu e IDE.
+;  EEPROM nova (bancos 0x80-0xFF): o catálogo (0x80) e todos os programas,
+;  que a IDE edita, copia e apaga. Cada programa começa no byte 3 do seu
+;  banco; os bytes 0-2 de todo banco são o vetor de partida.
 ; =====================================================================
 
-; ================= Banco 0: partida e menu =================
+; ---- memória do sistema: CGRAM do LCD de RAM (cg(63) é das Notas) ----
+ROM_TB  = cg(0)         ; LE / GRAVA: banco,
+ROM_TA  = cg(1)         ; byte
+ROM_TR  = cg(2)         ; e banco de volta (três células seguidas)
+ROM_V   = cg(3)         ; byte gravado
+FRB     = cg(4)         ; volta de FCALL: banco
+FRA     = cg(5)         ; e endereço
+RL1     = cg(6)         ; L guardado pelas sub-rotinas que leem a EEPROM
+RL2     = cg(7)         ; (segundo nível)
+L_N     = cg(8)         ; itens na lista
+L_SEL   = cg(9)         ; item escolhido
+L_TOP   = cg(10)        ; primeiro item na tela
+L_MODO  = cg(11)        ; 0 = menu, 1 = IDE
+T0      = cg(12)
+T1      = cg(13)
+T2      = cg(14)
+T3      = cg(15)
+T4      = cg(16)
+T5      = cg(17)
+E_BANCO = cg(18)        ; banco do programa editado
+E_TOPO  = cg(19)        ; endereço da primeira linha na tela
+E_CUR   = cg(20)        ; endereço da linha do cursor
+E_FIM   = cg(21)        ; primeiro byte livre do programa
+E_P     = cg(22)        ; inserir/apagar: posição
+E_K     = cg(23)        ; e quantos bytes
+E_LEN   = cg(24)        ; tamanho da linha (linha_len, disasm)
+E_MODO  = cg(25)        ; corrige: 0 = inseriu, 1 = apagou
+E_R0    = cg(26)        ; endereço de cada linha da tela
+E_R1    = cg(27)
+E_R2    = cg(28)
+E_R3    = cg(29)
+E_LIN   = cg(30)        ; linha da tela que está sendo escrita
+E_W     = cg(31)        ; próximo byte a gravar
+M0      = cg(32)        ; mnemônico digitado (5 letras)
+P_OP    = cg(37)
+P_TIPO  = cg(38)
+V1      = cg(39)
+V2      = cg(40)
+P_COL   = cg(41)        ; letras que faltam ler da linha digitada
+P_CH    = cg(42)
+P_GRAVA = cg(43)        ; 0 = só conta os bytes, 1 = grava
+P_N     = cg(44)        ; letras digitadas
+L_BANCO = cg(45)
+
+CATALOGO = 0x80         ; banco do catálogo: 15 entradas de 16 bytes a partir do byte 16
+                        ; (banco do programa ou 0xFF, e 15 letras do nome)
+TIPOS_OFS = 64
+
+; ================= Banco 0: partida =================
 .bank 0
 partida:
     IN                  ; apaga uma "tecla pronta" que o flip-flop tenha ligado com lixo
@@ -17,42 +70,1809 @@ partida:
     CMD2 0x0C           ; LCD de RAM ligado, sem cursor
     CLS2
 menu:
-    CMD1 0x0C           ; LCD principal ligado, sem cursor
+    LDI 0
+    STA L_MODO
+li_ini:
+    LDI 0
+    STA L_SEL
+    STA L_TOP
+    LJMP lista
+ide:
+    LDI 1
+    STA L_MODO
+    JMP li_ini
+
+; ---- lista (menu e IDE): conta os programas e escreve o título ----
+lista:
+    CMD1 0x0C
     CLS1
-    CMD1 pos(0,1)
-    PRINT "== PC DE PORTAS =="
-    CMD1 pos(1,0)
-    PRINT "1 Calculadora 6 IDE"
-    CMD1 pos(2,0)
-    PRINT "2 Notas   3 Desenho"
-    CMD1 pos(3,0)
-    PRINT "4 Pontos  5 Teste"
-m_tecla:
-    JNK m_tecla
+    LDI CATALOGO        ; conta os programas do catálogo
+    STA ROM_TB
+    LDI 16
+    STA ROM_TA
+    LDI 1               ; + o item fixo (IDE no menu, Novo na IDE)
+    STA L_N
+li_conta:
+    LE
+    CPI 0xFF
+    JZ li_c2
+    LDA L_N
+    ADI 1
+    STA L_N
+li_c2:
+    LDA ROM_TA
+    ADI 16
+    STA ROM_TA
+    JNC li_conta
+li_desenha:
+    CMD1 pos(0,0)
+    LDA L_MODO
+    CPI 0
+    JNZ li_t2
+    PRINT " == PC DE PORTAS == "
+    LJMP li_t3
+li_t2:
+    PRINT "IDE  C copia A apaga"
+    LJMP li_t3
+
+; ================= Banco 1: itens da lista =================
+.bank 1
+li_t3:
+    LDI 0
+    STA T3              ; linha 0..2 da lista
+li_linha:
+    LDA T3
+    ADI 1
+    CALL pos_lin
+    LDA L_TOP
+    ADD T3
+    STA T2              ; item desta linha
+    CMP L_SEL
+    JNZ li_m1
+    PRT '>'
+    JMP li_m2
+li_m1:
+    PRT ' '
+li_m2:
+    LDA L_MODO          ; número de atalho (só no menu, itens 1 a 9)
+    CPI 0
+    JNZ li_sem
+    LDA T2
+    CPI 9
+    JC li_sem
+    CMP L_N
+    JC li_sem
+    ADI '1'
+    OUT
+    JMP li_d2
+li_sem:
+    PRT ' '
+li_d2:
+    PRT ' '
+    LDA L_N
+    SUI 1
+    CMP T2              ; N-1 comparado com o item
+    JZ li_fixo
+    JNC li_vazio
+    LDA T2
+    CALL slot_de        ; A = endereço da entrada no catálogo
+    STA T1
+    LDI 15
+    STA T0
+li_nome:
+    LDA T1
+    ADI 1
+    STA T1
+    STA ROM_TA
+    LDI CATALOGO
+    STA ROM_TB
+    LE
+    OUT
+    LDA T0
+    SUI 1
+    STA T0
+    JNZ li_nome
+    JMP li_prox
+li_fixo:
+    LDA L_MODO
+    CPI 0
+    JNZ li_f2
+    PRINT "IDE"
+    LDI 12
+    CALL brancos
+    JMP li_prox
+li_f2:
+    PRINT "+ Novo"
+    LDI 9
+    CALL brancos
+    JMP li_prox
+li_vazio:
+    LDI 15
+    CALL brancos
+li_prox:
+    LDA T3
+    ADI 1
+    STA T3
+    CPI 3
+    JNZ li_linha
+    LJMP li_tecla
+
+; A = item da lista → A = endereço da entrada no catálogo, L_BANCO = banco
+slot_de:
+    SVL RL1
+    STA T0
+    LDI CATALOGO
+    STA ROM_TB
+    LDI 16
+    STA ROM_TA
+sd_lp:
+    LE
+    STA L_BANCO
+    CPI 0xFF
+    JZ sd_prox
+    LDA T0
+    CPI 0
+    JZ sd_fim
+    SUI 1
+    STA T0
+sd_prox:
+    LDA ROM_TA
+    ADI 16
+    STA ROM_TA
+    JMP sd_lp
+sd_fim:
+    LDA ROM_TA
+    RETM RL1
+
+; A = linha 0..3 → cursor do LCD principal na coluna 0
+pos_lin:
+    CPI 1
+    JC pl1
+    CMD1 0x80
+    RET
+pl1: CPI 2
+    JC pl2
+    CMD1 0xC0
+    RET
+pl2: CPI 3
+    JC pl3
+    CMD1 0x94
+    RET
+pl3: CMD1 0xD4
+    RET
+
+; escreve A espaços (A > 0)
+brancos:
+    PRT ' '
+    SUI 1
+    JNZ brancos
+    RET
+
+; ================= Banco 2: teclas da lista =================
+.bank 2
+li_tecla:
+    JNK li_tecla
     IN
+    STA T4
+    CPI 0x1B
+    JNZ lt1
+    LDA L_MODO          ; Esc: da IDE volta ao menu
+    CPI 0
+    JZ li_tecla
+    LJMP menu
+lt1: CPI 0x1E           ; ↑
+    JNZ lt2
+    LDA L_SEL
+    CPI 0
+    JZ li_tecla
+    SUI 1
+    STA L_SEL
+    CMP L_TOP
+    JC lt_red
+    STA L_TOP
+lt_red:
+    LJMP li_desenha
+lt2: CPI 0x1F           ; ↓
+    JNZ lt3
+    LDA L_SEL
+    ADI 1
+    CMP L_N
+    JC li_tecla
+    STA L_SEL
+    SUB L_TOP
+    CPI 3
+    JNC lt_red
+    LDA L_SEL
+    SUI 2
+    STA L_TOP
+    JMP lt_red
+lt3: CPI 0x0D           ; Enter
+    JZ lt_abre
+    LDA L_MODO
+    CPI 0
+    JNZ lt_ide
+    LDA T4              ; menu: 1 a 9 abrem direto
     CPI '1'
-    JNZ m2
-    LJMP calc
-m2: CPI '2'
-    JNZ m3
-    LJMP notas
-m3: CPI '3'
-    JNZ m4
-    LJMP desenho
-m4: CPI '4'
-    JNZ m5
-    LJMP pontos
-m5: CPI '5'
-    JNZ m6
-    LJMP teste
-m6: CPI '6'
-    JNZ m_tecla
+    JNC li_tecla
+    CPI '9'+1
+    JC li_tecla
+    SUI '1'
+    CMP L_N
+    JC li_tecla
+    STA L_SEL
+    JMP lt_abre
+lt_ide:                 ; IDE: C copia, A apaga (só programas do catálogo)
+    LDA L_SEL
+    ADI 1
+    CMP L_N
+    JC li_tecla
+    LDA L_SEL
+    CALL slot_de2
+    STA T1
+    LDA T4
+    NDI 0xDF            ; maiúscula
+    NOT
+    CPI 'C'
+    JNZ lt_i2
+    LJMP copia
+lt_i2: CPI 'A'
+    JNZ li_tecla
+    LJMP apaga
+lt_abre:
+    LDA L_N
+    SUI 1
+    CMP L_SEL
+    JNZ lt_prog
+    LDA L_MODO          ; o item fixo
+    CPI 0
+    JNZ lt_novo
+    LJMP ide
+lt_novo:
+    LJMP novo
+lt_prog:
+    LDA L_SEL
+    CALL slot_de2
+    LDA L_MODO
+    CPI 0
+    JNZ lt_edita
+    LDA L_BANCO         ; roda: byte 3 do banco do programa
+    TAB
+    LDI VECTOR
+    JBA
+lt_edita:
+    LDA L_BANCO
+    STA E_BANCO
+    LJMP editor
+
+; (cópia de slot_de, para não trocar de banco)
+slot_de2:
+    SVL RL1
+    STA T0
+    LDI CATALOGO
+    STA ROM_TB
+    LDI 16
+    STA ROM_TA
+sd2_lp:
+    LE
+    STA L_BANCO
+    CPI 0xFF
+    JZ sd2_prox
+    LDA T0
+    CPI 0
+    JZ sd2_fim
+    SUI 1
+    STA T0
+sd2_prox:
+    LDA ROM_TA
+    ADI 16
+    STA ROM_TA
+    JMP sd2_lp
+sd2_fim:
+    LDA ROM_TA
+    RETM RL1
+
+; ================= Banco 3: novo, copiar e apagar =================
+.bank 3
+novo:
+    LDI 0xFF            ; sem origem: o programa começa só com "volta ao menu"
+    STA L_BANCO
+copia:                  ; L_BANCO = banco de origem
+    LDI CATALOGO        ; entrada livre no catálogo → T1
+    STA ROM_TB
+    LDI 16
+    STA ROM_TA
+nv_ent:
+    LE
+    CPI 0xFF
+    JZ nv_e_ok
+    LDA ROM_TA
+    ADI 16
+    STA ROM_TA
+    JNC nv_ent
+    JMP nv_cheio
+nv_e_ok:
+    LDA ROM_TA
+    STA T1
+    LDI VECTOR          ; banco livre (byte 3 = 0xFF) → T2
+    STA ROM_TA
+    LDI 0x81
+    STA ROM_TB
+nv_b:
+    LE
+    CPI 0xFF
+    JZ nv_b_ok
+    LDA ROM_TB
+    ADI 1
+    STA ROM_TB
+    JNC nv_b
+nv_cheio:
+    CLS1
+    PRINT "Sem espaco"
+nv_ck:
+    JNK nv_ck
+    IN
+    LJMP lista
+nv_b_ok:
+    LDA ROM_TB
+    STA T2
+    CMD1 0x0C
+    CLS1
+    PRINT "Nome:"
+    CMD1 pos(1,0)
+    CMD1 0x0F
+    LDI 0
+    STA T0              ; letras digitadas
+nv_k:
+    JNK nv_k
+    IN
+    CPI 0x1B
+    JNZ nv_k1
+    LJMP lista
+nv_k1: CPI 0x0D
+    JNZ nv_k2
+    LDA T0
+    CPI 0
+    JZ nv_k
+    LJMP nv_grava
+nv_k2: CPI 0x08
+    JNZ nv_k3
+    LDA T0
+    CPI 0
+    JZ nv_k
+    SUI 1
+    STA T0
+    CMD1 0x10
+    PRT ' '
+    CMD1 0x10
+    JMP nv_k
+nv_k3: CPI 0x20
+    JNC nv_k
+    CPI 0x7F
+    JC nv_k
+    STA T3
+    LDA T0
+    CPI 15
+    JC nv_k
+    ADI 1
+    STA T0
+    LDA T3
+    OUT
+    JMP nv_k
+; ================= Banco 4: editor (tela) =================
+; Cada linha: endereço, ">" no cursor (":" nas outras) e a instrução.
+.bank 4
+ed_desenha:
+    CMD1 0x0C
+    LDA E_TOPO
+    STA E_P
+    LDI 0
+    STA E_LIN
+ed_linha:
+    LDA E_LIN           ; E_R[linha] ← endereço (ADI usa o B: o ponteiro vem antes)
+    ADI E_R0
+    STA T4
+    LDA E_P
+    TAB
+    LDA T4
+    PTR
+    TBA
+    STN
+    LDA E_LIN
+    CALL pos_lin4
+    LDI 20
+    CALL brancos4
+    LDA E_LIN
+    CALL pos_lin4
+    LDA E_P
+    CMP E_FIM
+    JZ ed_l_fim
+    JC ed_l_prox        ; depois do fim: linha vazia
+    CALL hex2
+    CALL marca
+    LDA E_P
+    STA T0
+    FCALL disasm
+    LDA E_P
+    ADD E_LEN
+    STA E_P
+    JMP ed_l_prox
+ed_l_fim:
+    CALL hex2
+    CALL marca
+    PRINT "--- fim"
+    LDI 0xFF
+    STA E_P
+ed_l_prox:
+    LDA E_LIN
+    ADI 1
+    STA E_LIN
+    CPI 4
+    JNZ ed_linha
+    LDA E_CUR           ; o cursor ficou fora da tela? rola e desenha de novo
+    CMP E_TOPO
+    JC ed_v1
+    STA E_TOPO
+    JMP ed_desenha
+ed_v1:
+    CMP E_R0
+    JZ ed_ok
+    CMP E_R1
+    JZ ed_ok
+    CMP E_R2
+    JZ ed_ok
+    CMP E_R3
+    JZ ed_ok
+    LDA E_R1
+    STA E_TOPO
+    JMP ed_desenha
+ed_ok:
+    LJMP ed_tecla
+
+marca:                  ; ">" se E_P é a linha do cursor
+    LDA E_P
+    CMP E_CUR
+    JNZ mc1
+    PRT '>'
+    RET
+mc1: PRT ':'
+    RET
+
+pos_lin4:
+    CPI 1
+    JC p4a
+    CMD1 0x80
+    RET
+p4a: CPI 2
+    JC p4b
+    CMD1 0xC0
+    RET
+p4b: CPI 3
+    JC p4c
+    CMD1 0x94
+    RET
+p4c: CMD1 0xD4
+    RET
+
+brancos4:
+    PRT ' '
+    SUI 1
+    JNZ brancos4
+    RET
+
+; escreve A em hexadecimal (2 dígitos)
+hex2:
+    STA T5
+    ROL                 ; 5 rotações de 9 bits trazem o nibble alto para baixo
+    ROL
+    ROL
+    ROL
+    ROL
+    NDI 0x0F
+    NOT
+    CPI 10
+    JC hx1
+    ADI '0'
+    JMP hx2
+hx1: ADI 55
+hx2: OUT
+    LDA T5
+    NDI 0x0F
+    NOT
+    CPI 10
+    JC hx3
+    ADI '0'
+    JMP hx4
+hx3: ADI 55
+hx4: OUT
+    RET
+
+; ================= Banco 5: desmontador =================
+; T0 = endereço; escreve a instrução e devolve E_LEN. Textos seguidos
+; (PRT com letras) aparecem juntos: PRT  "texto", até 10 letras por linha.
+.bank 5
+disasm:
+    LDA E_BANCO
+    STA ROM_TB
+    LDA T0
+    STA ROM_TA
+    LE
+    STA P_OP
+    CPI OP_PRT
+    JNZ da_n0
+    LJMP da_prt
+da_n0:
+    CPI NOPS
+    JC da_desc
+    CPI 50              ; nome: 5 letras na tabela
+    JC da_n2
+    ASL
+    ASL
+    ADD P_OP
+    ADI 3
+    STA T1
+    LDI bank(nomes1)
+    JMP da_n3
+da_n2:
+    SUI 50
+    STA T1
+    ASL
+    ASL
+    ADD T1
+    ADI 3
+    STA T1
+    LDI bank(nomes2)
+da_n3:
+    STA T2
+    LDI 5
+    STA T3
+da_nl:
+    LDA T2
+    STA ROM_TB
+    LDA T1
+    STA ROM_TA
+    LE
+    OUT
+    LDA T1
+    ADI 1
+    STA T1
+    LDA T3
+    SUI 1
+    STA T3
+    JNZ da_nl
+    LDI bank(tipos)
+    STA ROM_TB
+    LDA P_OP
+    ADI TIPOS_OFS
+    STA ROM_TA
+    LE
+    STA P_TIPO
+    CPI 0
+    JNZ da_op
+    LDI 1
+    JMP da_fim
+da_op:
+    PRT ' '
+    LDA E_BANCO
+    STA ROM_TB
+    LDA T0
+    ADI 1
+    STA ROM_TA
+    LE
+    CALL hex2b
+    LDA P_TIPO
+    CPI 4
+    JZ da_ba
+    LDI 2
+    JMP da_fim
+da_ba:
+    PRT ':'
+    LDA T0
+    ADI 2
+    STA ROM_TA
+    LE
+    CALL hex2b
+    LDI 3
+    JMP da_fim
+da_desc:
+    PRINT "?? "
+    LDA P_OP
+    CALL hex2b
+    LDI 1
+da_fim:
+    STA E_LEN
+    FRET
+
+; escreve A em hexadecimal (cópia de hex2)
+hex2b:
+    STA T5
+    ROL
+    ROL
+    ROL
+    ROL
+    ROL
+    NDI 0x0F
+    NOT
+    CPI 10
+    JC hb1
+    ADI '0'
+    JMP hb2
+hb1: ADI 55
+hb2: OUT
+    LDA T5
+    NDI 0x0F
+    NOT
+    CPI 10
+    JC hb3
+    ADI '0'
+    JMP hb4
+hb3: ADI 55
+hb4: OUT
+    RET
+
+; ================= Banco 6: texto no desmontador e tamanho das linhas =================
+.bank 6
+da_prt:
+    PRINT "PRT  "
+    LDA T0              ; primeira letra imprimível?
+    ADI 1
+    STA ROM_TA
+    LE
+    CPI 0x20
+    JNC da_phex
+    CPI 0x7F
+    JC da_phex
+    PRT '"'
+    LDI 0
+    STA T3              ; letras
+    LDA T0
+    STA T1              ; endereço do PRT atual
+da_pl:
+    LDA T1
+    ADI 1
+    STA ROM_TA
+    LE
+    OUT
+    LDA T3
+    ADI 1
+    STA T3
+    LDA T1
+    ADI 2
+    STA T1
+    LDA T3              ; continua se cabe, não passou do fim e é outro PRT com letra
+    CPI 10
+    JZ da_pf
+    LDA T1
+    CMP E_FIM
+    JC da_pf
+    STA ROM_TA
+    LE
+    CPI OP_PRT
+    JNZ da_pf
+    LDA T1
+    ADI 1
+    STA ROM_TA
+    LE
+    CPI 0x20
+    JNC da_pf
+    CPI 0x7F
+    JC da_pf
+    JMP da_pl
+da_pf:
+    PRT '"'
+    LDA T3
+    ASL                 ; 2 bytes por letra
+    STA E_LEN
+    FRET
+da_phex:
+    STA T3              ; não é letra: mostra o número
+    CALL hex2c
+    LDI 2
+    STA E_LEN
+    FRET
+
+hex2c:
+    STA T5
+    ROL
+    ROL
+    ROL
+    ROL
+    ROL
+    NDI 0x0F
+    NOT
+    CPI 10
+    JC hc1
+    ADI '0'
+    JMP hc2
+hc1: ADI 55
+hc2: OUT
+    LDA T5
+    NDI 0x0F
+    NOT
+    CPI 10
+    JC hc3
+    ADI '0'
+    JMP hc4
+hc3: ADI 55
+hc4: OUT
+    RET
+
+; ================= Banco 7: teclas do editor =================
+; ↑ ↓ movem, Enter escreve uma linha nova antes do cursor, Fn+⌫ apaga a
+; linha, → entra no banco de um LJMP, F1 roda, Esc volta à lista.
+.bank 7
+ed_tecla:
+    JNK ed_tecla
+    IN
+    CPI 0x1B
+    JNZ et1
+    LJMP ide
+et1: CPI 0x81           ; F1
+    JNZ et2
+    LDA E_BANCO
+    TAB
+    LDI VECTOR
+    JBA
+et2: CPI 0x1F           ; ↓
+    JNZ et3
+    LDA E_CUR
+    CMP E_FIM
+    JC ed_tecla
+    STA T0
+    FCALL linha_len
+    LDA E_CUR
+    ADD E_LEN
+    STA E_CUR
+et_red:
+    LJMP ed_desenha
+et3: CPI 0x1E           ; ↑: a linha anterior vem de uma varredura desde o byte 3
+    JNZ et4
+    LDA E_CUR
+    CPI 4
+    JNC ed_tecla
+    LDI 3
+    STA T4
+et3_lp:
+    LDA T4
+    STA T0
+    FCALL linha_len
+    LDA T4
+    ADD E_LEN
+    CMP E_CUR
+    JC et3_ach
+    STA T4
+    JMP et3_lp
+et3_ach:
+    LDA T4
+    STA E_CUR
+    JMP et_red
+et4: CPI 0x0D           ; Enter
+    JNZ et5
+    LJMP entrada
+et5: CPI 0x0C           ; Fn+⌫
+    JNZ et6
+    LJMP apaga_linha
+et6: CPI 0x1D           ; →
+    JNZ ed_tecla
+    LDA E_BANCO
+    STA ROM_TB
+    LDA E_CUR
+    STA ROM_TA
+    LE
+    CPI OP_LJMP
+    JNZ ed_tecla
+    LDA E_CUR
+    ADI 1
+    STA ROM_TA
+    LE
+    CPI 0x81
+    JNC ed_tecla
+    STA E_BANCO
+    LJMP editor
+
+; ================= Banco 8: linha digitada =================
+.bank 8
+entrada:
+    LDI 0               ; linha da tela onde está o cursor
+    STA E_LIN
+en_l:
+    LDA E_LIN
+    ADI E_R0
+    PTR
+    LDN
+    CMP E_CUR
+    JZ en_ach
+    LDA E_LIN
+    ADI 1
+    STA E_LIN
+    JMP en_l
+en_ach:
+    CALL en_pos3
+    LDI 17
+    CALL brancos8
+    CALL en_pos3
+    CMD1 0x0F
+    LDI 0
+    STA P_N
+en_k:
+    JNK en_k
+    IN
+    CPI 0x1B
+    JNZ en_k1
+    LJMP ed_desenha
+en_k1: CPI 0x0D
+    JNZ en_k2
+    LJMP monta
+en_k2: CPI 0x08
+    JNZ en_k3
+    LDA P_N
+    CPI 0
+    JZ en_k
+    SUI 1
+    STA P_N
+    CMD1 0x10
+    PRT ' '
+    CMD1 0x10
+    JMP en_k
+en_k3: CPI 0x20
+    JNC en_k
+    CPI 0x7F
+    JC en_k
+    STA T3
+    LDA P_N
+    CPI 16
+    JC en_k
+    ADI 1
+    STA P_N
+    LDA T3
+    OUT
+    JMP en_k
+en_erro:                ; o montador não entendeu: "?" no fim e continua
+    CALL en_pos3
+    LDI 16
+    CALL direita
+    PRT '?'
+    CALL en_pos3
+    LDA P_N
+    CALL direita
+    CMD1 0x0F
+    JMP en_k
+
+; cursor na coluna 3 da linha E_LIN
+en_pos3:
+    LDA E_LIN
+    CPI 1
+    JC ep1
+    CMD1 0x83
+    RET
+ep1: CPI 2
+    JC ep2
+    CMD1 0xC3
+    RET
+ep2: CPI 3
+    JC ep3
+    CMD1 0x97
+    RET
+ep3: CMD1 0xD7
+    RET
+
+brancos8:
+    PRT ' '
+    SUI 1
+    JNZ brancos8
+    RET
+
+; anda A colunas para a direita
+direita:
+    CPI 0
+    JZ di_f
+    CMD1 0x14
+    SUI 1
+    JMP direita
+di_f: RET
+
+; ================= Banco 9: montador =================
+; Lê a linha digitada (de volta do LCD) duas vezes: a primeira só conta os
+; bytes, para abrir espaço; a segunda grava. Aceita MNEM, MNEM xx,
+; LJMP bb:aa, operando em hexadecimal ou 'c', e PRT "texto".
+.bank 9
+monta:
+    CMD1 0x0C
+    LDI 0
+    STA P_GRAVA
+    STA E_K
+mt_passo:
+    CALL mt_ini
+mt_sp:
+    CALL prox           ; pula espaços
+    CPI ' '
+    JZ mt_sp
+    CPI 0
+    JNZ mt_m
+    LJMP ed_desenha     ; linha vazia
+mt_m:
+    STA T1
+    LDI M0
+    STA T2
+mt_ml:                  ; mnemônico: até 5 letras
+    LDA T1
+    CALL maiusc
+    TAB
+    LDA T2
+    PTR
+    TBA
+    STN
+    LDA T2
+    ADI 1
+    STA T2
+    CALL prox
+    STA T1
+    CPI ' '
+    JZ mt_busca
+    CPI 0
+    JZ mt_busca
+    LDA T2
+    CPI M0+5
+    JNZ mt_ml
+    JMP mt_erro
+mt_busca:
+    LDI 0
+    STA P_OP
+mb_op:
+    LDA P_OP
+    CPI 50
+    JC mb_n2
+    ASL
+    ASL
+    ADD P_OP
+    ADI 3
+    STA T1
+    LDI bank(nomes1)
+    JMP mb_n3
+mb_n2:
+    SUI 50
+    STA T1
+    ASL
+    ASL
+    ADD T1
+    ADI 3
+    STA T1
+    LDI bank(nomes2)
+mb_n3:
+    STA ROM_TB
+    LDI M0
+    STA T2
+mb_c:
+    LDA T1
+    STA ROM_TA
+    LE
+    STA T3
+    LDA T2
+    PTR
+    LDN
+    CMP T3
+    JNZ mb_prox
+    LDA T1
+    ADI 1
+    STA T1
+    LDA T2
+    ADI 1
+    STA T2
+    CPI M0+5
+    JNZ mb_c
+    LJMP mt_achou
+mb_prox:
+    LDA P_OP
+    ADI 1
+    STA P_OP
+    CPI NOPS
+    JNZ mb_op
+mt_erro:
+    LJMP en_erro
+; prepara a leitura da linha: cursor na coluna 3, 16 letras, mnemônico em branco
+mt_ini:
+    LDI 16
+    STA P_COL
+    LDI ' '
+    STA M0
+    STA M0+1
+    STA M0+2
+    STA M0+3
+    STA M0+4
+    LDA E_LIN
+    CPI 1
+    JC mi1
+    CMD1 0x83
+    RET
+mi1: CPI 2
+    JC mi2
+    CMD1 0xC3
+    RET
+mi2: CPI 3
+    JC mi3
+    CMD1 0x97
+    RET
+mi3: CMD1 0xD7
+    RET
+
+; próxima letra da linha (0 no fim)
+prox:
+    LDA P_COL
+    CPI 0
+    JZ px_f
+    SUI 1
+    STA P_COL
+    IN1
+    RET
+px_f: LDI 0
+    RET
+
+maiusc:
+    CPI 'a'
+    JNC mu_f
+    CPI 'z'+1
+    JC mu_f
+    SUI 32
+mu_f: RET
+
+; ================= Banco 10: operandos, texto e fim da montagem =================
+.bank 10
+mt_achou:
+    LDI bank(tipos)
+    STA ROM_TB
+    LDA P_OP
+    ADI TIPOS_OFS
+    STA ROM_TA
+    LE
+    STA P_TIPO
+    LDA P_OP
+    CALL emite10
+    LDA P_TIPO
+    CPI 0
+    JZ mt_ok
+mt_sp3:
+    CALL prox10
+    CPI ' '
+    JZ mt_sp3
+    CPI 0
+    JZ mt_terro
+    STA T1
+    LDA P_OP            ; PRT "texto"?
+    CPI OP_PRT
+    JNZ mt_val
+    LDA T1
+    CPI '"'
+    JNZ mt_val
+    LJMP mt_texto
+mt_val:
+    LJMP mt_val16
+mt_ok:
+    LJMP mt_fim
+
+prox10:
+    LDA P_COL
+    CPI 0
+    JZ p10_f
+    SUI 1
+    STA P_COL
+    IN1
+    RET
+p10_f: LDI 0
+    RET
+
+mt_terro:
+    LJMP en_erro
+
+; A = byte: no passo 1 só conta, no passo 2 grava em E_W
+emite10:
+    SVL RL1
+    STA T5
+    LDA P_GRAVA
+    CPI 0
+    JNZ e10_g
+    LDA E_K
+    ADI 1
+    STA E_K
+    RETM RL1
+e10_g:
+    LDA E_BANCO
+    STA ROM_TB
+    LDA E_W
+    STA ROM_TA
+    ADI 1
+    STA E_W
+    LDA T5
+    GRAVA
+    RETM RL1
+
+; ================= Banco 11: inserir, apagar e corrigir saltos =================
+.bank 11
+abre_espaco:            ; desloca [P, FIM) para P+K, de trás para frente
+    LDA E_FIM
+    STA T1
+ae_lp:
+    LDA T1
+    CMP E_P
+    JZ ae_fim
+    SUI 1
+    STA T1
+    LDA E_BANCO
+    STA ROM_TB
+    LDA T1
+    STA ROM_TA
+    LE
+    STA T2
+    LDA T1
+    ADD E_K
+    STA ROM_TA
+    LDA T2
+    CALL grava_se
+    JMP ae_lp
+ae_fim:
+    LJMP mt_passo2
+
+fim_insere:
+    LDA E_FIM
+    ADD E_K
+    STA E_FIM
+    LDI 0
+    STA E_MODO
+    LJMP corrige
+fi_fim:
+    LDA E_CUR           ; o cursor vai para depois da linha nova
+    ADD E_K
+    STA E_CUR
+    LJMP ed_desenha
+
+apaga_linha:
+    LDA E_CUR
+    CMP E_FIM
+    JNC al_ok
+    LJMP ed_tecla       ; no "fim" não há o que apagar
+al_ok:
+    STA T0
+    FCALL linha_len
+    LDA E_LEN
+    STA E_K
+    LDA E_CUR
+    STA E_P
+    ADD E_K
+    STA T1
+al_lp:                  ; desloca [P+K, FIM) para P
+    LDA T1
+    CMP E_FIM
+    JZ al_ff
+    LDA E_BANCO
+    STA ROM_TB
+    LDA T1
+    STA ROM_TA
+    LE
+    STA T2
+    LDA T1
+    SUB E_K
+    STA ROM_TA
+    LDA T2
+    CALL grava_se
+    LDA T1
+    ADI 1
+    STA T1
+    JMP al_lp
+al_ff:                  ; 0xFF nos K bytes que sobraram no fim
+    LDA E_FIM
+    SUB E_K
+    STA T1
+al_f2:
+    LDA T1
+    CMP E_FIM
+    JZ al_cor
+    LDA E_BANCO
+    STA ROM_TB
+    LDA T1
+    STA ROM_TA
+    LDI 0xFF
+    CALL grava_se
+    LDA T1
+    ADI 1
+    STA T1
+    JMP al_f2
+al_cor:
+    LDA E_FIM
+    SUB E_K
+    STA E_FIM
+    LDI 1
+    STA E_MODO
+    LJMP corrige
+al_fim:
+    LJMP ed_desenha
+
+; grava A em ROM_TB:ROM_TA só se mudou
+grava_se:
+    SVL RL1
+    STA T3
+    LE
+    CMP T3
+    JZ gs_f
+    LDA T3
+    GRAVA
+gs_f:
+    RETM RL1
+
+; ================= Banco 12: tamanho das linhas e fim da montagem =================
+.bank 12
+; T0 = endereço → E_LEN (o mesmo tamanho que disasm usa, sem escrever)
+linha_len:
+    LDA E_BANCO
+    STA ROM_TB
+    LDA T0
+    STA ROM_TA
+    LE
+    STA P_OP
+    CPI OP_PRT
+    JZ ln_prt
+    CPI NOPS
+    JC ln_1
+    LDI bank(tipos)
+    STA ROM_TB
+    LDA P_OP
+    ADI TIPOS_OFS
+    STA ROM_TA
+    LE
+    CPI 0
+    JZ ln_1
+    CPI 4
+    JZ ln_3
+    LDI 2
+    JMP ln_fim
+ln_3: LDI 3
+    JMP ln_fim
+ln_1: LDI 1
+    JMP ln_fim
+ln_prt:
+    LDA T0
+    ADI 1
+    STA ROM_TA
+    LE
+    CPI 0x20
+    JNC ln_2
+    CPI 0x7F
+    JC ln_2
+    LDI 0
+    STA T3
+    LDA T0
+    STA T1
+ln_pl:
+    LDA T3
+    ADI 1
+    STA T3
+    LDA T1
+    ADI 2
+    STA T1
+    LDA T3
+    CPI 10
+    JZ ln_pf
+    LDA T1
+    CMP E_FIM
+    JC ln_pf
+    STA ROM_TA
+    LE
+    CPI OP_PRT
+    JNZ ln_pf
+    LDA T1
+    ADI 1
+    STA ROM_TA
+    LE
+    CPI 0x20
+    JNC ln_pf
+    CPI 0x7F
+    JC ln_pf
+    JMP ln_pl
+ln_pf:
+    LDA T3
+    ASL
+    JMP ln_fim
+ln_2: LDI 2
+ln_fim:
+    STA E_LEN
+    FRET
+
+mt_fim:
+    LDA P_GRAVA
+    CPI 0
+    JNZ mt_gravou
+    LDA E_FIM           ; passo 1: cabe no banco?
+    ADD E_K
+    JC mt_terro12
+    LDA E_CUR
+    STA E_P
+    LJMP abre_espaco
+mt_passo2:
+    LDI 1
+    STA P_GRAVA
+    LDA E_CUR
+    STA E_W
+    LJMP mt_passo
+mt_gravou:
+    LJMP fim_insere
+
+mt_terro12:
+    LJMP en_erro
+
+; ================= Banco 13: grava o programa novo ou a cópia =================
+.bank 13
+nv_grava:
+    CMD1 0x0C
+    LDA L_BANCO
+    CPI 0xFF
+    JNZ nv_copia
+    LDA T2              ; programa novo: LJMP menu
+    STA ROM_TB
+    LDI 3
+    STA ROM_TA
+    LDI OP_LJMP
+    GRAVA
+    LDI 4
+    STA ROM_TA
+    LDI bank(menu)
+    GRAVA
+    LDI 5
+    STA ROM_TA
+    LDI menu & 255
+    GRAVA
+    JMP nv_cat
+nv_copia:               ; copia os bytes 3..254 que não são 0xFF
+    LDI 3
+    STA T3
+nc_lp:
+    LDA L_BANCO
+    STA ROM_TB
+    LDA T3
+    STA ROM_TA
+    LE
+    CPI 0xFF
+    JZ nc_prox
+    STA T4
+    LDA T2
+    STA ROM_TB
+    LDA T4
+    GRAVA
+nc_prox:
+    LDA T3
+    ADI 1
+    STA T3
+    CPI 255
+    JNZ nc_lp
+nv_cat:                 ; nome (lido de volta da tela) e por último o banco
+    CMD1 pos(1,0)
+    LDI CATALOGO
+    STA ROM_TB
+    LDA T1
+    STA T3
+nn_lp:
+    LDA T3
+    ADI 1
+    STA T3
+    STA ROM_TA
+    IN1
+    GRAVA
+    LDA T3
+    SUB T1
+    CPI 15
+    JNZ nn_lp
+    LDA T1
+    STA ROM_TA
+    LDA T2
+    GRAVA
+    LDA T2
+    STA E_BANCO
+    LJMP editor
+
+; ================= Banco 14: apagar programa =================
+.bank 14
+apaga:                  ; L_BANCO = banco, T1 = entrada do catálogo
+    CLS1
+    PRINT "Apagar? Enter: sim"
+ap_k:
+    JNK ap_k
+    IN
+    CPI 0x0D
+    JZ ap_sim
+    LJMP lista
+ap_sim:
+    CMD1 pos(1,0)
+    PRINT "Apagando..."
+    LDI CATALOGO        ; tira do catálogo primeiro
+    STA ROM_TB
+    LDA T1
+    STA ROM_TA
+    LDI 0xFF
+    GRAVA
+    LDI 3               ; e devolve o banco: 0xFF nos bytes 3..254
+    STA T3
+ap_lp:
+    LDA L_BANCO
+    STA ROM_TB
+    LDA T3
+    STA ROM_TA
+    LE
+    CPI 0xFF
+    JZ ap_prox
+    LDI 0xFF
+    GRAVA
+ap_prox:
+    LDA T3
+    ADI 1
+    STA T3
+    CPI 255
+    JNZ ap_lp
     LJMP ide
 
-; ================= Banco 1: bloco de notas =================
+; ================= Banco 15: abre o editor e monta textos =================
+.bank 15
+editor:
+    LDA E_BANCO         ; fim do programa: depois do último byte que não é 0xFF
+    STA ROM_TB
+    LDI 255
+    STA ROM_TA
+ed_f:
+    LDA ROM_TA
+    SUI 1
+    STA ROM_TA
+    CPI 2
+    JZ ed_f_ok
+    LE
+    CPI 0xFF
+    JZ ed_f
+ed_f_ok:
+    LDA ROM_TA
+    ADI 1
+    STA E_FIM
+    LDI 3
+    STA E_TOPO
+    STA E_CUR
+    LJMP ed_desenha
+
+mt_texto:               ; o primeiro PRT já foi contado
+    CALL prox15
+    CPI '"'
+    JZ mt_terro15
+    CPI 0
+    JZ mt_terro15
+    CALL emite15
+mt_t2:
+    CALL prox15
+    CPI '"'
+    JZ mt_fim15
+    CPI 0
+    JZ mt_terro15         ; falta fechar as aspas
+    STA T3
+    LDI OP_PRT
+    CALL emite15
+    LDA T3
+    CALL emite15
+    JMP mt_t2
+mt_terro15:
+    LJMP en_erro
+mt_fim15:
+    LJMP mt_fim
+
+prox15:
+    LDA P_COL
+    CPI 0
+    JZ p15_f
+    SUI 1
+    STA P_COL
+    IN1
+    RET
+p15_f: LDI 0
+    RET
+
+emite15:
+    SVL RL1
+    STA T5
+    LDA P_GRAVA
+    CPI 0
+    JNZ e15_g
+    LDA E_K
+    ADI 1
+    STA E_K
+    RETM RL1
+e15_g:
+    LDA E_BANCO
+    STA ROM_TB
+    LDA E_W
+    STA ROM_TA
+    ADI 1
+    STA E_W
+    LDA T5
+    GRAVA
+    RETM RL1
+
+; ================= Banco 16: operandos =================
+.bank 16
+mt_val16:
+    LDA T1
+    CALL valor
+    STA V1
+    LDA T4
+    CPI 0
+    JNZ mt_terro16
+    LDA V1
+    CALL emite16
+    LDA P_TIPO
+    CPI 4
+    JNZ mt_ok16
+    LDA P_CH            ; LJMP bb:aa
+    CPI ':'
+    JZ mt_v2
+    CPI ','
+    JNZ mt_terro16
+mt_v2:
+    CALL prox16
+    CPI ' '
+    JZ mt_v2
+    CALL valor
+    STA V2
+    LDA T4
+    CPI 0
+    JNZ mt_terro16
+    LDA V2
+    CALL emite16
+mt_ok16:
+    LJMP mt_fim
+
+; A = primeira letra → A = valor, P_CH = letra seguinte, T4 = 1 se não entendeu
+valor:
+    SVL RL1
+    STA P_CH
+    LDI 0
+    STA T4
+    LDA P_CH
+    CPI 0x27            ; 'c'
+    JNZ vl_hex
+    CALL prox16
+    STA T3
+    CALL prox16
+    CPI 0x27
+    JNZ vl_c2
+    CALL prox16
+vl_c2:
+    STA P_CH
+    LDA T3
+    RETM RL1
+vl_hex:
+    CALL hexdig
+    CPI 16
+    JC vl_err
+    STA T3
+    CALL prox16
+    STA P_CH
+    CALL hexdig
+    CPI 16
+    JC vl_um
+    STA T5
+    LDA T3
+    ASL
+    ASL
+    ASL
+    ASL
+    ADD T5
+    STA T3
+    CALL prox16
+    STA P_CH
+vl_um:
+    LDA T3
+    RETM RL1
+vl_err:
+    LDI 1
+    STA T4
+    RETM RL1
+
+hexdig:                 ; letra → 0..15, ou 0xFF
+    CPI '0'
+    JNC hd_err
+    CPI '9'+1
+    JNC hd_num
+    CPI 'a'
+    JNC hd_mai
+    SUI 32
+hd_mai:
+    CPI 'A'
+    JNC hd_err
+    CPI 'G'
+    JC hd_err
+    SUI 55
+    RET
+hd_num:
+    SUI '0'
+    RET
+hd_err:
+    LDI 0xFF
+    RET
+
+mt_terro16:
+    LJMP en_erro
+
+prox16:
+    LDA P_COL
+    CPI 0
+    JZ p16_f
+    SUI 1
+    STA P_COL
+    IN1
+    RET
+p16_f: LDI 0
+    RET
+
+emite16:
+    SVL RL1
+    STA T5
+    LDA P_GRAVA
+    CPI 0
+    JNZ e16_g
+    LDA E_K
+    ADI 1
+    STA E_K
+    RETM RL1
+e16_g:
+    LDA E_BANCO
+    STA ROM_TB
+    LDA E_W
+    STA ROM_TA
+    ADI 1
+    STA E_W
+    LDA T5
+    GRAVA
+    RETM RL1
+
+; ================= Banco 17: correção dos saltos =================
+.bank 17
+; Corrige os saltos do banco (JMP, Jcc, CALL e LJMP para o próprio banco)
+; depois de inserir ou apagar E_K bytes em E_P.
+corrige:
+    LDI 3
+    STA T1
+co_lp:
+    LDA T1
+    CMP E_FIM
+    JC co_fim
+    LDA E_BANCO
+    STA ROM_TB
+    LDA T1
+    STA ROM_TA
+    LE
+    STA P_OP
+    CPI NOPS
+    JC co_1
+    LDI bank(tipos)
+    STA ROM_TB
+    LDA P_OP
+    ADI TIPOS_OFS
+    STA ROM_TA
+    LE
+    CPI 0
+    JZ co_1
+    CPI 3
+    JZ co_a
+    CPI 4
+    JZ co_ba
+    LDI 2
+    JMP co_av
+co_1: LDI 1
+co_av:
+    ADD T1
+    STA T1
+    JMP co_lp
+co_a:
+    LDA T1
+    ADI 1
+    STA T2
+    CALL ajusta
+    LDI 2
+    JMP co_av
+co_ba:
+    LDA E_BANCO
+    STA ROM_TB
+    LDA T1
+    ADI 1
+    STA ROM_TA
+    LE
+    CMP E_BANCO
+    JNZ co_ba2
+    LDA T1
+    ADI 2
+    STA T2
+    CALL ajusta
+co_ba2:
+    LDI 3
+    JMP co_av
+co_fim:
+    LDA E_MODO
+    CPI 0
+    JNZ co_f2
+    LJMP fi_fim
+co_f2:
+    LJMP al_fim
+
+; T2 = endereço do alvo de um salto
+ajusta:
+    SVL RL2
+    LDA E_BANCO
+    STA ROM_TB
+    LDA T2
+    STA ROM_TA
+    LE
+    STA T4
+    LDA E_MODO
+    CPI 0
+    JNZ aj_del
+    LDA E_P             ; inseriu: alvo depois de P anda K
+    CMP T4
+    JC aj_f
+    LDA T4
+    ADD E_K
+    JMP aj_g
+aj_del:
+    LDA E_P             ; apagou: alvo depois do trecho volta K,
+    ADD E_K
+    STA T5
+    LDA T4
+    CMP T5
+    JNC aj_meio
+    SUB E_K
+    JMP aj_g
+aj_meio:
+    LDA E_P             ; alvo dentro do trecho apagado vai para P
+    CMP T4
+    JC aj_f
+    LDA E_P
+aj_g:
+    CALL grava_s17
+aj_f:
+    RETM RL2
+
+; grava A em ROM_TB:ROM_TA só se mudou
+grava_s17:
+    SVL RL1
+    STA T3
+    LE
+    CMP T3
+    JZ g17_f
+    LDA T3
+    GRAVA
+g17_f:
+    RETM RL1
+
+; ================= Bancos 20 e 21: tabelas de nomes e tipos =================
+.bank 20
+nomes1:
+    .nomes 0, 50
+.bank 21
+nomes2:
+    .nomes 50, NOPS
+.org 64
+tipos:
+    .tipos
+
+; ================= Banco 0x80: catálogo (EEPROM nova) =================
+.bank 0x80
+.org 16
+    .byte bank(calc)
+    .ascii "Calculadora    "
+    .byte bank(notas)
+    .ascii "Notas          "
+    .byte bank(desenho)
+    .ascii "Desenho        "
+    .byte bank(pontos)
+    .ascii "Pontos         "
+    .byte bank(teste)
+    .ascii "Teste da RAM   "
+
+; =====================================================================
+;  Programas (EEPROM nova): a IDE pode alterar, copiar e apagar
+; =====================================================================
+; ================= Banco 0x83: bloco de notas =================
 ; O texto fica na memória do próprio LCD principal (80 letras).
 ; F1 salva na RAM (LCD de RAM), F2 carrega de volta, Fn+apagar limpa.
-.bank 1
+.bank 0x83
 notas:
     CMD1 0x0E           ; tela ligada com cursor
     CLS1
@@ -175,8 +1995,8 @@ c1: LDN
     JNZ c1
     JMP n_volta
 
-; ================= Banco 2: calculadora (8 bits, 0 a 255) =================
-.bank 2
+; ================= Banco 0x81: calculadora (8 bits, 0 a 255) =================
+.bank 0x81
 ACC = r(0)              ; resultado acumulado
 NUM = r(1)              ; número sendo digitado
 OPR = r(2)              ; operação pendente
@@ -245,7 +2065,7 @@ c_op:
 c_op2:
     OUT
     STA DIG             ; guarda a nova operação
-    LJMP c6_op          ; aplica a anterior (banco 6)
+    LJMP c6_op          ; aplica a anterior (banco 0x82)
 c_op_volta:
     LDA DIG
     STA OPR
@@ -259,16 +2079,16 @@ c_erro:
     PRINT "= ERRO   "
     JMP c_novo
 
-; ================= Banco 3: desenho 20x16 pontos =================
+; ================= Banco 0x84: desenho 20x16 pontos =================
 ; As 8 figuras da CGRAM, num bloco 4x2 na tela, formam a área de desenho.
-.bank 3
+.bank 0x84
 DX = r(0)
 DY = r(1)
 MSK = r(2)
 ADR = r(3)
 DT = r(4)
 desenho:
-    LJMP d7_inicio      ; a preparação fica no banco 7
+    LJMP d7_inicio      ; a preparação fica no banco 0x85
 d_espera:               ; pisca o ponto do cursor enquanto espera
     CALL d_troca
     DELAY 255
@@ -379,8 +2199,8 @@ dt6: ADD ADR            ; + linha dentro da figura
     STN                 ; e a mesma linha na cópia da RAM
     RET
 
-; ================= Banco 4: pontos aleatórios na RAM =================
-.bank 4
+; ================= Banco 0x86: pontos aleatórios na RAM =================
+.bank 0x86
 pontos:
     CMD1 0x0C
     CLS1
@@ -413,10 +2233,10 @@ p3: STN
     JNZ p2
     LJMP menu
 
-; ================= Banco 5: teste da RAM (144 bytes) =================
+; ================= Banco 0x87: teste da RAM (144 bytes) =================
 ; Grava uma sequência pseudoaleatória nos 80 bytes da DDRAM e nos 64 da
 ; CGRAM do LCD de RAM, depois confere. Serve para testar o hardware real.
-.bank 5
+.bank 0x87
 SEED = 0x2B
 teste:
     CMD1 0x0C
@@ -491,8 +2311,8 @@ f1: JNK f1
     JNZ f1
     LJMP menu
 
-; ================= Banco 6: contas da calculadora =================
-.bank 6
+; ================= Banco 0x82: contas da calculadora =================
+.bank 0x82
 c6_op:
     CALL c_aplica
     LJMP c_op_volta
@@ -604,8 +2424,8 @@ ci7: LDA TMP
     OUT
     RET
 
-; ================= Banco 7: preparação do desenho =================
-.bank 7
+; ================= Banco 0x85: preparação do desenho =================
+.bank 0x85
 d7_inicio:
     CMD1 0x0C
     CLS1
@@ -653,366 +2473,4 @@ d_lp2: STNI 0
     LDI 8
     STA DY
     LJMP d_espera
-
-; =====================================================================
-;  IDE: cria programas byte a byte e grava nas EEPROMs pelo próprio PC.
-;  Bancos 0x10-0x7F: espaço livre da EEPROM do sistema.
-;  Bancos 0x81-0xFF: EEPROM nova (0x80 guarda a espera do sistema).
-;  Cada programa começa no byte 3 do banco (0-2 são o vetor de partida).
-;  F1 roda o programa; Esc volta. Os bytes ficam gravados ao digitar.
-; =====================================================================
-I_AD    = r(71)         ; endereço sendo desenhado / temporário
-I_K     = r(72)         ; contador / temporário
-I_LIN   = r(73)         ; linha da tela
-I_TB    = r(74)         ; GRV/LER: banco de destino,
-I_TA    = r(75)         ; byte de destino
-I_TR    = r(76)         ; e banco de volta (três células seguidas)
-I_BANCO = r(77)         ; banco do programa
-I_END   = r(78)         ; byte sob o cursor
-I_JAN   = r(79)         ; primeiro byte da tela
-I_NIB   = r(69)         ; primeiro dígito já digitado (0xFF = nenhum)
-H_TMP   = r(70)
-
-.bank 8
-ide:
-    CMD1 0x0C
-    CLS1
-    CMD1 pos(0,0)
-    PRINT "IDE  banco:"
-    CMD1 pos(1,0)
-    PRINT "10-7F antiga"
-    CMD1 pos(2,0)
-    PRINT "81-FF nova"
-    CMD1 pos(3,0)
-    PRINT "Esc menu"
-    CMD1 pos(0,12)
-    CMD1 0x0F           ; cursor piscando
-    CALL i_hex
-    ASL
-    ASL
-    ASL
-    ASL
-    STA I_BANCO
-    CALL i_hex
-    ADD I_BANCO
-    STA I_BANCO
-    CPI 0x10            ; 0x00-0x0F: sistema e IDE
-    JNC ide
-    CPI 0x80            ; espera do sistema
-    JZ ide
-    LDI 3
-    STA I_END
-    STA I_JAN
-    LDI 0xFF
-    STA I_NIB
-    LJMP editor
-
-; espera um dígito hexadecimal, mostra e devolve o valor em A (Esc volta ao menu)
-i_hex:
-    JNK i_hex
-    IN
-    CPI 0x1B
-    JNZ ih1
-    LJMP menu
-ih1: CPI '0'
-    JNC i_hex
-    CPI ':'
-    JC ih2
-    OUT
-    SUI '0'
-    RET
-ih2: CPI 'a'
-    JNC ih3
-    SUI 0x20            ; minúscula → maiúscula
-ih3: CPI 'A'
-    JNC i_hex
-    CPI 'G'
-    JC i_hex
-    OUT
-    SUI 55              ; 'A' - 10
-    RET
-
-; ---------- desenho: 4 linhas de 5 bytes ----------
-.bank 9
-editor:
-    CMD1 0x0C
-    CLS1
-e_desenha:
-    CMD1 0x0C           ; sem cursor enquanto desenha
-    LDA I_BANCO
-    STA I_TB
-    LDI bank(e_byte)
-    STA I_TR
-    LDA I_JAN
-    STA I_AD
-    LDI 0
-    STA I_LIN
-e_linha:
-    LDA I_LIN
-    CPI 1
-    JC el1
-    CMD1 pos(0,0)
-    JMP el_ok
-el1: CPI 2
-    JC el2
-    CMD1 pos(1,0)
-    JMP el_ok
-el2: CPI 3
-    JC el3
-    CMD1 pos(2,0)
-    JMP el_ok
-el3: CMD1 pos(3,0)
-el_ok:
-    LDA I_AD
-    CALL hex2
-    PRT ':'
-    LDI 5
-    STA I_K
-e_byte:
-    LDA I_AD
-    STA I_TA
-    LDI I_TB
-    PTR
-    LER
-    CALL hex2
-    LDA I_AD
-    ADI 1
-    STA I_AD
-    LDA I_K
-    SUI 1
-    STA I_K
-    JZ e_fimlin
-    PRT ' '
-    JMP e_byte
-e_fimlin:
-    LDA I_LIN
-    ADI 1
-    STA I_LIN
-    CPI 4
-    JNZ e_linha
-    CMD1 pos(0,18)      ; banco no canto
-    LDA I_BANCO
-    CALL hex2
-    JMP e_cursor
-
-; posiciona o cursor no byte (ou no segundo dígito)
-e_cursor:
-    LDA I_END
-    SUB I_JAN           ; posição na tela, 0-19
-    STA I_AD
-    LDI 0
-    STA I_LIN
-ec_div:
-    LDA I_AD
-    CPI 5
-    JNC ec_col
-    SUI 5
-    STA I_AD
-    LDA I_LIN
-    ADI 1
-    STA I_LIN
-    JMP ec_div
-ec_col:                 ; coluna = 3 + 3 * resto (+1 no segundo dígito)
-    STA I_K
-    ASL
-    ADD I_K
-    ADI 3
-    STA I_K
-    LDA I_NIB
-    CPI 0xFF
-    JZ ec_lin
-    LDA I_K
-    ADI 1
-    STA I_K
-ec_lin:
-    LDA I_LIN
-    CPI 1
-    JC ecl1
-    LDI 0x80
-    JMP ec_pos
-ecl1: CPI 2
-    JC ecl2
-    LDI 0xC0
-    JMP ec_pos
-ecl2: CPI 3
-    JC ecl3
-    LDI 0x94
-    JMP ec_pos
-ecl3: LDI 0xD4
-ec_pos:
-    ADD I_K
-    OUTC
-    CMD1 0x0F
-    LJMP e_tecla
-
-; escreve A em hexadecimal (2 dígitos) no LCD principal
-hex2:
-    STA H_TMP
-    ROL                 ; 5 rotações de 9 bits trazem o nibble alto para baixo
-    ROL
-    ROL
-    ROL
-    ROL
-    NDI 0x0F
-    NOT
-    CPI 10
-    JC hx1
-    ADI '0'
-    JMP hx2
-hx1: ADI 55
-hx2: OUT
-    LDA H_TMP
-    NDI 0x0F
-    NOT
-    CPI 10
-    JC hx3
-    ADI '0'
-    JMP hx4
-hx3: ADI 55
-hx4: OUT
-    RET
-
-; ---------- teclas e gravação ----------
-.bank 10
-e_tecla:
-    JNK e_tecla
-    IN
-    CPI 0x1B
-    JNZ et1
-    LJMP ide
-et1: CPI 0x81           ; F1: roda
-    JNZ et2
-    LDA I_BANCO
-    TAB
-    LDI 3
-    JBA
-et2: CPI 0x1C           ; ←
-    JNZ et3
-    LDA I_END
-    CPI 4
-    JNC e_tecla
-    SUI 1
-    JMP e_move
-et3: CPI 0x1D           ; →
-    JNZ et4
-    LDA I_END
-    CPI 255
-    JZ e_tecla
-    ADI 1
-    JMP e_move
-et4: CPI 0x1E           ; ↑
-    JNZ et5
-    LDA I_END
-    CPI 8
-    JNC e_tecla
-    SUI 5
-    JMP e_move
-et5: CPI 0x1F           ; ↓
-    JNZ et6
-    LDA I_END
-    CPI 251
-    JC e_tecla
-    ADI 5
-    JMP e_move
-et6: CPI 'a'            ; dígito hexadecimal?
-    JNC et7
-    SUI 0x20
-et7: CPI '0'
-    JNC e_tecla
-    CPI ':'
-    JC et8
-    SUI '0'
-    JMP e_digito
-et8: CPI 'A'
-    JNC e_tecla
-    CPI 'G'
-    JC e_tecla
-    SUI 55
-e_digito:
-    STA I_K
-    CPI 10              ; mostra o dígito
-    JC ed1
-    ADI '0'
-    JMP ed2
-ed1: ADI 55
-ed2: OUT
-    LDA I_NIB
-    CPI 0xFF
-    JNZ e_byte2
-    LDA I_K             ; primeiro dígito: guarda
-    STA I_NIB
-    LJMP e_cursor
-e_byte2:
-    ASL                 ; segundo dígito: monta o byte em B
-    ASL
-    ASL
-    ASL
-    ADD I_K
-    STA H_TMP           ; o byte (CPI usa o B, então ele só vai para o B no fim)
-    LDI 0xFF
-    STA I_NIB
-    LDA I_BANCO
-    STA I_TB
-    LDA I_END
-    STA I_TA
-    LDA I_BANCO         ; (decide antes do PTR: LDA mexe no ponteiro)
-    CPI 0x80
-    JC g_nova
-    LDI 0x80            ; EEPROM do sistema: espera rodando na EEPROM nova
-    STA I_TR
-    LDA H_TMP
-    TAB
-    LDI I_TB
-    PTR
-    TBA                 ; o byte volta para o A sem mexer no ponteiro
-    GRV
-g_volta_sis:            ; (o banco 0x80 continua daqui, no mesmo endereço)
-g_nova:
-    LDI bank(g_nova)    ; EEPROM nova: espera aqui mesmo
-    STA I_TR
-    LDA H_TMP
-    TAB
-    LDI I_TB
-    PTR
-    TBA
-    GRV
-    DELAY 60            ; mais de 10 ms mesmo a 25 kHz
-g_fim:
-    LDA I_END
-    CPI 255
-    JZ e_ajusta
-    ADI 1
-    STA I_END
-    JMP e_ajusta
-e_move:
-    STA I_END
-    LDI 0xFF
-    STA I_NIB
-e_ajusta:               ; rola a tela se o cursor saiu dela
-    LDA I_END
-    CMP I_JAN
-    JC ea1
-    LDA I_JAN
-    SUI 5
-    STA I_JAN
-    LJMP e_desenha
-ea1: LDA I_JAN
-    ADI 20
-    JC e_fimaj          ; a tela já chega ao fim do banco
-    STA I_AD
-    LDA I_END
-    CMP I_AD
-    JNC e_fimaj
-    LDA I_JAN
-    ADI 5
-    STA I_JAN
-    LJMP e_desenha
-e_fimaj:
-    LJMP e_cursor
-
-; ---------- espera do sistema, na EEPROM nova ----------
-.bank 0x80
-.org g_volta_sis & 255
-    DELAY 60
-    LJMP g_fim
 

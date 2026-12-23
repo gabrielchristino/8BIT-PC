@@ -262,7 +262,6 @@
   // HD44780 (modo 8 bits). Tempos do datasheet com relógio interno de 270 kHz.
   // ---------------------------------------------------------------------
   const T_WRITE = 10e-3;   // gravação de um byte na X28C256 (máximo do datasheet)
-  const PROTEGIDO = 16;    // bancos 0-15 guardam o sistema e a IDE
   const T_CMD = 37e-6, T_DATA = 43e-6, T_CLEAR = 1.52e-3, T_POWER = 15e-3;
   const ROW_ADDR = [0x00, 0x40, 0x14, 0x54];
 
@@ -475,7 +474,10 @@
         const chip = this.bank >> 7;
         bus = this.rom[(this.bank << 8) | this.PC];
         if (t < this.romBusy[chip]) {
-          this.warn('Leitura da EEPROM ' + (chip ? 'nova' : 'do sistema') + ' enquanto ela grava: o dado vem errado');
+          // Durante a gravação a X28C256 devolve o bit 7 invertido (DATA polling).
+          // LER faz isso de propósito para saber quando terminou; buscar
+          // instrução ali é erro.
+          if (!ISA[this.IR] || ISA[this.IR].m !== 'LER') this.warn('Leitura da EEPROM ' + (chip ? 'nova' : 'do sistema') + ' enquanto ela grava: o dado vem errado');
           bus ^= 0x80;
         }
       }
@@ -497,10 +499,13 @@
       // Gravação na EEPROM: o endereço é o do PC e do banco neste passo
       if (c & S.WR) {
         const chip = this.bank >> 7;
-        if (t < this.romBusy[chip]) this.warn('Gravação na EEPROM ' + (chip ? 'nova' : 'do sistema') + ' antes de terminar a anterior');
-        if (chip === 0 && this.bank < PROTEGIDO) this.warn('Gravação no banco ' + this.bank + ', que é do sistema');
-        this.rom[(this.bank << 8) | this.PC] = bus;
-        this.romBusy[chip] = t + T_WRITE;
+        if (chip === 0) this.warn('Gravação no banco ' + this.bank + ': a EEPROM do sistema não grava (/WE ligado no +5 V)');
+        else {
+          if (t < this.romBusy[chip]) this.warn('Gravação na EEPROM nova antes de terminar a anterior');
+          if ((this.PC & 255) < VECTOR) this.warn('Gravação no vetor de partida do banco ' + this.bank);
+          this.rom[(this.bank << 8) | this.PC] = bus;
+          this.romBusy[chip] = t + T_WRITE;
+        }
       }
 
       // Borda do relógio: todos os registradores carregam juntos
@@ -550,7 +555,8 @@
   function assemble(src) {
     const errors = [];
     const lines = src.split(/\r?\n/);
-    const symbols = {};
+    const symbols = { NOPS: ISA.length, VECTOR };
+    ISA.forEach((ins) => { symbols['OP_' + ins.m] = ins.op; });
     const items = []; // {line, addr, kind, ...}
     let addr = 0, bank = 0, auto = 0;
     const listing = [];
@@ -592,6 +598,19 @@
       const L = () => '__auto' + (auto++);
       switch (mn) {
         case 'PRINT': parseString(args[0] || '', ln).forEach((c) => out.push(['PRT', [String(c)]])); break;
+        // Chamada a outro banco (um nível): a volta fica em FRB/FRA
+        case 'FCALL': { const l = L(); out.push(['LDI', ['bank(' + l + ')']], ['STA', ['FRB']], ['LDI', [l + ' & 255']], ['STA', ['FRA']], ['LJMP', [args[0]]], ['__LABEL', [l]]); break; }
+        case 'FRET': out.push(['LDA', ['FRB']], ['TAB', []], ['LDA', ['FRA']], ['JBA', []]); break;
+        // A ← EEPROM[ROM_TB:ROM_TA]
+        case 'LE': { const l = L(); out.push(['LDI', ['bank(' + l + ')']], ['STA', ['ROM_TR']], ['LDI', ['ROM_TB']], ['PTR', []], ['LER', []], ['__LABEL', [l]]); break; }
+        // EEPROM[ROM_TB:ROM_TA] ← A e espera a gravação terminar (lendo até o byte voltar igual)
+        case 'GRAVA': {
+          const l = L(), l2 = L();
+          out.push(['STA', ['ROM_V']], ['LDI', ['bank(' + l + ')']], ['STA', ['ROM_TR']], ['LDA', ['ROM_V']], ['TAB', []],
+            ['LDI', ['ROM_TB']], ['PTR', []], ['TBA', []], ['GRV', []], ['__LABEL', [l]],
+            ['LDI', ['ROM_TB']], ['PTR', []], ['LER', []], ['__LABEL', [l2]], ['CMP', ['ROM_V']], ['JNZ', [l]]);
+          break;
+        }
         case 'DELAY': { const l = L(); out.push(['LDI', [args[0] || '10']], ['__LABEL', [l]], ['SUI', ['1']], ['JNZ', [l]]); break; }
         case 'CLS1': { const l = L(); out.push(['CMD1', ['1']], ['LDI', ['12']], ['__LABEL', [l]], ['SUI', ['1']], ['JNZ', [l]]); break; }
         case 'CLS2': { const l = L(); out.push(['CMD2', ['1']], ['LDI', ['12']], ['__LABEL', [l]], ['SUI', ['1']], ['JNZ', [l]]); break; }
@@ -607,7 +626,7 @@
       if (!s) return;
       let m;
       while ((m = /^([A-Za-z_][\w.]*)\s*:\s*/.exec(s))) {
-        if (symbols[m[1]] !== undefined) errors.push({ line: ln, msg: 'Rótulo repetido: ' + m[1] });
+        if (symbols[m[1]] !== undefined && !/^(OP_|NOPS$|VECTOR$)/.test(m[1])) errors.push({ line: ln, msg: 'Rótulo repetido: ' + m[1] });
         symbols[m[1]] = addr;
         s = s.slice(m[0].length);
       }
@@ -618,6 +637,19 @@
       const rest = sp < 0 ? '' : s.slice(sp + 1).trim();
       if (mn === '.BANK') { items.push({ ln, kind: 'bank', expr: rest }); bank = evalNow(rest, ln); addr = bank * 256 + VECTOR; return; }
       if (mn === '.ORG') { const o = evalNow(rest, ln); if (o < VECTOR) errors.push({ line: ln, msg: 'Os bytes 0 a ' + (VECTOR - 1) + ' de cada banco são do vetor de partida' }); addr = bank * 256 + o; return; }
+      if (mn === '.ASCII') { const b = parseString(rest, ln); items.push({ ln, kind: 'byte', addr, args: b.map(String) }); addr += b.length; return; }
+      // Tabelas da IDE geradas do próprio conjunto de instruções
+      if (mn === '.NOMES') {
+        const [a, b] = splitArgs(rest).map((x) => evalNow(x, ln));
+        const bytes = [];
+        for (let op = a; op < b; op++) (ISA[op].m + '     ').slice(0, 5).split('').forEach((c) => bytes.push(String(c.charCodeAt(0))));
+        items.push({ ln, kind: 'byte', addr, args: bytes }); addr += bytes.length; return;
+      }
+      if (mn === '.TIPOS') {
+        const T = (ins) => (ins.args.length === 2 ? 4 : ins.args.length === 0 ? 0 : { n: 1, m: 2, a: 3 }[ins.args[0]]);
+        const bytes = ISA.map((ins) => String(T(ins)));
+        items.push({ ln, kind: 'byte', addr, args: bytes }); addr += bytes.length; return;
+      }
       if (mn === '.BYTE') { const args = splitArgs(rest); items.push({ ln, kind: 'byte', addr, args }); addr += args.length; return; }
       if (mn === '.EQU') { const a = splitArgs(rest); items.push({ ln, kind: 'equ', name: a[0], expr: a[1] }); return; }
       const args = splitArgs(rest);
@@ -640,6 +672,7 @@
 
     // Passo 2: bytes
     const rom = new Uint8Array(65536);
+    rom.fill(0xFF, 32768);   // EEPROM nova: byte livre = 0xFF (como vem de fábrica e como a IDE apaga)
     const used = new Uint8Array(65536);
     const bankEnd = {};
     const overflow = {};
@@ -733,7 +766,7 @@
 
   function hex(v, n) { return (v >>> 0).toString(16).toUpperCase().padStart(n || 2, '0'); }
 
-  const api = { SIGNALS, S, HW_BITS, T_WRITE, PROTEGIDO, physicalWord, VECTOR, ISA, BY_NAME, buildMicrocode, microAddr, HD44780, ROW_ADDR, Machine, assemble, evaluate, romGlyph, KEYS, K, buildKeyboardRom, lfsr, hex, FETCH, sig };
+  const api = { SIGNALS, S, HW_BITS, T_WRITE, physicalWord, VECTOR, ISA, BY_NAME, buildMicrocode, microAddr, HD44780, ROW_ADDR, Machine, assemble, evaluate, romGlyph, KEYS, K, buildKeyboardRom, lfsr, hex, FETCH, sig };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PC = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -60,10 +60,10 @@ confere(maxPassos <= 8, 'no máximo ' + maxPassos + ' passos por instrução');
 // ---------- Partida e menu ----------
 console.log('Partida e menu (10 kHz)');
 let m = nova();
-m.run(3000);
+m.run(6000);
 let t = tela(m.lcd1);
 console.log('  | ' + t.join('\n  | '));
-confere(t[0].includes('PC DE PORTAS') && t[3].includes('5 Teste'), 'menu aparece');
+confere(t[0].includes('PC DE PORTAS') && t[3].includes('3 Desenho'), 'menu aparece');
 confere(m.warnings.length === 0, 'sem avisos de hardware: ' + avisos(m).join('; '));
 
 // ---------- Calculadora ----------
@@ -159,42 +159,117 @@ tecla(m, '5');
 m.run(40000);
 confere(tela(m.lcd1)[1].startsWith('RAM COM FALHA'), 'bit quebrado → RAM COM FALHA');
 
-// ---------- IDE: programa digitado e gravado pelo próprio PC ----------
+// ---------- IDE: programas escritos com mnemônicos e gravados pelo próprio PC ----------
 console.log('IDE');
 const h2 = (v) => v.toString(16).toUpperCase().padStart(2, '0');
-const OK = [PC.BY_NAME.CMD1.op, 0x80, PC.BY_NAME.PRT.op, 0x4F, PC.BY_NAME.PRT.op, 0x4B, PC.BY_NAME.HLT.op];
-for (const banco of [0x81, 0x10]) {
-  const chip = banco >= 0x80 ? 'EEPROM nova' : 'EEPROM do sistema';
+// Roda até o programa parar num laço de espera de tecla (JNK) sem tecla pendente
+function ocioso(mm, limite) {
+  limite = limite || 5000000;
+  for (let i = 0; i < limite; i++) {
+    mm.clock();
+    const ins = PC.ISA[mm.rom[(mm.bank << 8) | mm.PC]];
+    if (mm.halted) return true;
+    if (mm.step === 0 && ins && ins.m === 'JNK' && !mm.keyReady) { mm.run(300); return true; }
+  }
+  return false;
+}
+function aperta(mm, k) { ocioso(mm); mm.pressKey(typeof k === 'string' ? k.charCodeAt(0) : k); ocioso(mm); }
+function escreve(mm, texto) { for (const ch of texto) aperta(mm, ch); }
+function linha(mm, texto) { aperta(mm, PC.K.ENTER); escreve(mm, texto); aperta(mm, PC.K.ENTER); }
+const CAT = 0x80 * 256;
+const nomeNoCatalogo = (rom, i) => String.fromCharCode(...rom.slice(CAT + 16 + 16 * i + 1, CAT + 32 + 16 * i)).trim();
+{
   m = nova();
-  m.run(3000);
-  tecla(m, '6');
-  digita(m, h2(banco));
+  ocioso(m);
   t = tela(m.lcd1);
-  confere(t[0].startsWith('03:') && t[0].slice(18) === h2(banco), chip + ': editor abre no banco ' + h2(banco) + '  [' + t[0] + ']');
-  digita(m, OK.map(h2).join('').toLowerCase());
-  const gravado = Array.from(m.rom.slice(banco * 256 + 3, banco * 256 + 3 + OK.length));
-  confere(gravado.join() === OK.join(), chip + ': bytes gravados ' + gravado.map(h2).join(' '));
-  confere(m.warnings.length === 0, chip + ': sem avisos (a espera de 10 ms funciona): ' + avisos(m).join('; '));
-  tecla(m, 0x81);
-  m.run(2000);
-  confere(tela(m.lcd1)[0].startsWith('OK') && m.halted, chip + ': F1 roda o programa e mostra OK');
-  // desliga e liga: o programa continua lá
+  confere(t[1].includes('1 Calculadora') && t[3].includes('3 Desenho'), 'menu lista o catálogo da EEPROM nova  [' + t.slice(1).join(' | ') + ']');
+  for (let i = 0; i < 5; i++) aperta(m, PC.K.DOWN);
+  t = tela(m.lcd1);
+  confere(t[3].startsWith('>6 IDE'), 'setas rolam a lista até a IDE  [' + t[3] + ']');
+
+  // programa novo: Enter no "+ Novo", nome, linhas em mnemônicos
+  m = nova();
+  ocioso(m);
+  aperta(m, '6');
+  for (let i = 0; i < 5; i++) aperta(m, PC.K.DOWN);
+  confere(tela(m.lcd1)[3].startsWith('>  + Novo'), 'IDE: último item é "+ Novo"');
+  aperta(m, PC.K.ENTER);
+  escreve(m, 'Ola');
+  aperta(m, PC.K.ENTER);
+  t = tela(m.lcd1);
+  confere(t[0] === '03>LJMP  00:' + h2(asm.symbols.menu & 255) + '      ' && t[1].startsWith('06:--- fim'), 'programa novo começa com "volta ao menu"  [' + t[0] + ']');
+  const banco = m.rom[CAT + 16 + 16 * 5];
+  confere(banco === 0x88 && nomeNoCatalogo(m.rom, 5) === 'Ola', 'catálogo ganhou "Ola" no banco ' + h2(banco));
+  linha(m, 'cmd1 80');
+  linha(m, 'prt "Ola!"');
+  linha(m, 'HLT');
+  t = tela(m.lcd1);
+  confere(t[0].startsWith('03:CMD1  80') && t[1].startsWith('05:PRT  "Ola!"') && t[2].startsWith('0D:HLT') && t[3].startsWith('0E>LJMP'),
+    'linhas montadas e mostradas com mnemônicos  [' + t.join(' | ') + ']');
+  const B = banco * 256;
+  const esperado = [PC.BY_NAME.CMD1.op, 0x80, ...[...'Ola!'].flatMap((c) => [PC.BY_NAME.PRT.op, c.charCodeAt(0)]), PC.BY_NAME.HLT.op, PC.BY_NAME.LJMP.op, 0, asm.symbols.menu & 255];
+  confere(Array.from(m.rom.slice(B + 3, B + 3 + esperado.length)).join() === esperado.join(), 'bytes gravados na EEPROM nova');
+  confere(m.warnings.length === 0, 'sem avisos (a gravação espera o fim de cada byte): ' + avisos(m).join('; '));
+  aperta(m, PC.K.ENTER); escreve(m, 'xyz'); aperta(m, PC.K.ENTER);
+  confere(tela(m.lcd1)[3].endsWith('?'), 'mnemônico desconhecido: "?" e continua digitando');
+  aperta(m, PC.K.ESC);
+  aperta(m, 0x81);
+  m.run(3000);
+  confere(m.halted && tela(m.lcd1)[0].startsWith('Ola!'), 'F1 roda o programa  [' + tela(m.lcd1)[0] + ']');
+
+  // saltos: inserir e apagar linhas corrige os endereços
+  m.reset();
+  ocioso(m);
+  aperta(m, '7');                                       // com 6 programas, a IDE é o item 7
+  for (let i = 0; i < 6; i++) aperta(m, PC.K.DOWN);   // e há 6 programas antes do "+ Novo"
+  aperta(m, PC.K.ENTER); escreve(m, 'Laco'); aperta(m, PC.K.ENTER);
+  const L = m.rom[CAT + 16 + 16 * 6] * 256;
+  ['ldi 03', 'sui 1', 'jnz 05', "prt 'x'", 'jmp 07'].forEach((l) => linha(m, l));
+  // 03 LDI 03 / 05 SUI 01 / 07 JNZ 05 / 09 PRT 'x' / 0B JMP 07 / 0D LJMP
+  for (let i = 0; i < 4; i++) aperta(m, PC.K.UP);          // cursor no SUI (05)
+  linha(m, 'nop');                                        // entra antes do SUI
+  confere(m.rom[L + 9] === 5 && m.rom[L + 13] === 8, 'inserir: JNZ 05 continua no começo do laço, JMP 07 vira 08');
+  aperta(m, PC.K.CLEAR);                                  // apaga o SUI (agora em 06)
+  confere(m.rom[L + 7] === 5 && m.rom[L + 11] === 6 && m.rom[L + 12] === PC.BY_NAME.LJMP.op && m.rom[L + 15] === 0xFF,
+    'apagar: os saltos voltam e o fim fica livre  [' + Array.from(m.rom.slice(L + 3, L + 18)).map(h2).join(' ') + ']');
+  confere(m.warnings.length === 0, 'sem avisos: ' + avisos(m).join('; '));
+
+  // desliga e liga: os programas continuam na EEPROM, no menu
   const rom = m.rom.slice();
   m = nova();
   m.load(rom);
   m.reset();
-  m.run(3000);
-  tecla(m, '6');
-  digita(m, h2(banco));
+  ocioso(m);
+  for (let i = 0; i < 6; i++) aperta(m, PC.K.DOWN);
   t = tela(m.lcd1);
-  confere(t[0].startsWith('03:' + OK.slice(0, 5).map(h2).join(' ')), chip + ': depois de religar, a IDE mostra o programa  [' + t[0] + ']');
-}
-{
+  confere(t[2].includes('6 Ola') && t[3].includes('7 Laco'), 'depois de religar, o menu mostra os programas novos  [' + t.slice(1).join(' | ') + ']');
+
+  // copiar e apagar
+  aperta(m, PC.K.ESC);
   m = nova();
-  m.run(3000);
-  tecla(m, '6');
-  digita(m, '05');
-  confere(tela(m.lcd1)[0].startsWith('IDE'), 'banco do sistema (05) é recusado');
+  ocioso(m);
+  aperta(m, '6');
+  aperta(m, 'c');
+  escreve(m, 'Calc2');
+  aperta(m, PC.K.ENTER);
+  confere(tela(m.lcd1)[0].startsWith('03>CMD1  0C'), 'copia a Calculadora e abre a cópia no editor');
+  const C2 = m.rom[CAT + 16 + 16 * 5] * 256, C1 = asm.symbols.calc & 0xFF00;
+  confere(Array.from(m.rom.slice(C2, C2 + 256)).join() === Array.from(m.rom.slice(C1, C1 + 256)).join(), 'a cópia é igual ao original');
+  aperta(m, PC.K.ESC);
+  for (let i = 0; i < 5; i++) aperta(m, PC.K.DOWN);
+  aperta(m, 'a');
+  aperta(m, PC.K.ENTER);
+  confere(m.rom[CAT + 16 + 16 * 5] === 0xFF && m.rom[C2 + 3] === 0xFF, 'apagar tira do catálogo e libera o banco');
+  confere(m.warnings.length === 0, 'sem avisos: ' + avisos(m).join('; '));
+
+  // a Calculadora original pode ser editada: → segue o LJMP para o segundo banco
+  m = nova();
+  ocioso(m);
+  aperta(m, '6');
+  aperta(m, PC.K.ENTER);
+  t = tela(m.lcd1);
+  confere(t[0].startsWith('03>CMD1  0C') && t[1].startsWith('05:CMD1  01'), 'IDE abre a Calculadora  [' + t[0] + ' | ' + t[1] + ']');
+
 }
 
 // ---------- Limites do hardware ----------

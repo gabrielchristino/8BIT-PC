@@ -568,7 +568,7 @@
 (wire (pts (xy 314.96 327.66) (xy 309.88 327.66)) (stroke (width 0) (type default)) (uuid "b7ff4380-ee89-569b-b796-fc4d08fee33d"))
 (label "BANK5" (at 309.88 327.66 0) (effects (font (size 1.016 1.016)) (justify right bottom)) (uuid "78148602-1063-5a57-92bf-c71c64e2f734"))
 (wire (pts (xy 314.96 330.2) (xy 309.88 330.2)) (stroke (width 0) (type default)) (uuid "90e641c2-1330-5ff0-831f-fa9f3d4c5cca"))
-(label "WE_N" (at 309.88 330.2 0) (effects (font (size 1.016 1.016)) (justify right bottom)) (uuid "54279d5a-76b5-52b0-a4b8-df00592e0a96"))
+(label "+5V" (at 309.88 330.2 0) (effects (font (size 1.016 1.016)) (justify right bottom)) (uuid "54279d5a-76b5-52b0-a4b8-df00592e0a96"))
 (wire (pts (xy 340.36 287.02) (xy 345.44 287.02)) (stroke (width 0) (type default)) (uuid "99773ae4-bc04-5f38-a3c2-31410110fb57"))
 (label "BUS0" (at 345.44 287.02 0) (effects (font (size 1.016 1.016)) (justify left bottom)) (uuid "acdf7555-72b2-50b6-b292-dabc41b1d682"))
 (wire (pts (xy 340.36 289.56) (xy 345.44 289.56)) (stroke (width 0) (type default)) (uuid "c5ddbfe6-dbb9-5e17-8fba-7070474d48a2"))

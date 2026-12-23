@@ -3,8 +3,8 @@
 Computador de 8 bits feito com CIs 74xx em 10 protoboards. Tem dois LCDs 20x4
 HD44780: um é a tela e o outro serve de memória RAM (DDRAM e CGRAM). Também tem
 um teclado QWERTY de 38 teclas e programas em duas EEPROMs 28C256, divididos em
-bancos de 256 bytes. O próprio PC grava programas novos nelas pela IDE do menu,
-sem computador.
+bancos de 256 bytes. A IDE do menu cria e altera os programas em mnemônicos e o
+próprio PC grava na EEPROM, sem computador.
 
 A Rev. 9 deste repositório (VGA, 74ACT, PCB) ficou guardada na branch
 `archive/rev9-main-2026-12-23` e na tag `rev9-final`.
@@ -61,15 +61,25 @@ no Actions.
   EEPROMs (`HW_BITS` em `emulador/core.js`), sem inversores. O carry de
   entrada é calculado no microcódigo (`CC ? C : SU`), e HLT congela o contador
   de passos.
-- **Programas gravados pelo PC**: o bit 7 do banco escolhe a EEPROM
-  (bancos 0–127 no chip do sistema, 128–255 no chip novo). O bit WR do
-  microcódigo forma `/WE = NAND(WR, QA)`, baixo nas fases S1–S2, igual para as
-  duas EEPROMs; só a selecionada grava. `GRV` e `LER` leem banco e byte de
-  destino e o banco de volta em três células da RAM. Depois de gravar, o chip
-  fica uns 10 ms sem poder ser lido, então quem grava no chip do sistema espera
-  rodando no chip novo (banco 0x80) e vice-versa. Os bancos 0–15 guardam o
-  sistema e a IDE; o chip novo precisa ser gravado uma vez no gravador
-  (`usuario.bin`: vetores e a espera).
+- **Duas EEPROMs de programa**: o bit 7 do banco escolhe o chip. A do sistema
+  (bancos 0x00–0x7F) guarda só a partida, o menu e a IDE, e é só leitura
+  (`/WE` no +5 V): um programa com defeito não estraga a IDE. A nova (bancos
+  0x80–0xFF) guarda o catálogo (banco 0x80) e todos os programas, inclusive
+  Calculadora, Notas, Desenho, Pontos e Teste, que a IDE pode alterar. Ela é
+  gravada uma vez no gravador (`usuario.bin`); depois o PC grava sozinho.
+- **Gravação**: o bit WR do microcódigo forma `/WE = NAND(WR, QA)`, baixo nas
+  fases S1–S2. `GRV` e `LER` leem banco e byte de destino e o banco de volta
+  em três células da RAM. Depois de gravar um byte, o código (no chip do
+  sistema) lê o mesmo endereço até ele voltar certo: durante os ~10 ms da
+  gravação a X28C256 devolve o bit 7 invertido (DATA polling).
+- **IDE**: menu → IDE. A lista mostra os programas do catálogo e "+ Novo"; C
+  copia e A apaga. No editor cada linha é uma instrução em mnemônicos
+  (`03>LDI   05`); textos seguidos aparecem juntos (`PRT  "Ola!"`). Enter
+  escreve uma linha antes do cursor (operandos em hexadecimal ou `'c'`,
+  `LJMP bb:aa`, `PRT "texto"`), Fn+⌫ apaga a linha, → entra no banco de um
+  `LJMP`, F1 roda e Esc volta. Inserir ou apagar linhas corrige os saltos do
+  banco (`JMP`, `Jcc`, `CALL` e `LJMP` para o próprio banco). Cada linha nova
+  leva cerca de 1 s a 10 kHz, por causa dos bytes deslocados.
 - **Salto com dado do LCD**: o PC só carrega na fase S3, quando o LCD de RAM
   já soltou o barramento. Por isso `RETM`, `GRV` e `LER` passam o endereço
   pelo B antes do salto.

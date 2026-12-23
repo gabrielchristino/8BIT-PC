@@ -98,7 +98,7 @@ console.log('Partida: instrução por instrução contra o emulador');
 console.log('Calculadora pelas teclas da matriz');
 {
   const s = nova(false);
-  s.ciclos(3500);
+  s.ciclos(7000);
   tecla(s, '1');
   for (const ch of '12+30=') tecla(s, ch);
   let t = tela(s.lcd(1));
@@ -114,29 +114,46 @@ console.log('Calculadora pelas teclas da matriz');
 console.log('Partida com registradores, banco e flip-flops aleatórios');
 for (let k = 1; k <= 3; k++) {
   const s = nova(true);
-  s.ciclos(3500);
+  s.ciclos(7000);
   const t = tela(s.lcd(1));
-  confere(t[0].includes('PC DE PORTAS') && t[3].includes('5 Teste'), 'tentativa ' + k + ': menu aparece');
+  confere(t[0].includes('PC DE PORTAS') && t[3].includes('3 Desenho'), 'tentativa ' + k + ': menu aparece');
 }
 
-// ---------- 4. IDE: digitar um programa e gravar nas duas EEPROMs ----------
-console.log('IDE pelas teclas da matriz, gravando nas EEPROMs');
+// ---------- 4. IDE: digitar um programa em mnemônicos e gravar na EEPROM nova ----------
+console.log('IDE pelas teclas da matriz, gravando na EEPROM nova');
 {
-  const h2 = (v) => v.toString(16).padStart(2, '0');
-  const OK = [PC.BY_NAME.CMD1.op, 0x80, PC.BY_NAME.PRT.op, 0x4F, PC.BY_NAME.PRT.op, 0x4B, PC.BY_NAME.HLT.op];
-  for (const [banco, ref, base] of [[0x81, 'U45', 0x0100], [0x10, 'U9', 0x1000]]) {
-    const s = nova(false);
-    s.ciclos(3500);
-    tecla(s, '6');
-    for (const ch of h2(banco) + OK.map(h2).join('')) tecla(s, ch);
-    const mem = s.parts.find((p) => p.ref === ref).st.mem;
-    const gravado = Array.from(mem.slice(base + 3, base + 3 + OK.length));
-    confere(gravado.join() === OK.join(), ref + ' (banco ' + h2(banco) + '): bytes gravados ' + gravado.map(h2).join(' '));
-    tecla(s, 0x81);                     // F1 = Fn + Shift + Q
-    s.ciclos(2000);
-    confere(tela(s.lcd(1))[0].startsWith('OK'), ref + ': F1 roda o programa e mostra OK');
-    confere(problemas(s).length === 0, ref + ': sem conflitos nem avisos: ' + problemas(s).slice(0, 5).join('; '));
+  const net = (s, n) => s.val[s.netId.get(n)];
+  // roda até o programa esperar tecla (JNK) sem nenhuma pronta
+  function ocioso(s) {
+    for (let i = 0; i < 400000; i++) {
+      s.instrucao();
+      if (PC.ISA[s.valor('IR', 8)].m === 'JNK' && !net(s, 'KEY_READY')) { s.ciclos(300); return true; }
+    }
+    return false;
   }
+  function aperta(s, ch) { tecla(s, ch); ocioso(s); }
+  const s = nova(false);
+  ocioso(s);
+  aperta(s, '6');
+  for (let i = 0; i < 5; i++) aperta(s, PC.K.DOWN);
+  aperta(s, PC.K.ENTER);
+  for (const ch of 'Ok') aperta(s, ch);
+  aperta(s, PC.K.ENTER);
+  for (const l of ['cmd1 80', 'prt "OK"', 'hlt']) {
+    aperta(s, PC.K.ENTER);
+    for (const ch of l) aperta(s, ch);
+    aperta(s, PC.K.ENTER);
+  }
+  const OK = [PC.BY_NAME.CMD1.op, 0x80, PC.BY_NAME.PRT.op, 0x4F, PC.BY_NAME.PRT.op, 0x4B, PC.BY_NAME.HLT.op];
+  const mem = s.parts.find((p) => p.ref === 'U45').st.mem;
+  const gravado = Array.from(mem.slice(0x0803, 0x0803 + OK.length));
+  console.log('  | ' + tela(s.lcd(1)).join('\n  | '));
+  confere(gravado.join() === OK.join(), 'U45 (banco 88): bytes gravados ' + gravado.map((v) => v.toString(16).padStart(2, '0')).join(' '));
+  confere(mem[0x0010 + 16 * 5] === 0x88, 'catálogo da U45 ganhou o programa');
+  tecla(s, 0x81);                      // F1 = Fn + Shift + Q; o programa termina em HLT
+  s.ciclos(3000);
+  confere(tela(s.lcd(1))[0].startsWith('OK'), 'F1 roda o programa e mostra OK');
+  confere(problemas(s).length === 0, 'sem conflitos nem avisos: ' + problemas(s).slice(0, 5).join('; '));
 }
 
 // ---------- 5. Controle negativo: um fio trocado tem de ser percebido ----------

@@ -344,8 +344,10 @@ const MODELOS = {
       const en = ce && !s.v(p, '~OE') && we;
       let d = p.st.mem[s.bus(p, 'A', 15)];
       if (en && s.time < p.st.ocupada) {
+        // DATA polling: o bit 7 vem invertido até terminar. LER faz isso de
+        // propósito; buscar instrução ali seria erro.
         const msg = p.ref + ': lida enquanto grava (o dado vem errado)';
-        if (!s.warnings.some((w) => w.msg === msg)) s.warnings.push({ t: s.time, msg });
+        if (s.valor('IR', 8) !== PC.BY_NAME.LER.op && !s.warnings.some((w) => w.msg === msg)) s.warnings.push({ t: s.time, msg });
         d ^= 0x80;
       }
       for (let i = 0; i < 8; i++) s.out(p, 'IO' + i, en ? (d >> i) & 1 : null);

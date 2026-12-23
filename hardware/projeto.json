@@ -2082,19 +2082,65 @@
     "17": "BUS5",
     "18": "BUS6",
     "19": "BUS7",
-    "20": "GND",
+    "20": "BANK7",
     "21": "BANK2",
     "22": "RO_N",
     "23": "BANK3",
     "24": "BANK1",
     "25": "BANK0",
     "26": "BANK5",
-    "27": "+5V",
+    "27": "WE_N",
     "28": "+5V"
    }
   },
   {
    "ref": "C9",
+   "peca": "C",
+   "placa": "PC_ROM",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U45",
+   "peca": "X28C256",
+   "placa": "PC_ROM",
+   "valor": "X28C256",
+   "redes": {
+    "1": "BANK6",
+    "2": "BANK4",
+    "3": "PC7",
+    "4": "PC6",
+    "5": "PC5",
+    "6": "PC4",
+    "7": "PC3",
+    "8": "PC2",
+    "9": "PC1",
+    "10": "PC0",
+    "11": "BUS0",
+    "12": "BUS1",
+    "13": "BUS2",
+    "14": "GND",
+    "15": "BUS3",
+    "16": "BUS4",
+    "17": "BUS5",
+    "18": "BUS6",
+    "19": "BUS7",
+    "20": "CE2_N",
+    "21": "BANK2",
+    "22": "RO_N",
+    "23": "BANK3",
+    "24": "BANK1",
+    "25": "BANK0",
+    "26": "BANK5",
+    "27": "WE_N",
+    "28": "+5V"
+   }
+  },
+  {
+   "ref": "C10",
    "peca": "C",
    "placa": "PC_ROM",
    "valor": "100nF",
@@ -2132,7 +2178,7 @@
    }
   },
   {
-   "ref": "C10",
+   "ref": "C11",
    "peca": "C",
    "placa": "PC_ROM",
    "valor": "100nF",
@@ -2170,7 +2216,7 @@
    }
   },
   {
-   "ref": "C11",
+   "ref": "C12",
    "peca": "C",
    "placa": "CONTROLE",
    "valor": "100nF",
@@ -2216,7 +2262,7 @@
    }
   },
   {
-   "ref": "C12",
+   "ref": "C13",
    "peca": "C",
    "placa": "CONTROLE",
    "valor": "100nF",
@@ -2247,7 +2293,7 @@
     "14": "GND",
     "15": "BKI_N",
     "16": "FI_N",
-    "17": null,
+    "17": "WR",
     "18": "SU",
     "19": "CIN",
     "20": "GND",
@@ -2262,7 +2308,7 @@
    }
   },
   {
-   "ref": "C13",
+   "ref": "C14",
    "peca": "C",
    "placa": "CONTROLE",
    "valor": "100nF",
@@ -2308,7 +2354,7 @@
    }
   },
   {
-   "ref": "C14",
+   "ref": "C15",
    "peca": "C",
    "placa": "CONTROLE",
    "valor": "100nF",
@@ -2340,7 +2386,7 @@
    }
   },
   {
-   "ref": "C15",
+   "ref": "C16",
    "peca": "C",
    "placa": "TECLADO",
    "valor": "100nF",
@@ -2374,7 +2420,7 @@
    }
   },
   {
-   "ref": "C16",
+   "ref": "C17",
    "peca": "C",
    "placa": "TECLADO",
    "valor": "100nF",
@@ -2408,7 +2454,7 @@
    }
   },
   {
-   "ref": "C17",
+   "ref": "C18",
    "peca": "C",
    "placa": "TECLADO",
    "valor": "100nF",
@@ -2433,14 +2479,14 @@
     "8": "PSC_N",
     "9": "PSC",
     "10": "PSC",
-    "11": null,
-    "12": "GND",
-    "13": "GND",
+    "11": "WE_N",
+    "12": "WR",
+    "13": "QA",
     "14": "+5V"
    }
   },
   {
-   "ref": "C18",
+   "ref": "C19",
    "peca": "C",
    "placa": "TECLADO",
    "valor": "100nF",
@@ -2472,7 +2518,7 @@
    }
   },
   {
-   "ref": "C19",
+   "ref": "C20",
    "peca": "C",
    "placa": "TECLADO",
    "valor": "100nF",
@@ -2518,7 +2564,7 @@
    }
   },
   {
-   "ref": "C20",
+   "ref": "C21",
    "peca": "C",
    "placa": "TECLADO",
    "valor": "100nF",
@@ -2953,7 +2999,7 @@
    }
   },
   {
-   "ref": "C21",
+   "ref": "C22",
    "peca": "C",
    "placa": "REGISTRADORES",
    "valor": "100nF",
@@ -2991,7 +3037,7 @@
    }
   },
   {
-   "ref": "C22",
+   "ref": "C23",
    "peca": "C",
    "placa": "REGISTRADORES",
    "valor": "100nF",
@@ -3029,7 +3075,7 @@
    }
   },
   {
-   "ref": "C23",
+   "ref": "C24",
    "peca": "C",
    "placa": "REGISTRADORES",
    "valor": "100nF",
@@ -3061,13 +3107,13 @@
     "15": "BKN5",
     "16": "BKN6",
     "17": "BUS6",
-    "18": "GND",
-    "19": null,
+    "18": "BUS7",
+    "19": "BKN7",
     "20": "+5V"
    }
   },
   {
-   "ref": "C24",
+   "ref": "C25",
    "peca": "C",
    "placa": "REGISTRADORES",
    "valor": "100nF",
@@ -3099,13 +3145,13 @@
     "15": "BANK5",
     "16": "BANK6",
     "17": "BKN6",
-    "18": "GND",
-    "19": null,
+    "18": "BKN7",
+    "19": "BANK7",
     "20": "+5V"
    }
   },
   {
-   "ref": "C25",
+   "ref": "C26",
    "peca": "C",
    "placa": "REGISTRADORES",
    "valor": "100nF",
@@ -3137,7 +3183,7 @@
    }
   },
   {
-   "ref": "C26",
+   "ref": "C27",
    "peca": "C",
    "placa": "ALU_BAIXA",
    "valor": "100nF",
@@ -3169,7 +3215,7 @@
    }
   },
   {
-   "ref": "C27",
+   "ref": "C28",
    "peca": "C",
    "placa": "ALU_BAIXA",
    "valor": "100nF",
@@ -3201,7 +3247,7 @@
    }
   },
   {
-   "ref": "C28",
+   "ref": "C29",
    "peca": "C",
    "placa": "ALU_BAIXA",
    "valor": "100nF",
@@ -3233,7 +3279,7 @@
    }
   },
   {
-   "ref": "C29",
+   "ref": "C30",
    "peca": "C",
    "placa": "ALU_BAIXA",
    "valor": "100nF",
@@ -3265,7 +3311,7 @@
    }
   },
   {
-   "ref": "C30",
+   "ref": "C31",
    "peca": "C",
    "placa": "ALU_BAIXA",
    "valor": "100nF",
@@ -3297,7 +3343,7 @@
    }
   },
   {
-   "ref": "C31",
+   "ref": "C32",
    "peca": "C",
    "placa": "ALU_BAIXA",
    "valor": "100nF",
@@ -3321,15 +3367,15 @@
     "7": "GND",
     "8": "ZERO",
     "9": "BUS3",
-    "10": null,
-    "11": "GND",
+    "10": "CE2_N",
+    "11": "BANK7",
     "12": null,
     "13": "GND",
     "14": "+5V"
    }
   },
   {
-   "ref": "C32",
+   "ref": "C33",
    "peca": "C",
    "placa": "ALU_BAIXA",
    "valor": "100nF",
@@ -3361,7 +3407,7 @@
    }
   },
   {
-   "ref": "C33",
+   "ref": "C34",
    "peca": "C",
    "placa": "ALU_ALTA",
    "valor": "100nF",
@@ -3393,7 +3439,7 @@
    }
   },
   {
-   "ref": "C34",
+   "ref": "C35",
    "peca": "C",
    "placa": "ALU_ALTA",
    "valor": "100nF",
@@ -3425,7 +3471,7 @@
    }
   },
   {
-   "ref": "C35",
+   "ref": "C36",
    "peca": "C",
    "placa": "ALU_ALTA",
    "valor": "100nF",
@@ -3457,7 +3503,7 @@
    }
   },
   {
-   "ref": "C36",
+   "ref": "C37",
    "peca": "C",
    "placa": "ALU_ALTA",
    "valor": "100nF",
@@ -3489,7 +3535,7 @@
    }
   },
   {
-   "ref": "C37",
+   "ref": "C38",
    "peca": "C",
    "placa": "ALU_ALTA",
    "valor": "100nF",
@@ -3521,7 +3567,7 @@
    }
   },
   {
-   "ref": "C38",
+   "ref": "C39",
    "peca": "C",
    "placa": "ALU_ALTA",
    "valor": "100nF",
@@ -3553,7 +3599,7 @@
    }
   },
   {
-   "ref": "C39",
+   "ref": "C40",
    "peca": "C",
    "placa": "ALU_ALTA",
    "valor": "100nF",
@@ -3593,6 +3639,16 @@
    }
   },
   {
+   "ref": "R13",
+   "peca": "R",
+   "placa": "ALU_BAIXA",
+   "valor": "1k",
+   "redes": {
+    "1": "+5V",
+    "2": "CE2_N"
+   }
+  },
+  {
    "ref": "U40",
    "peca": "74HC253",
    "placa": "SAIDA_FLAGS",
@@ -3617,7 +3673,7 @@
    }
   },
   {
-   "ref": "C40",
+   "ref": "C41",
    "peca": "C",
    "placa": "SAIDA_FLAGS",
    "valor": "100nF",
@@ -3651,7 +3707,7 @@
    }
   },
   {
-   "ref": "C41",
+   "ref": "C42",
    "peca": "C",
    "placa": "SAIDA_FLAGS",
    "valor": "100nF",
@@ -3685,7 +3741,7 @@
    }
   },
   {
-   "ref": "C42",
+   "ref": "C43",
    "peca": "C",
    "placa": "SAIDA_FLAGS",
    "valor": "100nF",
@@ -3719,7 +3775,7 @@
    }
   },
   {
-   "ref": "C43",
+   "ref": "C44",
    "peca": "C",
    "placa": "SAIDA_FLAGS",
    "valor": "100nF",
@@ -3757,7 +3813,7 @@
    }
   },
   {
-   "ref": "C44",
+   "ref": "C45",
    "peca": "C",
    "placa": "SAIDA_FLAGS",
    "valor": "100nF",

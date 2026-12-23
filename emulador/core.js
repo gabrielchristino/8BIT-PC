@@ -34,7 +34,7 @@
     ['RS', 'LCD: 0 = comando, 1 = dado'],
     ['RW', 'LCD: 0 = escreve, 1 = lê'],
     ['SR', 'Fim da instrução (zera o passo)'],
-    ['X23', 'Reserva'],
+    ['WR', 'Grava o barramento na EEPROM de programa (pulso /WE)'],
   ];
   const S = {};
   SIGNALS.forEach(([n], i) => { S[n] = 1 << i; });
@@ -120,8 +120,19 @@
   I('LJMP', ['b', 'a'], ['RO BKI CE', 'RO J SR'], 'Salta para outro banco');
   I('CALL', ['a'], ['RO BI CE', 'LI', 'EO J OP0 OP1 SR'], 'Chama sub-rotina (1 nível; usa B)');
   I('RET', [], ['LO J SR'], 'Volta da sub-rotina');
+  // Programas gravados pelo próprio PC. Três células seguidas da RAM, a partir
+  // do ponteiro do LCD de RAM: banco de destino, byte de destino, banco de volta.
+  // O PC só carrega na fase 3, quando o LCD já soltou o barramento, então o
+  // byte de destino passa pelo B antes do salto.
+  // Depois de gravar, a EEPROM fica uns 10 ms sem poder ser lida: quem grava
+  // num chip espera rodando no outro (veja a IDE em programas.asm).
+  I('GRV', [], ['E2 RS RW BKI', 'LI', 'E2 RS RW BI', 'EO OP0 OP1 J', 'AO WR', 'E2 RS RW BKI', 'LO J SR'],
+    'EEPROM[RAM[p]:RAM[p+1]] ← A; continua logo depois, no banco RAM[p+2] (usa B)');
+  I('LER', [], ['E2 RS RW BKI', 'LI', 'E2 RS RW BI', 'EO OP0 OP1 J', 'RO AI', 'E2 RS RW BKI', 'LO J SR'],
+    'A ← EEPROM[RAM[p]:RAM[p+1]]; continua logo depois, no banco RAM[p+2] (usa B)');
+  I('JBA', [], ['EO OP0 OP1 BKI', 'AO J SR'], 'Salta para o banco B, endereço A');
   I('SVL', ['m'], [L2CMD, 'LO E2 RS SR'], 'memória[m] ← L (para aninhar chamadas)');
-  I('RETM', ['m'], [L2CMD, 'E2 RS RW J SR'], 'Volta para o endereço guardado em memória[m]');
+  I('RETM', ['m'], [L2CMD, 'E2 RS RW BI', 'EO OP0 OP1 J SR'], 'Volta para o endereço guardado em memória[m] (usa B)');
 
   const BY_NAME = {};
   ISA.forEach((ins) => { BY_NAME[ins.m] = ins; });
@@ -152,6 +163,7 @@
     for (let a = 0; a < words.length; a++) {
       const w = words[a];
       if ((w & S.LI) && (w & (S.E1 | S.E2))) throw new Error('LI não pode ir junto com E1 ou E2 (usam as mesmas linhas)');
+      if ((w & S.WR) && (w & (S.RO | S.J | S.CE | S.E1 | S.E2))) throw new Error('WR precisa do endereço parado e do barramento dirigido por outro');
       const p = phys[a] = physicalWord(w, (a >> 3) & 1);
       roms[0][a] = p & 255;
       roms[1][a] = (p >> 8) & 255;
@@ -168,13 +180,14 @@
   //  - CIN  = carry de entrada da ALU: CC ? flag C : SU (C é a linha A3)
   //  - E1X/E2X: com o pulso de fase 1 formam E1 e E2; os dois juntos = LI
   //  - AO2  = cópia de AO para a metade do 74LS241 que habilita em nível alto
+  //  - WR   = com a fase QA forma o /WE das EEPROMs de programa
   // ---------------------------------------------------------------------
   const HW_BITS = [
     ['CNT', (w) => !(w & S.HLT)], ['RO_N', (w) => !(w & S.RO)], ['AO_N', (w) => !(w & S.AO)],
     ['EO_N', (w) => !(w & S.EO)], ['KO_N', (w) => !(w & S.KO)], ['LO_N', (w) => !(w & S.LO)],
     ['AI_N', (w) => !(w & S.AI)], ['BI_N', (w) => !(w & S.BI)],
     ['II_N', (w) => !(w & S.II)], ['J_N', (w) => !(w & S.J)], ['CE', (w) => w & S.CE],
-    ['BKI_N', (w) => !(w & S.BKI)], ['FI_N', (w) => !(w & S.FI)], [null, () => 0],
+    ['BKI_N', (w) => !(w & S.BKI)], ['FI_N', (w) => !(w & S.FI)], ['WR', (w) => w & S.WR],
     ['SU', (w) => w & S.SU], ['CIN', (w, C) => (w & S.CC ? C : w & S.SU)],
     ['OP0', (w) => w & S.OP0], ['OP1', (w) => w & S.OP1],
     ['E1X', (w) => w & (S.E1 | S.LI)], ['E2X', (w) => w & (S.E2 | S.LI)],
@@ -248,6 +261,8 @@
   // ---------------------------------------------------------------------
   // HD44780 (modo 8 bits). Tempos do datasheet com relógio interno de 270 kHz.
   // ---------------------------------------------------------------------
+  const T_WRITE = 10e-3;   // gravação de um byte na X28C256 (máximo do datasheet)
+  const PROTEGIDO = 16;    // bancos 0-15 guardam o sistema e a IDE
   const T_CMD = 37e-6, T_DATA = 43e-6, T_CLEAR = 1.52e-3, T_POWER = 15e-3;
   const ROW_ADDR = [0x00, 0x40, 0x14, 0x54];
 
@@ -396,7 +411,8 @@
   class Machine {
     constructor() {
       this.mc = buildMicrocode();
-      this.rom = new Uint8Array(32768);
+      this.rom = new Uint8Array(65536); // chip do sistema (bancos 0-127) + chip novo (128-255)
+      this.romBusy = [0, 0];
       this.warnings = [];
       this.onWarn = null;
       const w = (m) => this.warn(m);
@@ -421,7 +437,8 @@
     reset() {
       const r = (n) => (this.randomPowerOn ? (Math.random() * n) | 0 : 0);
       this.A = r(256); this.B = r(256); this.IR = r(256); this.PC = 0; this.L = r(256);
-      this.bankNext = r(128); this.bank = r(128); this.C = r(2); this.Z = r(2);
+      this.bankNext = r(256); this.bank = r(256);
+      this.romBusy = [0, 0]; this.C = r(2); this.Z = r(2);
       this.step = 0; this.halted = false; this.bus = 0; this.ctrl = 0; this.drivers = '';
       this.cycles = 0; this.instructions = 0; this.time = 0; this.instrPC = 0;
       this.keyReady = r(2); this.keyCode = r(256);
@@ -453,7 +470,15 @@
       const drivers = [];
       let bus = null;
       const alu = this.alu();
-      if (c & S.RO) { drivers.push('ROM'); bus = this.rom[(this.bank << 8) | this.PC]; }
+      if (c & S.RO) {
+        drivers.push('ROM');
+        const chip = this.bank >> 7;
+        bus = this.rom[(this.bank << 8) | this.PC];
+        if (t < this.romBusy[chip]) {
+          this.warn('Leitura da EEPROM ' + (chip ? 'nova' : 'do sistema') + ' enquanto ela grava: o dado vem errado');
+          bus ^= 0x80;
+        }
+      }
       if (c & S.AO) { drivers.push('A'); bus = this.A; }
       if (c & S.EO) { drivers.push('ALU'); bus = alu.res; }
       if (c & S.KO) { drivers.push('Teclado'); bus = this.keyCode; }
@@ -469,12 +494,25 @@
       if ((c & S.E1) && !rw) this.lcd1.write(rs, bus, t, this.turbo);
       if ((c & S.E2) && !rw) this.lcd2.write(rs, bus, t, this.turbo);
 
+      // Gravação na EEPROM: o endereço é o do PC e do banco neste passo
+      if (c & S.WR) {
+        const chip = this.bank >> 7;
+        if (t < this.romBusy[chip]) this.warn('Gravação na EEPROM ' + (chip ? 'nova' : 'do sistema') + ' antes de terminar a anterior');
+        if (chip === 0 && this.bank < PROTEGIDO) this.warn('Gravação no banco ' + this.bank + ', que é do sistema');
+        this.rom[(this.bank << 8) | this.PC] = bus;
+        this.romBusy[chip] = t + T_WRITE;
+      }
+
       // Borda do relógio: todos os registradores carregam juntos
       const oldPC = this.PC;
       if (c & S.AI) this.A = bus;
       if (c & S.BI) this.B = bus;
       if (c & S.II) this.IR = bus;
-      if (c & S.BKI) this.bankNext = bus & 0x7F;
+      if (c & S.BKI) this.bankNext = bus;
+      if ((c & S.J) && (c & (S.E1 | S.E2)) && rw) {
+        this.warn('Salto com dado do LCD: o PC carrega na fase 3, quando o LCD já soltou o barramento');
+        bus = 0xFF;
+      }
       if (c & S.J) { this.PC = bus; this.bank = this.bankNext; }
       else if (c & S.CE) this.PC = (this.PC + 1) & 255;
       if (c & S.LI) this.L = oldPC;
@@ -601,12 +639,12 @@
     items.filter((it) => it.kind === 'equ').forEach((it) => { symbols[it.name] = evalNow(it.expr, it.ln); });
 
     // Passo 2: bytes
-    const rom = new Uint8Array(32768);
-    const used = new Uint8Array(32768);
+    const rom = new Uint8Array(65536);
+    const used = new Uint8Array(65536);
     const bankEnd = {};
     const overflow = {};
     function put(a, v, ln) {
-      if (a >= 32768) { errors.push({ line: ln, msg: 'Passou do fim da EEPROM' }); return; }
+      if (a >= 65536) { errors.push({ line: ln, msg: 'Passou do fim da EEPROM' }); return; }
       if (used[a] && !overflow[a >> 8]) errors.push({ line: ln, msg: 'Endereço 0x' + a.toString(16) + ' usado duas vezes' });
       rom[a] = v & 255; used[a] = 1;
     }
@@ -621,7 +659,7 @@
       it.ins.args.forEach((kind, i) => {
         let v = evalNow(it.args[i], it.ln);
         if (kind === 'a') {
-          if (/^[A-Za-z_]\w*$/.test(it.args[i]) && symbols[it.args[i]] !== undefined && (v >> 8) !== startBank && it.ins.m !== 'LJMP') {
+          if (/^[A-Za-z_]\w*$/.test(it.args[i]) && symbols[it.args[i]] !== undefined && (v >> 8) !== startBank && it.ins.m !== 'LJMP' && it.kind !== 'org') {
             errors.push({ line: it.ln, msg: it.args[i] + ' está no banco ' + (v >> 8) + '; use LJMP para mudar de banco' });
           }
           v &= 255;
@@ -633,9 +671,9 @@
       listing.push({ addr: it.addr, line: it.ln, text: it.ins.m + (it.args.length ? ' ' + it.args.join(', ') : ''), bytes: [it.ins.op].concat(bytes) });
     });
     // Vetor de partida: o banco não tem reset, então os 3 primeiros bytes de
-    // todos os 128 bancos saltam para "partida" (ou para o byte 3 do banco 0).
+    // todos os 256 bancos (dos dois chips) saltam para "partida".
     const start = symbols.partida !== undefined ? symbols.partida : VECTOR;
-    for (let b = 0; b < 128; b++) {
+    for (let b = 0; b < 256; b++) {
       rom[b * 256] = BY_NAME.LJMP.op; rom[b * 256 + 1] = start >> 8; rom[b * 256 + 2] = start & 255;
     }
     return { rom, errors, symbols, listing, bankEnd };
@@ -695,7 +733,7 @@
 
   function hex(v, n) { return (v >>> 0).toString(16).toUpperCase().padStart(n || 2, '0'); }
 
-  const api = { SIGNALS, S, HW_BITS, physicalWord, VECTOR, ISA, BY_NAME, buildMicrocode, microAddr, HD44780, ROW_ADDR, Machine, assemble, evaluate, romGlyph, KEYS, K, buildKeyboardRom, lfsr, hex, FETCH, sig };
+  const api = { SIGNALS, S, HW_BITS, T_WRITE, PROTEGIDO, physicalWord, VECTOR, ISA, BY_NAME, buildMicrocode, microAddr, HD44780, ROW_ADDR, Machine, assemble, evaluate, romGlyph, KEYS, K, buildKeyboardRom, lfsr, hex, FETCH, sig };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PC = api;
 })(typeof self !== 'undefined' ? self : this);

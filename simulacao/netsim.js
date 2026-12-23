@@ -185,7 +185,7 @@ class Sim {
   valor(prefixo, n) { let x = 0; for (let i = 0; i < n; i++) x |= this.val[this.netId.get(prefixo + i)] << i; return x; }
   get passo() { return this.valor('STEP', 3); }
   estado() {
-    return { bank: this.valor('BANK', 7), PC: this.valor('PC', 8), A: this.valor('RA', 8), B: this.valor('RB', 8),
+    return { bank: this.valor('BANK', 8), PC: this.valor('PC', 8), A: this.valor('RA', 8), B: this.valor('RB', 8),
       C: this.val[this.netId.get('FLAG_C')], Z: this.val[this.netId.get('FLAG_Z')] };
   }
   lcd(n) { return this.parts.find((p) => p.ref === 'LCD' + n).st.lcd; }
@@ -328,10 +328,26 @@ const MODELOS = {
     init(p, s, conteudo) {
       p.st.mem = conteudo[p.ref];
       if (!p.st.mem) throw new Error('sem conteúdo para a EEPROM ' + p.ref);
+      p.st.ocupada = 0;
     },
     eval(s, p) {
-      const en = !s.v(p, '~CE') && !s.v(p, '~OE') && s.v(p, '~WE');
-      const d = p.st.mem[s.bus(p, 'A', 15)];
+      const ce = !s.v(p, '~CE'), we = s.v(p, '~WE'), antes = p.last.WE;
+      p.last.WE = we;
+      // Gravação: endereço travado na descida de /WE, dado na subida
+      if (ce && antes === 1 && we === 0) p.st.endereco = s.bus(p, 'A', 15);
+      if (ce && antes === 0 && we === 1 && p.st.endereco !== undefined) {
+        if (s.time < p.st.ocupada) s.warnings.push({ t: s.time, msg: p.ref + ': gravação antes de terminar a anterior' });
+        p.st.mem[p.st.endereco] = s.bus(p, 'IO', 8);
+        p.st.ocupada = s.time + PC.T_WRITE;
+        p.st.endereco = undefined;
+      }
+      const en = ce && !s.v(p, '~OE') && we;
+      let d = p.st.mem[s.bus(p, 'A', 15)];
+      if (en && s.time < p.st.ocupada) {
+        const msg = p.ref + ': lida enquanto grava (o dado vem errado)';
+        if (!s.warnings.some((w) => w.msg === msg)) s.warnings.push({ t: s.time, msg });
+        d ^= 0x80;
+      }
       for (let i = 0; i < 8; i++) s.out(p, 'IO' + i, en ? (d >> i) & 1 : null);
     },
   },
@@ -353,7 +369,7 @@ const MODELOS = {
 // Conteúdo das EEPROMs a partir do emulador
 function conteudoPadrao(rom) {
   const mc = PC.buildMicrocode();
-  return { U9: rom, U12: mc.roms[0], U13: mc.roms[1], U14: mc.roms[2], U20: PC.buildKeyboardRom() };
+  return { U9: rom.slice(0, 32768), U45: rom.slice(32768), U12: mc.roms[0], U13: mc.roms[1], U14: mc.roms[2], U20: PC.buildKeyboardRom() };
 }
 
 module.exports = { Sim, MODELOS, conteudoPadrao };

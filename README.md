@@ -2,8 +2,9 @@
 
 Computador de 8 bits feito com CIs 74xx em 10 protoboards. Tem dois LCDs 20x4
 HD44780: um é a tela e o outro serve de memória RAM (DDRAM e CGRAM). Também tem
-um teclado QWERTY de 38 teclas e programas numa EEPROM 28C256, divididos em
-bancos de 256 bytes.
+um teclado QWERTY de 38 teclas e programas em duas EEPROMs 28C256, divididos em
+bancos de 256 bytes. O próprio PC grava programas novos nelas pela IDE do menu,
+sem computador.
 
 A Rev. 9 deste repositório (VGA, 74ACT, PCB) ficou guardada na branch
 `archive/rev9-main-2026-12-23` e na tag `rev9-final`.
@@ -24,7 +25,7 @@ O GitHub Actions (`.github/workflows/pc74xx.yml`) roda tudo sem precisar de
 nada instalado no PC:
 
 1. **Emulador**: monta os programas e testa menu, calculadora, notas, desenho,
-   teste de RAM e limites de relógio. Grava os `.bin` das 5 EEPROMs como artefato.
+   teste de RAM e limites de relógio. Grava os `.bin` das 6 EEPROMs como artefato.
 2. **Esquema**: confere se `hardware/kicad/` é exatamente o que `projeto.py`
    gera e roda o ERC do KiCad 9. Depois exporta netlist, BOM, PDF e SVG.
 3. **Verificador** (`hardware/verificar.py`): compara o netlist do KiCad com
@@ -60,6 +61,18 @@ no Actions.
   EEPROMs (`HW_BITS` em `emulador/core.js`), sem inversores. O carry de
   entrada é calculado no microcódigo (`CC ? C : SU`), e HLT congela o contador
   de passos.
+- **Programas gravados pelo PC**: o bit 7 do banco escolhe a EEPROM
+  (bancos 0–127 no chip do sistema, 128–255 no chip novo). O bit WR do
+  microcódigo forma `/WE = NAND(WR, QA)`, baixo nas fases S1–S2, igual para as
+  duas EEPROMs; só a selecionada grava. `GRV` e `LER` leem banco e byte de
+  destino e o banco de volta em três células da RAM. Depois de gravar, o chip
+  fica uns 10 ms sem poder ser lido, então quem grava no chip do sistema espera
+  rodando no chip novo (banco 0x80) e vice-versa. Os bancos 0–15 guardam o
+  sistema e a IDE; o chip novo precisa ser gravado uma vez no gravador
+  (`usuario.bin`: vetores e a espera).
+- **Salto com dado do LCD**: o PC só carrega na fase S3, quando o LCD de RAM
+  já soltou o barramento. Por isso `RETM`, `GRV` e `LER` passam o endereço
+  pelo B antes do salto.
 - **Reset**: zera fases, passo e PC. O banco não tem reset, então os 3
   primeiros bytes de todos os bancos saltam para `partida`. O programa
   começa com `IN` para apagar uma tecla falsa.

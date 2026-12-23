@@ -159,6 +159,44 @@ tecla(m, '5');
 m.run(40000);
 confere(tela(m.lcd1)[1].startsWith('RAM COM FALHA'), 'bit quebrado → RAM COM FALHA');
 
+// ---------- IDE: programa digitado e gravado pelo próprio PC ----------
+console.log('IDE');
+const h2 = (v) => v.toString(16).toUpperCase().padStart(2, '0');
+const OK = [PC.BY_NAME.CMD1.op, 0x80, PC.BY_NAME.PRT.op, 0x4F, PC.BY_NAME.PRT.op, 0x4B, PC.BY_NAME.HLT.op];
+for (const banco of [0x81, 0x10]) {
+  const chip = banco >= 0x80 ? 'EEPROM nova' : 'EEPROM do sistema';
+  m = nova();
+  m.run(3000);
+  tecla(m, '6');
+  digita(m, h2(banco));
+  t = tela(m.lcd1);
+  confere(t[0].startsWith('03:') && t[0].slice(18) === h2(banco), chip + ': editor abre no banco ' + h2(banco) + '  [' + t[0] + ']');
+  digita(m, OK.map(h2).join('').toLowerCase());
+  const gravado = Array.from(m.rom.slice(banco * 256 + 3, banco * 256 + 3 + OK.length));
+  confere(gravado.join() === OK.join(), chip + ': bytes gravados ' + gravado.map(h2).join(' '));
+  confere(m.warnings.length === 0, chip + ': sem avisos (a espera de 10 ms funciona): ' + avisos(m).join('; '));
+  tecla(m, 0x81);
+  m.run(2000);
+  confere(tela(m.lcd1)[0].startsWith('OK') && m.halted, chip + ': F1 roda o programa e mostra OK');
+  // desliga e liga: o programa continua lá
+  const rom = m.rom.slice();
+  m = nova();
+  m.load(rom);
+  m.reset();
+  m.run(3000);
+  tecla(m, '6');
+  digita(m, h2(banco));
+  t = tela(m.lcd1);
+  confere(t[0].startsWith('03:' + OK.slice(0, 5).map(h2).join(' ')), chip + ': depois de religar, a IDE mostra o programa  [' + t[0] + ']');
+}
+{
+  m = nova();
+  m.run(3000);
+  tecla(m, '6');
+  digita(m, '05');
+  confere(tela(m.lcd1)[0].startsWith('IDE'), 'banco do sistema (05) é recusado');
+}
+
 // ---------- Limites do hardware ----------
 console.log('Velocidade do relógio');
 [1000, 25000, 40000].forEach((f) => {

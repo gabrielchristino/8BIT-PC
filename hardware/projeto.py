@@ -30,7 +30,7 @@ PLACAS = {
 # Bits das EEPROMs de microcódigo, na ordem de HW_BITS do emulador (None = livre)
 MICROCODIGO = [
     ["CNT", "RO_N", "AO_N", "EO_N", "KO_N", "LO_N", "AI_N", "BI_N"],
-    ["II_N", "J_N", "CE", "BKI_N", "FI_N", None, "SU", "CIN"],
+    ["II_N", "J_N", "CE", "BKI_N", "FI_N", "WR", "SU", "CIN"],
     ["OP0", "OP1", "E1X", "E2X", "RS", "RW", "SR_N", "AO2"],
 ]
 ENDERECO_MICROCODIGO = ["STEP0", "STEP1", "STEP2", "FLAG_C", "FLAG_Z", "KEY_READY"] + [f"IR{i}" for i in range(8)] + [GND]
@@ -163,7 +163,10 @@ def construir():
     rom = {f"A{i}": f"PC{i}" for i in range(8)}
     rom.update({f"A{8 + i}": f"BANK{i}" for i in range(7)})
     rom.update({f"IO{i}": f"BUS{i}" for i in range(8)})
-    chip("U9", "X28C256", pl, **rom, **{"~CE": GND, "~OE": "RO_N", "~WE": VCC})
+    # Duas EEPROMs de programa: o bit 7 do banco escolhe o chip (0 = sistema, 1 = nova).
+    # As duas recebem o mesmo /WE; só a selecionada grava.
+    chip("U9", "X28C256", pl, **rom, **{"~CE": "BANK7", "~OE": "RO_N", "~WE": "WE_N"})
+    chip("U45", "X28C256", pl, **rom, **{"~CE": "CE2_N", "~OE": "RO_N", "~WE": "WE_N"})
     chip("U10", "74HCT574", pl, **{f"D{i}": f"PC{i}" for i in range(8)},
          **{f"Q{i}": f"BUS{i}" for i in range(8)}, **{"~OE": "LO_N", "CLK": "LCLK"})
 
@@ -203,7 +206,7 @@ def construir():
         ("HIT_N", "READY_N", "K_D"),        # tecla achada, ou ainda não lida
         ("PSC", "K_S_N", "KCLK"),           # para a varredura enquanto há tecla
         ("PSC", "PSC", "PSC_N"),
-        None,
+        ("WR", "QA", "WE_N"),               # /WE das EEPROMs de programa: fases S1 e S2
     ]))
     chip("U19", "74HCT74", pl, **{
         "1D": "K_D", "1CLK": "PSC_N", "1~PRE": VCC, "1~CLR": VCC, "1Q": "K_S", "1~Q": "K_S_N",
@@ -240,10 +243,10 @@ def construir():
          **{f"2A{i + 1}": f"RA{4 + i}" for i in range(4)}, **{f"2Y{i + 1}": f"BUS{4 + i}" for i in range(4)}})
     chip("U23", "74HCT377", pl, **{f"D{i}": f"BUS{i}" for i in range(8)},
          **{f"Q{i}": f"RB{i}" for i in range(8)}, **{"~E": "BI_N", "CLK": "RCLK"})
-    chip("U24", "74HCT377", pl, **{f"D{i}": f"BUS{i}" for i in range(7)}, D7=GND,
-         **{f"Q{i}": f"BKN{i}" for i in range(7)}, Q7=None, **{"~E": "BKI_N", "CLK": "RCLK"})
-    chip("U25", "74HCT377", pl, **{f"D{i}": f"BKN{i}" for i in range(7)}, D7=GND,
-         **{f"Q{i}": f"BANK{i}" for i in range(7)}, Q7=None, **{"~E": "J_N", "CLK": "PCLK"})
+    chip("U24", "74HCT377", pl, **{f"D{i}": f"BUS{i}" for i in range(8)},
+         **{f"Q{i}": f"BKN{i}" for i in range(8)}, **{"~E": "BKI_N", "CLK": "RCLK"})
+    chip("U25", "74HCT377", pl, **{f"D{i}": f"BKN{i}" for i in range(8)},
+         **{f"Q{i}": f"BANK{i}" for i in range(8)}, **{"~E": "J_N", "CLK": "PCLK"})
 
     # ------------------------------------------------------------------
     # ALU: por bit, B' = B xor SU; X = A xor B'; soma = X xor Cin;
@@ -263,13 +266,14 @@ def construir():
             inv[f"{k}A"] = f"BUS{i}"
             inv[f"{k}Y"] = "ZERO"
         if metade == 0:
-            inv.update({"5A": GND, "5Y": None, "6A": GND, "6Y": None})
+            inv.update({"5A": "BANK7", "5Y": "CE2_N", "6A": GND, "6Y": None})   # seleciona a EEPROM nova
         else:                                  # os dois que sobram formam E1 e E2 (ativos em alto)
             inv.update({"5A": "E1_N", "5Y": "LCD1_E", "6A": "E2_N", "6Y": "LCD2_E"})
         chip(f"U{base + 6}", "74HCT05", pl, **inv)
     d.add("R8", "R", "ALU_ALTA", "1k", **{"1": VCC, "2": "LCD1_E"})
     d.add("R9", "R", "ALU_ALTA", "1k", **{"1": VCC, "2": "LCD2_E"})
     d.add("R10", "R", "ALU_BAIXA", "1k", **{"1": VCC, "2": "ZERO"})
+    d.add("R13", "R", "ALU_BAIXA", "1k", **{"1": VCC, "2": "CE2_N"})
 
     # ------------------------------------------------------------------
     # SAÍDA DA ALU (4 x 74HC253) E FLAGS

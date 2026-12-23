@@ -54,7 +54,7 @@ a{color:#ffb3ad}
 <body>
 <header class="band"><div class="wrap">
 <h1 id="titulo">O PC 74xx sai por cerca de R$ 718, mais o frete</h1>
-<p class="lead">Tudo para montar o computador: 45 chips, 2 LCDs 20×4, 10 protoboards, fios, capacitores, resistores, LEDs, fonte, peças do teclado e o gravador das EEPROMs. Preços conferidos em 23/12/2026; cada chip na loja mais barata das três; na Mult e na Proesi, valor no PIX.</p>
+<p class="lead">Tudo para montar o computador: <span id="nchips">46</span> chips, 2 LCDs 20×4, 10 protoboards, fios, capacitores, resistores, LEDs, fonte, peças do teclado e o gravador das EEPROMs. Preços conferidos em 23/12/2026; cada chip na loja mais barata das três; na Mult e na Proesi, valor no PIX.</p>
 <div class="big" id="big"></div>
 <div class="bars">
   <div><h3>Por loja</h3><div id="bLoja"></div></div>
@@ -101,12 +101,14 @@ a{color:#ffb3ad}
   const soma = (a) => a.reduce((s, i) => s + i.t, 0);
   const total = soma(itens);
   const chips = itens.filter((i) => i.cat === 'chips').reduce((s, i) => s + i.q, 0);
+  const noGravador = itens.filter((i) => i.cat === 'chips' && /74HC595/.test(i.nome)).reduce((s, i) => s + i.q, 0);
+  $('nchips').textContent = chips;
   const estTot = soma(itens.filter((i) => i.est));
   $('titulo').textContent = 'O PC 74xx sai por cerca de ' + brl(Math.round(total)).replace(',00', '') + ', mais o frete';
   $('big').innerHTML = [
     [brl(total), 'total, sem frete'],
     [brl(soma(itens.filter((i) => i.loja === 'mult'))), 'na Mult, a maior compra'],
-    [chips + ' chips', '43 no PC e 2 no gravador'],
+    [chips + ' chips', (chips - noGravador) + ' no PC e ' + noGravador + ' no gravador'],
     [brl(estTot), 'é estimativa (switches e cabo)'],
   ].map(([b, s]) => '<div><b>' + b + '</b><span>' + s + '</span></div>').join('');
   function bars(el, groups, label) {

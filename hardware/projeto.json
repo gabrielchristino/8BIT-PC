@@ -1,0 +1,4472 @@
+{
+ "placas": {
+  "RELOGIO": "Relógio, fases, passo e reset",
+  "PC_ROM": "Contador de programa, ROM e retorno",
+  "CONTROLE": "Registrador de instrução e microcódigo",
+  "TECLADO": "Varredura e tradução do teclado",
+  "REGISTRADORES": "Registradores A e B e banco",
+  "ALU_BAIXA": "ALU, bits 0 a 3",
+  "ALU_ALTA": "ALU, bits 4 a 7, e pulsos E dos LCDs",
+  "SAIDA_FLAGS": "Saída da ALU e flags",
+  "BARRAMENTO": "Barramento, LCDs, LEDs e alimentação",
+  "PAINEL": "Teclas (fora das protoboards)"
+ },
+ "tipos": {
+  "74HC132": {
+   "familia": "HC",
+   "colunas": 7,
+   "pinos": [
+    [
+     1,
+     "1A",
+     "input"
+    ],
+    [
+     2,
+     "1B",
+     "input"
+    ],
+    [
+     3,
+     "1Y",
+     "output"
+    ],
+    [
+     4,
+     "2A",
+     "input"
+    ],
+    [
+     5,
+     "2B",
+     "input"
+    ],
+    [
+     6,
+     "2Y",
+     "output"
+    ],
+    [
+     7,
+     "GND",
+     "power_in"
+    ],
+    [
+     8,
+     "3Y",
+     "output"
+    ],
+    [
+     9,
+     "3A",
+     "input"
+    ],
+    [
+     10,
+     "3B",
+     "input"
+    ],
+    [
+     11,
+     "4Y",
+     "output"
+    ],
+    [
+     12,
+     "4A",
+     "input"
+    ],
+    [
+     13,
+     "4B",
+     "input"
+    ],
+    [
+     14,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "74HC161": {
+   "familia": "HC",
+   "colunas": 8,
+   "pinos": [
+    [
+     1,
+     "~CLR",
+     "input"
+    ],
+    [
+     2,
+     "CLK",
+     "input"
+    ],
+    [
+     3,
+     "A",
+     "input"
+    ],
+    [
+     4,
+     "B",
+     "input"
+    ],
+    [
+     5,
+     "C",
+     "input"
+    ],
+    [
+     6,
+     "D",
+     "input"
+    ],
+    [
+     7,
+     "ENP",
+     "input"
+    ],
+    [
+     8,
+     "GND",
+     "power_in"
+    ],
+    [
+     9,
+     "~LOAD",
+     "input"
+    ],
+    [
+     10,
+     "ENT",
+     "input"
+    ],
+    [
+     11,
+     "QD",
+     "output"
+    ],
+    [
+     12,
+     "QC",
+     "output"
+    ],
+    [
+     13,
+     "QB",
+     "output"
+    ],
+    [
+     14,
+     "QA",
+     "output"
+    ],
+    [
+     15,
+     "RCO",
+     "output"
+    ],
+    [
+     16,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "74HC253": {
+   "familia": "HC",
+   "colunas": 8,
+   "pinos": [
+    [
+     1,
+     "1~OE",
+     "input"
+    ],
+    [
+     2,
+     "S1",
+     "input"
+    ],
+    [
+     3,
+     "1I3",
+     "input"
+    ],
+    [
+     4,
+     "1I2",
+     "input"
+    ],
+    [
+     5,
+     "1I1",
+     "input"
+    ],
+    [
+     6,
+     "1I0",
+     "input"
+    ],
+    [
+     7,
+     "1Y",
+     "tri_state"
+    ],
+    [
+     8,
+     "GND",
+     "power_in"
+    ],
+    [
+     9,
+     "2Y",
+     "tri_state"
+    ],
+    [
+     10,
+     "2I0",
+     "input"
+    ],
+    [
+     11,
+     "2I1",
+     "input"
+    ],
+    [
+     12,
+     "2I2",
+     "input"
+    ],
+    [
+     13,
+     "2I3",
+     "input"
+    ],
+    [
+     14,
+     "S0",
+     "input"
+    ],
+    [
+     15,
+     "2~OE",
+     "input"
+    ],
+    [
+     16,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "74HC386": {
+   "familia": "HC",
+   "colunas": 7,
+   "pinos": [
+    [
+     1,
+     "1A",
+     "input"
+    ],
+    [
+     2,
+     "1B",
+     "input"
+    ],
+    [
+     3,
+     "1Y",
+     "output"
+    ],
+    [
+     4,
+     "2Y",
+     "output"
+    ],
+    [
+     5,
+     "2A",
+     "input"
+    ],
+    [
+     6,
+     "2B",
+     "input"
+    ],
+    [
+     7,
+     "GND",
+     "power_in"
+    ],
+    [
+     8,
+     "3A",
+     "input"
+    ],
+    [
+     9,
+     "3B",
+     "input"
+    ],
+    [
+     10,
+     "3Y",
+     "output"
+    ],
+    [
+     11,
+     "4Y",
+     "output"
+    ],
+    [
+     12,
+     "4A",
+     "input"
+    ],
+    [
+     13,
+     "4B",
+     "input"
+    ],
+    [
+     14,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "74HC393": {
+   "familia": "HC",
+   "colunas": 7,
+   "pinos": [
+    [
+     1,
+     "1CLK",
+     "input"
+    ],
+    [
+     2,
+     "1CLR",
+     "input"
+    ],
+    [
+     3,
+     "1QA",
+     "output"
+    ],
+    [
+     4,
+     "1QB",
+     "output"
+    ],
+    [
+     5,
+     "1QC",
+     "output"
+    ],
+    [
+     6,
+     "1QD",
+     "output"
+    ],
+    [
+     7,
+     "GND",
+     "power_in"
+    ],
+    [
+     8,
+     "2QD",
+     "output"
+    ],
+    [
+     9,
+     "2QC",
+     "output"
+    ],
+    [
+     10,
+     "2QB",
+     "output"
+    ],
+    [
+     11,
+     "2QA",
+     "output"
+    ],
+    [
+     12,
+     "2CLR",
+     "input"
+    ],
+    [
+     13,
+     "2CLK",
+     "input"
+    ],
+    [
+     14,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "74HCT05": {
+   "familia": "HCT",
+   "colunas": 7,
+   "pinos": [
+    [
+     1,
+     "1A",
+     "input"
+    ],
+    [
+     2,
+     "1Y",
+     "open_collector"
+    ],
+    [
+     3,
+     "2A",
+     "input"
+    ],
+    [
+     4,
+     "2Y",
+     "open_collector"
+    ],
+    [
+     5,
+     "3A",
+     "input"
+    ],
+    [
+     6,
+     "3Y",
+     "open_collector"
+    ],
+    [
+     7,
+     "GND",
+     "power_in"
+    ],
+    [
+     8,
+     "4Y",
+     "open_collector"
+    ],
+    [
+     9,
+     "4A",
+     "input"
+    ],
+    [
+     10,
+     "5Y",
+     "open_collector"
+    ],
+    [
+     11,
+     "5A",
+     "input"
+    ],
+    [
+     12,
+     "6Y",
+     "open_collector"
+    ],
+    [
+     13,
+     "6A",
+     "input"
+    ],
+    [
+     14,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "74HCT377": {
+   "familia": "HCT",
+   "colunas": 10,
+   "pinos": [
+    [
+     1,
+     "~E",
+     "input"
+    ],
+    [
+     2,
+     "Q0",
+     "output"
+    ],
+    [
+     3,
+     "D0",
+     "input"
+    ],
+    [
+     4,
+     "D1",
+     "input"
+    ],
+    [
+     5,
+     "Q1",
+     "output"
+    ],
+    [
+     6,
+     "Q2",
+     "output"
+    ],
+    [
+     7,
+     "D2",
+     "input"
+    ],
+    [
+     8,
+     "D3",
+     "input"
+    ],
+    [
+     9,
+     "Q3",
+     "output"
+    ],
+    [
+     10,
+     "GND",
+     "power_in"
+    ],
+    [
+     11,
+     "CLK",
+     "input"
+    ],
+    [
+     12,
+     "Q4",
+     "output"
+    ],
+    [
+     13,
+     "D4",
+     "input"
+    ],
+    [
+     14,
+     "D5",
+     "input"
+    ],
+    [
+     15,
+     "Q5",
+     "output"
+    ],
+    [
+     16,
+     "Q6",
+     "output"
+    ],
+    [
+     17,
+     "D6",
+     "input"
+    ],
+    [
+     18,
+     "D7",
+     "input"
+    ],
+    [
+     19,
+     "Q7",
+     "output"
+    ],
+    [
+     20,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "74HCT574": {
+   "familia": "HCT",
+   "colunas": 10,
+   "pinos": [
+    [
+     1,
+     "~OE",
+     "input"
+    ],
+    [
+     2,
+     "D0",
+     "input"
+    ],
+    [
+     3,
+     "D1",
+     "input"
+    ],
+    [
+     4,
+     "D2",
+     "input"
+    ],
+    [
+     5,
+     "D3",
+     "input"
+    ],
+    [
+     6,
+     "D4",
+     "input"
+    ],
+    [
+     7,
+     "D5",
+     "input"
+    ],
+    [
+     8,
+     "D6",
+     "input"
+    ],
+    [
+     9,
+     "D7",
+     "input"
+    ],
+    [
+     10,
+     "GND",
+     "power_in"
+    ],
+    [
+     11,
+     "CLK",
+     "input"
+    ],
+    [
+     19,
+     "Q0",
+     "tri_state"
+    ],
+    [
+     18,
+     "Q1",
+     "tri_state"
+    ],
+    [
+     17,
+     "Q2",
+     "tri_state"
+    ],
+    [
+     16,
+     "Q3",
+     "tri_state"
+    ],
+    [
+     15,
+     "Q4",
+     "tri_state"
+    ],
+    [
+     14,
+     "Q5",
+     "tri_state"
+    ],
+    [
+     13,
+     "Q6",
+     "tri_state"
+    ],
+    [
+     12,
+     "Q7",
+     "tri_state"
+    ],
+    [
+     20,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "74HCT74": {
+   "familia": "HCT",
+   "colunas": 7,
+   "pinos": [
+    [
+     1,
+     "1~CLR",
+     "input"
+    ],
+    [
+     2,
+     "1D",
+     "input"
+    ],
+    [
+     3,
+     "1CLK",
+     "input"
+    ],
+    [
+     4,
+     "1~PRE",
+     "input"
+    ],
+    [
+     5,
+     "1Q",
+     "output"
+    ],
+    [
+     6,
+     "1~Q",
+     "output"
+    ],
+    [
+     7,
+     "GND",
+     "power_in"
+    ],
+    [
+     8,
+     "2~Q",
+     "output"
+    ],
+    [
+     9,
+     "2Q",
+     "output"
+    ],
+    [
+     10,
+     "2~PRE",
+     "input"
+    ],
+    [
+     11,
+     "2CLK",
+     "input"
+    ],
+    [
+     12,
+     "2D",
+     "input"
+    ],
+    [
+     13,
+     "2~CLR",
+     "input"
+    ],
+    [
+     14,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "74LS139": {
+   "familia": "LS",
+   "colunas": 8,
+   "pinos": [
+    [
+     1,
+     "1~G",
+     "input"
+    ],
+    [
+     2,
+     "1A",
+     "input"
+    ],
+    [
+     3,
+     "1B",
+     "input"
+    ],
+    [
+     4,
+     "1Y0",
+     "output"
+    ],
+    [
+     5,
+     "1Y1",
+     "output"
+    ],
+    [
+     6,
+     "1Y2",
+     "output"
+    ],
+    [
+     7,
+     "1Y3",
+     "output"
+    ],
+    [
+     8,
+     "GND",
+     "power_in"
+    ],
+    [
+     9,
+     "2Y3",
+     "output"
+    ],
+    [
+     10,
+     "2Y2",
+     "output"
+    ],
+    [
+     11,
+     "2Y1",
+     "output"
+    ],
+    [
+     12,
+     "2Y0",
+     "output"
+    ],
+    [
+     13,
+     "2B",
+     "input"
+    ],
+    [
+     14,
+     "2A",
+     "input"
+    ],
+    [
+     15,
+     "2~G",
+     "input"
+    ],
+    [
+     16,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "74LS156": {
+   "familia": "LS",
+   "colunas": 8,
+   "pinos": [
+    [
+     1,
+     "1C",
+     "input"
+    ],
+    [
+     2,
+     "1~G",
+     "input"
+    ],
+    [
+     3,
+     "B",
+     "input"
+    ],
+    [
+     4,
+     "1Y3",
+     "open_collector"
+    ],
+    [
+     5,
+     "1Y2",
+     "open_collector"
+    ],
+    [
+     6,
+     "1Y1",
+     "open_collector"
+    ],
+    [
+     7,
+     "1Y0",
+     "open_collector"
+    ],
+    [
+     8,
+     "GND",
+     "power_in"
+    ],
+    [
+     9,
+     "2Y0",
+     "open_collector"
+    ],
+    [
+     10,
+     "2Y1",
+     "open_collector"
+    ],
+    [
+     11,
+     "2Y2",
+     "open_collector"
+    ],
+    [
+     12,
+     "2Y3",
+     "open_collector"
+    ],
+    [
+     13,
+     "A",
+     "input"
+    ],
+    [
+     14,
+     "2~G",
+     "input"
+    ],
+    [
+     15,
+     "2~C",
+     "input"
+    ],
+    [
+     16,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "74LS241": {
+   "familia": "LS",
+   "colunas": 10,
+   "pinos": [
+    [
+     1,
+     "1~G",
+     "input"
+    ],
+    [
+     2,
+     "1A1",
+     "input"
+    ],
+    [
+     3,
+     "2Y4",
+     "tri_state"
+    ],
+    [
+     4,
+     "1A2",
+     "input"
+    ],
+    [
+     5,
+     "2Y3",
+     "tri_state"
+    ],
+    [
+     6,
+     "1A3",
+     "input"
+    ],
+    [
+     7,
+     "2Y2",
+     "tri_state"
+    ],
+    [
+     8,
+     "1A4",
+     "input"
+    ],
+    [
+     9,
+     "2Y1",
+     "tri_state"
+    ],
+    [
+     10,
+     "GND",
+     "power_in"
+    ],
+    [
+     11,
+     "2A1",
+     "input"
+    ],
+    [
+     12,
+     "1Y4",
+     "tri_state"
+    ],
+    [
+     13,
+     "2A2",
+     "input"
+    ],
+    [
+     14,
+     "1Y3",
+     "tri_state"
+    ],
+    [
+     15,
+     "2A3",
+     "input"
+    ],
+    [
+     16,
+     "1Y2",
+     "tri_state"
+    ],
+    [
+     17,
+     "2A4",
+     "input"
+    ],
+    [
+     18,
+     "1Y1",
+     "tri_state"
+    ],
+    [
+     19,
+     "2G",
+     "input"
+    ],
+    [
+     20,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "74LS251": {
+   "familia": "LS",
+   "colunas": 8,
+   "pinos": [
+    [
+     1,
+     "D3",
+     "input"
+    ],
+    [
+     2,
+     "D2",
+     "input"
+    ],
+    [
+     3,
+     "D1",
+     "input"
+    ],
+    [
+     4,
+     "D0",
+     "input"
+    ],
+    [
+     5,
+     "Y",
+     "tri_state"
+    ],
+    [
+     6,
+     "W",
+     "tri_state"
+    ],
+    [
+     7,
+     "~G",
+     "input"
+    ],
+    [
+     8,
+     "GND",
+     "power_in"
+    ],
+    [
+     9,
+     "C",
+     "input"
+    ],
+    [
+     10,
+     "B",
+     "input"
+    ],
+    [
+     11,
+     "A",
+     "input"
+    ],
+    [
+     12,
+     "D7",
+     "input"
+    ],
+    [
+     13,
+     "D6",
+     "input"
+    ],
+    [
+     14,
+     "D5",
+     "input"
+    ],
+    [
+     15,
+     "D4",
+     "input"
+    ],
+    [
+     16,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "74LS279": {
+   "familia": "LS",
+   "colunas": 8,
+   "pinos": [
+    [
+     1,
+     "1~R",
+     "input"
+    ],
+    [
+     2,
+     "1~S1",
+     "input"
+    ],
+    [
+     3,
+     "1~S2",
+     "input"
+    ],
+    [
+     4,
+     "1Q",
+     "output"
+    ],
+    [
+     5,
+     "2~R",
+     "input"
+    ],
+    [
+     6,
+     "2~S",
+     "input"
+    ],
+    [
+     7,
+     "2Q",
+     "output"
+    ],
+    [
+     8,
+     "GND",
+     "power_in"
+    ],
+    [
+     9,
+     "3Q",
+     "output"
+    ],
+    [
+     10,
+     "3~S1",
+     "input"
+    ],
+    [
+     11,
+     "3~S2",
+     "input"
+    ],
+    [
+     12,
+     "3~R",
+     "input"
+    ],
+    [
+     13,
+     "4Q",
+     "output"
+    ],
+    [
+     14,
+     "4~S",
+     "input"
+    ],
+    [
+     15,
+     "4~R",
+     "input"
+    ],
+    [
+     16,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "BORNE2": {
+   "familia": "",
+   "colunas": 0,
+   "pinos": [
+    [
+     1,
+     "+",
+     "passive"
+    ],
+    [
+     2,
+     "-",
+     "passive"
+    ]
+   ]
+  },
+  "C": {
+   "familia": "",
+   "colunas": 0,
+   "pinos": [
+    [
+     1,
+     "1",
+     "passive"
+    ],
+    [
+     2,
+     "2",
+     "passive"
+    ]
+   ]
+  },
+  "CP": {
+   "familia": "",
+   "colunas": 0,
+   "pinos": [
+    [
+     1,
+     "+",
+     "passive"
+    ],
+    [
+     2,
+     "-",
+     "passive"
+    ]
+   ]
+  },
+  "LCD2004": {
+   "familia": "TTL_IN",
+   "colunas": 0,
+   "pinos": [
+    [
+     1,
+     "VSS",
+     "power_in"
+    ],
+    [
+     2,
+     "VDD",
+     "power_in"
+    ],
+    [
+     3,
+     "V0",
+     "passive"
+    ],
+    [
+     4,
+     "RS",
+     "input"
+    ],
+    [
+     5,
+     "RW",
+     "input"
+    ],
+    [
+     6,
+     "E",
+     "input"
+    ],
+    [
+     7,
+     "D0",
+     "bidirectional"
+    ],
+    [
+     8,
+     "D1",
+     "bidirectional"
+    ],
+    [
+     9,
+     "D2",
+     "bidirectional"
+    ],
+    [
+     10,
+     "D3",
+     "bidirectional"
+    ],
+    [
+     11,
+     "D4",
+     "bidirectional"
+    ],
+    [
+     12,
+     "D5",
+     "bidirectional"
+    ],
+    [
+     13,
+     "D6",
+     "bidirectional"
+    ],
+    [
+     14,
+     "D7",
+     "bidirectional"
+    ],
+    [
+     15,
+     "LED+",
+     "passive"
+    ],
+    [
+     16,
+     "LED-",
+     "passive"
+    ]
+   ]
+  },
+  "LED": {
+   "familia": "",
+   "colunas": 0,
+   "pinos": [
+    [
+     1,
+     "K",
+     "passive"
+    ],
+    [
+     2,
+     "A",
+     "passive"
+    ]
+   ]
+  },
+  "R": {
+   "familia": "",
+   "colunas": 0,
+   "pinos": [
+    [
+     1,
+     "1",
+     "passive"
+    ],
+    [
+     2,
+     "2",
+     "passive"
+    ]
+   ]
+  },
+  "R_NET9": {
+   "familia": "",
+   "colunas": 0,
+   "pinos": [
+    [
+     1,
+     "COM",
+     "passive"
+    ],
+    [
+     2,
+     "R0",
+     "passive"
+    ],
+    [
+     3,
+     "R1",
+     "passive"
+    ],
+    [
+     4,
+     "R2",
+     "passive"
+    ],
+    [
+     5,
+     "R3",
+     "passive"
+    ],
+    [
+     6,
+     "R4",
+     "passive"
+    ],
+    [
+     7,
+     "R5",
+     "passive"
+    ],
+    [
+     8,
+     "R6",
+     "passive"
+    ],
+    [
+     9,
+     "R7",
+     "passive"
+    ]
+   ]
+  },
+  "R_POT": {
+   "familia": "",
+   "colunas": 0,
+   "pinos": [
+    [
+     1,
+     "1",
+     "passive"
+    ],
+    [
+     2,
+     "W",
+     "passive"
+    ],
+    [
+     3,
+     "3",
+     "passive"
+    ]
+   ]
+  },
+  "SW": {
+   "familia": "",
+   "colunas": 0,
+   "pinos": [
+    [
+     1,
+     "1",
+     "passive"
+    ],
+    [
+     2,
+     "2",
+     "passive"
+    ]
+   ]
+  },
+  "SW_SPDT": {
+   "familia": "",
+   "colunas": 0,
+   "pinos": [
+    [
+     1,
+     "A",
+     "passive"
+    ],
+    [
+     2,
+     "C",
+     "passive"
+    ],
+    [
+     3,
+     "B",
+     "passive"
+    ]
+   ]
+  },
+  "X28C256": {
+   "familia": "TTL_IN",
+   "colunas": 14,
+   "pinos": [
+    [
+     1,
+     "A14",
+     "input"
+    ],
+    [
+     2,
+     "A12",
+     "input"
+    ],
+    [
+     3,
+     "A7",
+     "input"
+    ],
+    [
+     4,
+     "A6",
+     "input"
+    ],
+    [
+     5,
+     "A5",
+     "input"
+    ],
+    [
+     6,
+     "A4",
+     "input"
+    ],
+    [
+     7,
+     "A3",
+     "input"
+    ],
+    [
+     8,
+     "A2",
+     "input"
+    ],
+    [
+     9,
+     "A1",
+     "input"
+    ],
+    [
+     10,
+     "A0",
+     "input"
+    ],
+    [
+     11,
+     "IO0",
+     "tri_state"
+    ],
+    [
+     12,
+     "IO1",
+     "tri_state"
+    ],
+    [
+     13,
+     "IO2",
+     "tri_state"
+    ],
+    [
+     14,
+     "GND",
+     "power_in"
+    ],
+    [
+     15,
+     "IO3",
+     "tri_state"
+    ],
+    [
+     16,
+     "IO4",
+     "tri_state"
+    ],
+    [
+     17,
+     "IO5",
+     "tri_state"
+    ],
+    [
+     18,
+     "IO6",
+     "tri_state"
+    ],
+    [
+     19,
+     "IO7",
+     "tri_state"
+    ],
+    [
+     20,
+     "~CE",
+     "input"
+    ],
+    [
+     21,
+     "A10",
+     "input"
+    ],
+    [
+     22,
+     "~OE",
+     "input"
+    ],
+    [
+     23,
+     "A11",
+     "input"
+    ],
+    [
+     24,
+     "A9",
+     "input"
+    ],
+    [
+     25,
+     "A8",
+     "input"
+    ],
+    [
+     26,
+     "A13",
+     "input"
+    ],
+    [
+     27,
+     "~WE",
+     "input"
+    ],
+    [
+     28,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  }
+ },
+ "pecas": [
+  {
+   "ref": "U1",
+   "peca": "74HC132",
+   "placa": "RELOGIO",
+   "valor": "74HC132",
+   "redes": {
+    "1": "AUTO",
+    "2": "OSC_C",
+    "3": "OSC",
+    "4": "MANUAL",
+    "5": "STEP_RC",
+    "6": "STEP_N",
+    "7": "GND",
+    "8": "CLK",
+    "9": "OSC",
+    "10": "STEP_N",
+    "11": "RESET_N",
+    "12": "RST_RC",
+    "13": "RST_RC",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C1",
+   "peca": "C",
+   "placa": "RELOGIO",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R1",
+   "peca": "R",
+   "placa": "RELOGIO",
+   "valor": "2k2",
+   "redes": {
+    "1": "OSC",
+    "2": "OSC_R"
+   }
+  },
+  {
+   "ref": "RV1",
+   "peca": "R_POT",
+   "placa": "RELOGIO",
+   "valor": "100k",
+   "redes": {
+    "1": "OSC_R",
+    "2": "OSC_C",
+    "3": "OSC_C"
+   }
+  },
+  {
+   "ref": "C_OSC",
+   "peca": "C",
+   "placa": "RELOGIO",
+   "valor": "10nF",
+   "redes": {
+    "1": "OSC_C",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "SW_PASSO",
+   "peca": "SW",
+   "placa": "RELOGIO",
+   "valor": "passo",
+   "redes": {
+    "1": "+5V",
+    "2": "STEP_RC"
+   }
+  },
+  {
+   "ref": "R2",
+   "peca": "R",
+   "placa": "RELOGIO",
+   "valor": "100k",
+   "redes": {
+    "1": "STEP_RC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C_PASSO",
+   "peca": "C",
+   "placa": "RELOGIO",
+   "valor": "100nF",
+   "redes": {
+    "1": "STEP_RC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "SW_RESET",
+   "peca": "SW",
+   "placa": "RELOGIO",
+   "valor": "reset",
+   "redes": {
+    "1": "+5V",
+    "2": "RST_RC"
+   }
+  },
+  {
+   "ref": "R3",
+   "peca": "R",
+   "placa": "RELOGIO",
+   "valor": "10k",
+   "redes": {
+    "1": "RST_RC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C_RESET",
+   "peca": "CP",
+   "placa": "RELOGIO",
+   "valor": "10uF",
+   "redes": {
+    "1": "+5V",
+    "2": "RST_RC"
+   }
+  },
+  {
+   "ref": "SW_MODO",
+   "peca": "SW_SPDT",
+   "placa": "RELOGIO",
+   "valor": "auto/manual",
+   "redes": {
+    "1": "AUTO_SEL_N",
+    "2": "GND",
+    "3": "MAN_SEL_N"
+   }
+  },
+  {
+   "ref": "R4",
+   "peca": "R",
+   "placa": "RELOGIO",
+   "valor": "10k",
+   "redes": {
+    "1": "+5V",
+    "2": "AUTO_SEL_N"
+   }
+  },
+  {
+   "ref": "R5",
+   "peca": "R",
+   "placa": "RELOGIO",
+   "valor": "10k",
+   "redes": {
+    "1": "+5V",
+    "2": "MAN_SEL_N"
+   }
+  },
+  {
+   "ref": "U2",
+   "peca": "74LS279",
+   "placa": "RELOGIO",
+   "valor": "74LS279",
+   "redes": {
+    "1": "+5V",
+    "2": "+5V",
+    "3": "+5V",
+    "4": null,
+    "5": "MAN_SEL_N",
+    "6": "AUTO_SEL_N",
+    "7": "AUTO",
+    "8": "GND",
+    "9": null,
+    "10": "+5V",
+    "11": "+5V",
+    "12": "+5V",
+    "13": "MANUAL",
+    "14": "MAN_SEL_N",
+    "15": "AUTO_SEL_N",
+    "16": "+5V"
+   }
+  },
+  {
+   "ref": "C2",
+   "peca": "C",
+   "placa": "RELOGIO",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R6",
+   "peca": "R",
+   "placa": "RELOGIO",
+   "valor": "10k",
+   "redes": {
+    "1": "+5V",
+    "2": "AUTO"
+   }
+  },
+  {
+   "ref": "R7",
+   "peca": "R",
+   "placa": "RELOGIO",
+   "valor": "10k",
+   "redes": {
+    "1": "+5V",
+    "2": "MANUAL"
+   }
+  },
+  {
+   "ref": "U3",
+   "peca": "74HCT74",
+   "placa": "RELOGIO",
+   "valor": "74HCT74",
+   "redes": {
+    "1": "RESET_N",
+    "2": "QB_N",
+    "3": "CLK",
+    "4": "+5V",
+    "5": "QA",
+    "6": "QA_N",
+    "7": "GND",
+    "8": "QB_N",
+    "9": "QB",
+    "10": "+5V",
+    "11": "CLK",
+    "12": "QA",
+    "13": "RESET_N",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C3",
+   "peca": "C",
+   "placa": "RELOGIO",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U4",
+   "peca": "74LS139",
+   "placa": "RELOGIO",
+   "valor": "74LS139",
+   "redes": {
+    "1": "S1_N",
+    "2": "E1X",
+    "3": "E2X",
+    "4": null,
+    "5": "E1_N",
+    "6": "E2_N",
+    "7": "LCLK",
+    "8": "GND",
+    "9": null,
+    "10": null,
+    "11": "S1_N",
+    "12": null,
+    "13": "QB",
+    "14": "QA",
+    "15": "GND",
+    "16": "+5V"
+   }
+  },
+  {
+   "ref": "C4",
+   "peca": "C",
+   "placa": "RELOGIO",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U5",
+   "peca": "74HC161",
+   "placa": "RELOGIO",
+   "valor": "74HC161",
+   "redes": {
+    "1": "RESET_N",
+    "2": "QB_N",
+    "3": "GND",
+    "4": "GND",
+    "5": "GND",
+    "6": "GND",
+    "7": "CNT",
+    "8": "GND",
+    "9": "SR_N",
+    "10": "+5V",
+    "11": null,
+    "12": "STEP2",
+    "13": "STEP1",
+    "14": "STEP0",
+    "15": null,
+    "16": "+5V"
+   }
+  },
+  {
+   "ref": "C5",
+   "peca": "C",
+   "placa": "RELOGIO",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U6",
+   "peca": "74HC393",
+   "placa": "RELOGIO",
+   "valor": "74HC393",
+   "redes": {
+    "1": "QB",
+    "2": "GND",
+    "3": null,
+    "4": "PSC",
+    "5": null,
+    "6": null,
+    "7": "GND",
+    "8": null,
+    "9": null,
+    "10": null,
+    "11": null,
+    "12": "+5V",
+    "13": "GND",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C6",
+   "peca": "C",
+   "placa": "RELOGIO",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U7",
+   "peca": "74HC161",
+   "placa": "PC_ROM",
+   "valor": "74HC161",
+   "redes": {
+    "1": "RESET_N",
+    "2": "QA_N",
+    "3": "BUS0",
+    "4": "BUS1",
+    "5": "BUS2",
+    "6": "BUS3",
+    "7": "CE",
+    "8": "GND",
+    "9": "J_N",
+    "10": "+5V",
+    "11": "PC3",
+    "12": "PC2",
+    "13": "PC1",
+    "14": "PC0",
+    "15": "PC_RCO",
+    "16": "+5V"
+   }
+  },
+  {
+   "ref": "C7",
+   "peca": "C",
+   "placa": "PC_ROM",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U8",
+   "peca": "74HC161",
+   "placa": "PC_ROM",
+   "valor": "74HC161",
+   "redes": {
+    "1": "RESET_N",
+    "2": "QA_N",
+    "3": "BUS4",
+    "4": "BUS5",
+    "5": "BUS6",
+    "6": "BUS7",
+    "7": "CE",
+    "8": "GND",
+    "9": "J_N",
+    "10": "PC_RCO",
+    "11": "PC7",
+    "12": "PC6",
+    "13": "PC5",
+    "14": "PC4",
+    "15": null,
+    "16": "+5V"
+   }
+  },
+  {
+   "ref": "C8",
+   "peca": "C",
+   "placa": "PC_ROM",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U9",
+   "peca": "X28C256",
+   "placa": "PC_ROM",
+   "valor": "X28C256",
+   "redes": {
+    "1": "BANK6",
+    "2": "BANK4",
+    "3": "PC7",
+    "4": "PC6",
+    "5": "PC5",
+    "6": "PC4",
+    "7": "PC3",
+    "8": "PC2",
+    "9": "PC1",
+    "10": "PC0",
+    "11": "BUS0",
+    "12": "BUS1",
+    "13": "BUS2",
+    "14": "GND",
+    "15": "BUS3",
+    "16": "BUS4",
+    "17": "BUS5",
+    "18": "BUS6",
+    "19": "BUS7",
+    "20": "GND",
+    "21": "BANK2",
+    "22": "RO_N",
+    "23": "BANK3",
+    "24": "BANK1",
+    "25": "BANK0",
+    "26": "BANK5",
+    "27": "+5V",
+    "28": "+5V"
+   }
+  },
+  {
+   "ref": "C9",
+   "peca": "C",
+   "placa": "PC_ROM",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U10",
+   "peca": "74HCT574",
+   "placa": "PC_ROM",
+   "valor": "74HCT574",
+   "redes": {
+    "1": "LO_N",
+    "2": "PC0",
+    "3": "PC1",
+    "4": "PC2",
+    "5": "PC3",
+    "6": "PC4",
+    "7": "PC5",
+    "8": "PC6",
+    "9": "PC7",
+    "10": "GND",
+    "11": "LCLK",
+    "12": "BUS7",
+    "13": "BUS6",
+    "14": "BUS5",
+    "15": "BUS4",
+    "16": "BUS3",
+    "17": "BUS2",
+    "18": "BUS1",
+    "19": "BUS0",
+    "20": "+5V"
+   }
+  },
+  {
+   "ref": "C10",
+   "peca": "C",
+   "placa": "PC_ROM",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U11",
+   "peca": "74HCT377",
+   "placa": "CONTROLE",
+   "valor": "74HCT377",
+   "redes": {
+    "1": "II_N",
+    "2": "IR0",
+    "3": "BUS0",
+    "4": "BUS1",
+    "5": "IR1",
+    "6": "IR2",
+    "7": "BUS2",
+    "8": "BUS3",
+    "9": "IR3",
+    "10": "GND",
+    "11": "QB",
+    "12": "IR4",
+    "13": "BUS4",
+    "14": "BUS5",
+    "15": "IR5",
+    "16": "IR6",
+    "17": "BUS6",
+    "18": "BUS7",
+    "19": "IR7",
+    "20": "+5V"
+   }
+  },
+  {
+   "ref": "C11",
+   "peca": "C",
+   "placa": "CONTROLE",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U12",
+   "peca": "X28C256",
+   "placa": "CONTROLE",
+   "valor": "X28C256",
+   "redes": {
+    "1": "GND",
+    "2": "IR6",
+    "3": "IR1",
+    "4": "IR0",
+    "5": "KEY_READY",
+    "6": "FLAG_Z",
+    "7": "FLAG_C",
+    "8": "STEP2",
+    "9": "STEP1",
+    "10": "STEP0",
+    "11": "CNT",
+    "12": "RO_N",
+    "13": "AO_N",
+    "14": "GND",
+    "15": "EO_N",
+    "16": "KO_N",
+    "17": "LO_N",
+    "18": "AI_N",
+    "19": "BI_N",
+    "20": "GND",
+    "21": "IR4",
+    "22": "GND",
+    "23": "IR5",
+    "24": "IR3",
+    "25": "IR2",
+    "26": "IR7",
+    "27": "+5V",
+    "28": "+5V"
+   }
+  },
+  {
+   "ref": "C12",
+   "peca": "C",
+   "placa": "CONTROLE",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U13",
+   "peca": "X28C256",
+   "placa": "CONTROLE",
+   "valor": "X28C256",
+   "redes": {
+    "1": "GND",
+    "2": "IR6",
+    "3": "IR1",
+    "4": "IR0",
+    "5": "KEY_READY",
+    "6": "FLAG_Z",
+    "7": "FLAG_C",
+    "8": "STEP2",
+    "9": "STEP1",
+    "10": "STEP0",
+    "11": "II_N",
+    "12": "J_N",
+    "13": "CE",
+    "14": "GND",
+    "15": "BKI_N",
+    "16": "FI_N",
+    "17": null,
+    "18": "SU",
+    "19": "CIN",
+    "20": "GND",
+    "21": "IR4",
+    "22": "GND",
+    "23": "IR5",
+    "24": "IR3",
+    "25": "IR2",
+    "26": "IR7",
+    "27": "+5V",
+    "28": "+5V"
+   }
+  },
+  {
+   "ref": "C13",
+   "peca": "C",
+   "placa": "CONTROLE",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U14",
+   "peca": "X28C256",
+   "placa": "CONTROLE",
+   "valor": "X28C256",
+   "redes": {
+    "1": "GND",
+    "2": "IR6",
+    "3": "IR1",
+    "4": "IR0",
+    "5": "KEY_READY",
+    "6": "FLAG_Z",
+    "7": "FLAG_C",
+    "8": "STEP2",
+    "9": "STEP1",
+    "10": "STEP0",
+    "11": "OP0",
+    "12": "OP1",
+    "13": "E1X",
+    "14": "GND",
+    "15": "E2X",
+    "16": "RS",
+    "17": "RW",
+    "18": "SR_N",
+    "19": "AO2",
+    "20": "GND",
+    "21": "IR4",
+    "22": "GND",
+    "23": "IR5",
+    "24": "IR3",
+    "25": "IR2",
+    "26": "IR7",
+    "27": "+5V",
+    "28": "+5V"
+   }
+  },
+  {
+   "ref": "C14",
+   "peca": "C",
+   "placa": "CONTROLE",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U15",
+   "peca": "74HC393",
+   "placa": "TECLADO",
+   "valor": "74HC393",
+   "redes": {
+    "1": "KCLK",
+    "2": "GND",
+    "3": "KA0",
+    "4": "KA1",
+    "5": "KA2",
+    "6": "KA3",
+    "7": "GND",
+    "8": null,
+    "9": null,
+    "10": "KA5",
+    "11": "KA4",
+    "12": "GND",
+    "13": "KA3",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C15",
+   "peca": "C",
+   "placa": "TECLADO",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U16",
+   "peca": "74LS156",
+   "placa": "TECLADO",
+   "valor": "74LS156",
+   "redes": {
+    "1": "KA5",
+    "2": "GND",
+    "3": "KA4",
+    "4": "ROW7",
+    "5": "ROW6",
+    "6": "ROW5",
+    "7": "ROW4",
+    "8": "GND",
+    "9": "ROW0",
+    "10": "ROW1",
+    "11": "ROW2",
+    "12": "ROW3",
+    "13": "KA3",
+    "14": "GND",
+    "15": "KA5",
+    "16": "+5V"
+   }
+  },
+  {
+   "ref": "C16",
+   "peca": "C",
+   "placa": "TECLADO",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U17",
+   "peca": "74LS251",
+   "placa": "TECLADO",
+   "valor": "74LS251",
+   "redes": {
+    "1": "COL3",
+    "2": "COL2",
+    "3": "COL1",
+    "4": "COL0",
+    "5": "HIT_N",
+    "6": null,
+    "7": "GND",
+    "8": "GND",
+    "9": "KA2",
+    "10": "KA1",
+    "11": "KA0",
+    "12": "+5V",
+    "13": "+5V",
+    "14": "+5V",
+    "15": "COL4",
+    "16": "+5V"
+   }
+  },
+  {
+   "ref": "C17",
+   "peca": "C",
+   "placa": "TECLADO",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U18",
+   "peca": "74HC132",
+   "placa": "TECLADO",
+   "valor": "74HC132",
+   "redes": {
+    "1": "HIT_N",
+    "2": "READY_N",
+    "3": "K_D",
+    "4": "PSC",
+    "5": "K_S_N",
+    "6": "KCLK",
+    "7": "GND",
+    "8": "PSC_N",
+    "9": "PSC",
+    "10": "PSC",
+    "11": null,
+    "12": "GND",
+    "13": "GND",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C18",
+   "peca": "C",
+   "placa": "TECLADO",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U19",
+   "peca": "74HCT74",
+   "placa": "TECLADO",
+   "valor": "74HCT74",
+   "redes": {
+    "1": "+5V",
+    "2": "K_D",
+    "3": "PSC_N",
+    "4": "+5V",
+    "5": "K_S",
+    "6": "K_S_N",
+    "7": "GND",
+    "8": "READY_N",
+    "9": "KEY_READY",
+    "10": "+5V",
+    "11": "K_S",
+    "12": "+5V",
+    "13": "KO_N",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C19",
+   "peca": "C",
+   "placa": "TECLADO",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U20",
+   "peca": "X28C256",
+   "placa": "TECLADO",
+   "valor": "X28C256",
+   "redes": {
+    "1": "GND",
+    "2": "GND",
+    "3": "FN_N",
+    "4": "SHIFT_N",
+    "5": "KA5",
+    "6": "KA4",
+    "7": "KA3",
+    "8": "KA2",
+    "9": "KA1",
+    "10": "KA0",
+    "11": "BUS0",
+    "12": "BUS1",
+    "13": "BUS2",
+    "14": "GND",
+    "15": "BUS3",
+    "16": "BUS4",
+    "17": "BUS5",
+    "18": "BUS6",
+    "19": "BUS7",
+    "20": "GND",
+    "21": "GND",
+    "22": "KO_N",
+    "23": "GND",
+    "24": "GND",
+    "25": "GND",
+    "26": "GND",
+    "27": "+5V",
+    "28": "+5V"
+   }
+  },
+  {
+   "ref": "C20",
+   "peca": "C",
+   "placa": "TECLADO",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "RN1",
+   "peca": "R_NET9",
+   "placa": "TECLADO",
+   "valor": "10k",
+   "redes": {
+    "1": "+5V",
+    "2": "COL0",
+    "3": "COL1",
+    "4": "COL2",
+    "5": "COL3",
+    "6": "COL4",
+    "7": "SHIFT_N",
+    "8": "FN_N",
+    "9": "HIT_N"
+   }
+  },
+  {
+   "ref": "K00",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "q",
+   "redes": {
+    "1": "ROW0",
+    "2": "COL0"
+   }
+  },
+  {
+   "ref": "K01",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "w",
+   "redes": {
+    "1": "ROW0",
+    "2": "COL1"
+   }
+  },
+  {
+   "ref": "K02",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "e",
+   "redes": {
+    "1": "ROW0",
+    "2": "COL2"
+   }
+  },
+  {
+   "ref": "K03",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "r",
+   "redes": {
+    "1": "ROW0",
+    "2": "COL3"
+   }
+  },
+  {
+   "ref": "K04",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "t",
+   "redes": {
+    "1": "ROW0",
+    "2": "COL4"
+   }
+  },
+  {
+   "ref": "K05",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "y",
+   "redes": {
+    "1": "ROW1",
+    "2": "COL0"
+   }
+  },
+  {
+   "ref": "K06",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "u",
+   "redes": {
+    "1": "ROW1",
+    "2": "COL1"
+   }
+  },
+  {
+   "ref": "K07",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "i",
+   "redes": {
+    "1": "ROW1",
+    "2": "COL2"
+   }
+  },
+  {
+   "ref": "K08",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "o",
+   "redes": {
+    "1": "ROW1",
+    "2": "COL3"
+   }
+  },
+  {
+   "ref": "K09",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "p",
+   "redes": {
+    "1": "ROW1",
+    "2": "COL4"
+   }
+  },
+  {
+   "ref": "K10",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "a",
+   "redes": {
+    "1": "ROW2",
+    "2": "COL0"
+   }
+  },
+  {
+   "ref": "K11",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "s",
+   "redes": {
+    "1": "ROW2",
+    "2": "COL1"
+   }
+  },
+  {
+   "ref": "K12",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "d",
+   "redes": {
+    "1": "ROW2",
+    "2": "COL2"
+   }
+  },
+  {
+   "ref": "K13",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "f",
+   "redes": {
+    "1": "ROW2",
+    "2": "COL3"
+   }
+  },
+  {
+   "ref": "K14",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "g",
+   "redes": {
+    "1": "ROW2",
+    "2": "COL4"
+   }
+  },
+  {
+   "ref": "K15",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "h",
+   "redes": {
+    "1": "ROW3",
+    "2": "COL0"
+   }
+  },
+  {
+   "ref": "K16",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "j",
+   "redes": {
+    "1": "ROW3",
+    "2": "COL1"
+   }
+  },
+  {
+   "ref": "K17",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "k",
+   "redes": {
+    "1": "ROW3",
+    "2": "COL2"
+   }
+  },
+  {
+   "ref": "K18",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "l",
+   "redes": {
+    "1": "ROW3",
+    "2": "COL3"
+   }
+  },
+  {
+   "ref": "K19",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "apaga",
+   "redes": {
+    "1": "ROW3",
+    "2": "COL4"
+   }
+  },
+  {
+   "ref": "K20",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "z",
+   "redes": {
+    "1": "ROW4",
+    "2": "COL0"
+   }
+  },
+  {
+   "ref": "K21",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "x",
+   "redes": {
+    "1": "ROW4",
+    "2": "COL1"
+   }
+  },
+  {
+   "ref": "K22",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "c",
+   "redes": {
+    "1": "ROW4",
+    "2": "COL2"
+   }
+  },
+  {
+   "ref": "K23",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "v",
+   "redes": {
+    "1": "ROW4",
+    "2": "COL3"
+   }
+  },
+  {
+   "ref": "K24",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "b",
+   "redes": {
+    "1": "ROW4",
+    "2": "COL4"
+   }
+  },
+  {
+   "ref": "K25",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "n",
+   "redes": {
+    "1": "ROW5",
+    "2": "COL0"
+   }
+  },
+  {
+   "ref": "K26",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "m",
+   "redes": {
+    "1": "ROW5",
+    "2": "COL1"
+   }
+  },
+  {
+   "ref": "K27",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": ",",
+   "redes": {
+    "1": "ROW5",
+    "2": "COL2"
+   }
+  },
+  {
+   "ref": "K28",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": ".",
+   "redes": {
+    "1": "ROW5",
+    "2": "COL3"
+   }
+  },
+  {
+   "ref": "K29",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "enter",
+   "redes": {
+    "1": "ROW5",
+    "2": "COL4"
+   }
+  },
+  {
+   "ref": "K32",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "Esc",
+   "redes": {
+    "1": "ROW6",
+    "2": "COL2"
+   }
+  },
+  {
+   "ref": "K33",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "Espaço",
+   "redes": {
+    "1": "ROW6",
+    "2": "COL3"
+   }
+  },
+  {
+   "ref": "K36",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "←",
+   "redes": {
+    "1": "ROW7",
+    "2": "COL1"
+   }
+  },
+  {
+   "ref": "K37",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "↑",
+   "redes": {
+    "1": "ROW7",
+    "2": "COL2"
+   }
+  },
+  {
+   "ref": "K38",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "↓",
+   "redes": {
+    "1": "ROW7",
+    "2": "COL3"
+   }
+  },
+  {
+   "ref": "K39",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "→",
+   "redes": {
+    "1": "ROW7",
+    "2": "COL4"
+   }
+  },
+  {
+   "ref": "K_SHIFT",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "Shift",
+   "redes": {
+    "1": "SHIFT_N",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "K_FN",
+   "peca": "SW",
+   "placa": "PAINEL",
+   "valor": "Fn",
+   "redes": {
+    "1": "FN_N",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U21",
+   "peca": "74HCT377",
+   "placa": "REGISTRADORES",
+   "valor": "74HCT377",
+   "redes": {
+    "1": "AI_N",
+    "2": "RA0",
+    "3": "BUS0",
+    "4": "BUS1",
+    "5": "RA1",
+    "6": "RA2",
+    "7": "BUS2",
+    "8": "BUS3",
+    "9": "RA3",
+    "10": "GND",
+    "11": "QB",
+    "12": "RA4",
+    "13": "BUS4",
+    "14": "BUS5",
+    "15": "RA5",
+    "16": "RA6",
+    "17": "BUS6",
+    "18": "BUS7",
+    "19": "RA7",
+    "20": "+5V"
+   }
+  },
+  {
+   "ref": "C21",
+   "peca": "C",
+   "placa": "REGISTRADORES",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U22",
+   "peca": "74LS241",
+   "placa": "REGISTRADORES",
+   "valor": "74LS241",
+   "redes": {
+    "1": "AO_N",
+    "2": "RA0",
+    "3": "BUS7",
+    "4": "RA1",
+    "5": "BUS6",
+    "6": "RA2",
+    "7": "BUS5",
+    "8": "RA3",
+    "9": "BUS4",
+    "10": "GND",
+    "11": "RA4",
+    "12": "BUS3",
+    "13": "RA5",
+    "14": "BUS2",
+    "15": "RA6",
+    "16": "BUS1",
+    "17": "RA7",
+    "18": "BUS0",
+    "19": "AO2",
+    "20": "+5V"
+   }
+  },
+  {
+   "ref": "C22",
+   "peca": "C",
+   "placa": "REGISTRADORES",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U23",
+   "peca": "74HCT377",
+   "placa": "REGISTRADORES",
+   "valor": "74HCT377",
+   "redes": {
+    "1": "BI_N",
+    "2": "RB0",
+    "3": "BUS0",
+    "4": "BUS1",
+    "5": "RB1",
+    "6": "RB2",
+    "7": "BUS2",
+    "8": "BUS3",
+    "9": "RB3",
+    "10": "GND",
+    "11": "QB",
+    "12": "RB4",
+    "13": "BUS4",
+    "14": "BUS5",
+    "15": "RB5",
+    "16": "RB6",
+    "17": "BUS6",
+    "18": "BUS7",
+    "19": "RB7",
+    "20": "+5V"
+   }
+  },
+  {
+   "ref": "C23",
+   "peca": "C",
+   "placa": "REGISTRADORES",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U24",
+   "peca": "74HCT377",
+   "placa": "REGISTRADORES",
+   "valor": "74HCT377",
+   "redes": {
+    "1": "BKI_N",
+    "2": "BKN0",
+    "3": "BUS0",
+    "4": "BUS1",
+    "5": "BKN1",
+    "6": "BKN2",
+    "7": "BUS2",
+    "8": "BUS3",
+    "9": "BKN3",
+    "10": "GND",
+    "11": "QB",
+    "12": "BKN4",
+    "13": "BUS4",
+    "14": "BUS5",
+    "15": "BKN5",
+    "16": "BKN6",
+    "17": "BUS6",
+    "18": "GND",
+    "19": null,
+    "20": "+5V"
+   }
+  },
+  {
+   "ref": "C24",
+   "peca": "C",
+   "placa": "REGISTRADORES",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U25",
+   "peca": "74HCT377",
+   "placa": "REGISTRADORES",
+   "valor": "74HCT377",
+   "redes": {
+    "1": "J_N",
+    "2": "BANK0",
+    "3": "BKN0",
+    "4": "BKN1",
+    "5": "BANK1",
+    "6": "BANK2",
+    "7": "BKN2",
+    "8": "BKN3",
+    "9": "BANK3",
+    "10": "GND",
+    "11": "QA_N",
+    "12": "BANK4",
+    "13": "BKN4",
+    "14": "BKN5",
+    "15": "BANK5",
+    "16": "BANK6",
+    "17": "BKN6",
+    "18": "GND",
+    "19": null,
+    "20": "+5V"
+   }
+  },
+  {
+   "ref": "C25",
+   "peca": "C",
+   "placa": "REGISTRADORES",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U26",
+   "peca": "74HC386",
+   "placa": "ALU_BAIXA",
+   "valor": "74HC386",
+   "redes": {
+    "1": "RB0",
+    "2": "SU",
+    "3": "BP0",
+    "4": "BP1",
+    "5": "RB1",
+    "6": "SU",
+    "7": "GND",
+    "8": "RB2",
+    "9": "SU",
+    "10": "BP2",
+    "11": "BP3",
+    "12": "RB3",
+    "13": "SU",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C26",
+   "peca": "C",
+   "placa": "ALU_BAIXA",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U27",
+   "peca": "74HC386",
+   "placa": "ALU_BAIXA",
+   "valor": "74HC386",
+   "redes": {
+    "1": "RA0",
+    "2": "BP0",
+    "3": "AX0",
+    "4": "AX1",
+    "5": "RA1",
+    "6": "BP1",
+    "7": "GND",
+    "8": "RA2",
+    "9": "BP2",
+    "10": "AX2",
+    "11": "AX3",
+    "12": "RA3",
+    "13": "BP3",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C27",
+   "peca": "C",
+   "placa": "ALU_BAIXA",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U28",
+   "peca": "74HC386",
+   "placa": "ALU_BAIXA",
+   "valor": "74HC386",
+   "redes": {
+    "1": "AX0",
+    "2": "CIN",
+    "3": "SUM0",
+    "4": "SUM1",
+    "5": "AX1",
+    "6": "CY1",
+    "7": "GND",
+    "8": "AX2",
+    "9": "CY2",
+    "10": "SUM2",
+    "11": "SUM3",
+    "12": "AX3",
+    "13": "CY3",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C28",
+   "peca": "C",
+   "placa": "ALU_BAIXA",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U29",
+   "peca": "74HC132",
+   "placa": "ALU_BAIXA",
+   "valor": "74HC132",
+   "redes": {
+    "1": "RA0",
+    "2": "BP0",
+    "3": "NA0",
+    "4": "RA1",
+    "5": "BP1",
+    "6": "NA1",
+    "7": "GND",
+    "8": "NA2",
+    "9": "RA2",
+    "10": "BP2",
+    "11": "NA3",
+    "12": "RA3",
+    "13": "BP3",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C29",
+   "peca": "C",
+   "placa": "ALU_BAIXA",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U30",
+   "peca": "74HC132",
+   "placa": "ALU_BAIXA",
+   "valor": "74HC132",
+   "redes": {
+    "1": "CIN",
+    "2": "AX0",
+    "3": "NC0",
+    "4": "CY1",
+    "5": "AX1",
+    "6": "NC1",
+    "7": "GND",
+    "8": "NC2",
+    "9": "CY2",
+    "10": "AX2",
+    "11": "NC3",
+    "12": "CY3",
+    "13": "AX3",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C30",
+   "peca": "C",
+   "placa": "ALU_BAIXA",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U31",
+   "peca": "74HC132",
+   "placa": "ALU_BAIXA",
+   "valor": "74HC132",
+   "redes": {
+    "1": "NA0",
+    "2": "NC0",
+    "3": "CY1",
+    "4": "NA1",
+    "5": "NC1",
+    "6": "CY2",
+    "7": "GND",
+    "8": "CY3",
+    "9": "NA2",
+    "10": "NC2",
+    "11": "CY4",
+    "12": "NA3",
+    "13": "NC3",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C31",
+   "peca": "C",
+   "placa": "ALU_BAIXA",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U32",
+   "peca": "74HCT05",
+   "placa": "ALU_BAIXA",
+   "valor": "74HCT05",
+   "redes": {
+    "1": "BUS0",
+    "2": "ZERO",
+    "3": "BUS1",
+    "4": "ZERO",
+    "5": "BUS2",
+    "6": "ZERO",
+    "7": "GND",
+    "8": "ZERO",
+    "9": "BUS3",
+    "10": null,
+    "11": "GND",
+    "12": null,
+    "13": "GND",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C32",
+   "peca": "C",
+   "placa": "ALU_BAIXA",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U33",
+   "peca": "74HC386",
+   "placa": "ALU_ALTA",
+   "valor": "74HC386",
+   "redes": {
+    "1": "RB4",
+    "2": "SU",
+    "3": "BP4",
+    "4": "BP5",
+    "5": "RB5",
+    "6": "SU",
+    "7": "GND",
+    "8": "RB6",
+    "9": "SU",
+    "10": "BP6",
+    "11": "BP7",
+    "12": "RB7",
+    "13": "SU",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C33",
+   "peca": "C",
+   "placa": "ALU_ALTA",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U34",
+   "peca": "74HC386",
+   "placa": "ALU_ALTA",
+   "valor": "74HC386",
+   "redes": {
+    "1": "RA4",
+    "2": "BP4",
+    "3": "AX4",
+    "4": "AX5",
+    "5": "RA5",
+    "6": "BP5",
+    "7": "GND",
+    "8": "RA6",
+    "9": "BP6",
+    "10": "AX6",
+    "11": "AX7",
+    "12": "RA7",
+    "13": "BP7",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C34",
+   "peca": "C",
+   "placa": "ALU_ALTA",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U35",
+   "peca": "74HC386",
+   "placa": "ALU_ALTA",
+   "valor": "74HC386",
+   "redes": {
+    "1": "AX4",
+    "2": "CY4",
+    "3": "SUM4",
+    "4": "SUM5",
+    "5": "AX5",
+    "6": "CY5",
+    "7": "GND",
+    "8": "AX6",
+    "9": "CY6",
+    "10": "SUM6",
+    "11": "SUM7",
+    "12": "AX7",
+    "13": "CY7",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C35",
+   "peca": "C",
+   "placa": "ALU_ALTA",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U36",
+   "peca": "74HC132",
+   "placa": "ALU_ALTA",
+   "valor": "74HC132",
+   "redes": {
+    "1": "RA4",
+    "2": "BP4",
+    "3": "NA4",
+    "4": "RA5",
+    "5": "BP5",
+    "6": "NA5",
+    "7": "GND",
+    "8": "NA6",
+    "9": "RA6",
+    "10": "BP6",
+    "11": "NA7",
+    "12": "RA7",
+    "13": "BP7",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C36",
+   "peca": "C",
+   "placa": "ALU_ALTA",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U37",
+   "peca": "74HC132",
+   "placa": "ALU_ALTA",
+   "valor": "74HC132",
+   "redes": {
+    "1": "CY4",
+    "2": "AX4",
+    "3": "NC4",
+    "4": "CY5",
+    "5": "AX5",
+    "6": "NC5",
+    "7": "GND",
+    "8": "NC6",
+    "9": "CY6",
+    "10": "AX6",
+    "11": "NC7",
+    "12": "CY7",
+    "13": "AX7",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C37",
+   "peca": "C",
+   "placa": "ALU_ALTA",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U38",
+   "peca": "74HC132",
+   "placa": "ALU_ALTA",
+   "valor": "74HC132",
+   "redes": {
+    "1": "NA4",
+    "2": "NC4",
+    "3": "CY5",
+    "4": "NA5",
+    "5": "NC5",
+    "6": "CY6",
+    "7": "GND",
+    "8": "CY7",
+    "9": "NA6",
+    "10": "NC6",
+    "11": "CY8",
+    "12": "NA7",
+    "13": "NC7",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C38",
+   "peca": "C",
+   "placa": "ALU_ALTA",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U39",
+   "peca": "74HCT05",
+   "placa": "ALU_ALTA",
+   "valor": "74HCT05",
+   "redes": {
+    "1": "BUS4",
+    "2": "ZERO",
+    "3": "BUS5",
+    "4": "ZERO",
+    "5": "BUS6",
+    "6": "ZERO",
+    "7": "GND",
+    "8": "ZERO",
+    "9": "BUS7",
+    "10": "LCD1_E",
+    "11": "E1_N",
+    "12": "LCD2_E",
+    "13": "E2_N",
+    "14": "+5V"
+   }
+  },
+  {
+   "ref": "C39",
+   "peca": "C",
+   "placa": "ALU_ALTA",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "R8",
+   "peca": "R",
+   "placa": "ALU_ALTA",
+   "valor": "1k",
+   "redes": {
+    "1": "+5V",
+    "2": "LCD1_E"
+   }
+  },
+  {
+   "ref": "R9",
+   "peca": "R",
+   "placa": "ALU_ALTA",
+   "valor": "1k",
+   "redes": {
+    "1": "+5V",
+    "2": "LCD2_E"
+   }
+  },
+  {
+   "ref": "R10",
+   "peca": "R",
+   "placa": "ALU_BAIXA",
+   "valor": "1k",
+   "redes": {
+    "1": "+5V",
+    "2": "ZERO"
+   }
+  },
+  {
+   "ref": "U40",
+   "peca": "74HC253",
+   "placa": "SAIDA_FLAGS",
+   "valor": "74HC253",
+   "redes": {
+    "1": "EO_N",
+    "2": "OP1",
+    "3": "BP0",
+    "4": "NA0",
+    "5": "AX0",
+    "6": "SUM0",
+    "7": "BUS0",
+    "8": "GND",
+    "9": "BUS1",
+    "10": "SUM1",
+    "11": "AX1",
+    "12": "NA1",
+    "13": "BP1",
+    "14": "OP0",
+    "15": "EO_N",
+    "16": "+5V"
+   }
+  },
+  {
+   "ref": "C40",
+   "peca": "C",
+   "placa": "SAIDA_FLAGS",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U41",
+   "peca": "74HC253",
+   "placa": "SAIDA_FLAGS",
+   "valor": "74HC253",
+   "redes": {
+    "1": "EO_N",
+    "2": "OP1",
+    "3": "BP2",
+    "4": "NA2",
+    "5": "AX2",
+    "6": "SUM2",
+    "7": "BUS2",
+    "8": "GND",
+    "9": "BUS3",
+    "10": "SUM3",
+    "11": "AX3",
+    "12": "NA3",
+    "13": "BP3",
+    "14": "OP0",
+    "15": "EO_N",
+    "16": "+5V"
+   }
+  },
+  {
+   "ref": "C41",
+   "peca": "C",
+   "placa": "SAIDA_FLAGS",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U42",
+   "peca": "74HC253",
+   "placa": "SAIDA_FLAGS",
+   "valor": "74HC253",
+   "redes": {
+    "1": "EO_N",
+    "2": "OP1",
+    "3": "BP4",
+    "4": "NA4",
+    "5": "AX4",
+    "6": "SUM4",
+    "7": "BUS4",
+    "8": "GND",
+    "9": "BUS5",
+    "10": "SUM5",
+    "11": "AX5",
+    "12": "NA5",
+    "13": "BP5",
+    "14": "OP0",
+    "15": "EO_N",
+    "16": "+5V"
+   }
+  },
+  {
+   "ref": "C42",
+   "peca": "C",
+   "placa": "SAIDA_FLAGS",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U43",
+   "peca": "74HC253",
+   "placa": "SAIDA_FLAGS",
+   "valor": "74HC253",
+   "redes": {
+    "1": "EO_N",
+    "2": "OP1",
+    "3": "BP6",
+    "4": "NA6",
+    "5": "AX6",
+    "6": "SUM6",
+    "7": "BUS6",
+    "8": "GND",
+    "9": "BUS7",
+    "10": "SUM7",
+    "11": "AX7",
+    "12": "NA7",
+    "13": "BP7",
+    "14": "OP0",
+    "15": "EO_N",
+    "16": "+5V"
+   }
+  },
+  {
+   "ref": "C43",
+   "peca": "C",
+   "placa": "SAIDA_FLAGS",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "U44",
+   "peca": "74HCT377",
+   "placa": "SAIDA_FLAGS",
+   "valor": "74HCT377",
+   "redes": {
+    "1": "FI_N",
+    "2": "FLAG_C",
+    "3": "CY8",
+    "4": "ZERO",
+    "5": "FLAG_Z",
+    "6": null,
+    "7": "GND",
+    "8": "GND",
+    "9": null,
+    "10": "GND",
+    "11": "QB",
+    "12": null,
+    "13": "GND",
+    "14": "GND",
+    "15": null,
+    "16": null,
+    "17": "GND",
+    "18": "GND",
+    "19": null,
+    "20": "+5V"
+   }
+  },
+  {
+   "ref": "C44",
+   "peca": "C",
+   "placa": "SAIDA_FLAGS",
+   "valor": "100nF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "RN2",
+   "peca": "R_NET9",
+   "placa": "BARRAMENTO",
+   "valor": "10k",
+   "redes": {
+    "1": "+5V",
+    "2": "BUS0",
+    "3": "BUS1",
+    "4": "BUS2",
+    "5": "BUS3",
+    "6": "BUS4",
+    "7": "BUS5",
+    "8": "BUS6",
+    "9": "BUS7"
+   }
+  },
+  {
+   "ref": "LCD1",
+   "peca": "LCD2004",
+   "placa": "BARRAMENTO",
+   "valor": "LCD 20x4 principal",
+   "redes": {
+    "1": "GND",
+    "2": "+5V",
+    "3": "V0_1",
+    "4": "RS",
+    "5": "RW",
+    "6": "LCD1_E",
+    "7": "BUS0",
+    "8": "BUS1",
+    "9": "BUS2",
+    "10": "BUS3",
+    "11": "BUS4",
+    "12": "BUS5",
+    "13": "BUS6",
+    "14": "BUS7",
+    "15": "BL1",
+    "16": "GND"
+   }
+  },
+  {
+   "ref": "RV2",
+   "peca": "R_POT",
+   "placa": "BARRAMENTO",
+   "valor": "10k",
+   "redes": {
+    "1": "+5V",
+    "2": "V0_1",
+    "3": "GND"
+   }
+  },
+  {
+   "ref": "R11",
+   "peca": "R",
+   "placa": "BARRAMENTO",
+   "valor": "47",
+   "redes": {
+    "1": "+5V",
+    "2": "BL1"
+   }
+  },
+  {
+   "ref": "LCD2",
+   "peca": "LCD2004",
+   "placa": "BARRAMENTO",
+   "valor": "LCD 20x4 RAM",
+   "redes": {
+    "1": "GND",
+    "2": "+5V",
+    "3": "V0_2",
+    "4": "RS",
+    "5": "RW",
+    "6": "LCD2_E",
+    "7": "BUS0",
+    "8": "BUS1",
+    "9": "BUS2",
+    "10": "BUS3",
+    "11": "BUS4",
+    "12": "BUS5",
+    "13": "BUS6",
+    "14": "BUS7",
+    "15": "BL2",
+    "16": "GND"
+   }
+  },
+  {
+   "ref": "RV3",
+   "peca": "R_POT",
+   "placa": "BARRAMENTO",
+   "valor": "10k",
+   "redes": {
+    "1": "+5V",
+    "2": "V0_2",
+    "3": "GND"
+   }
+  },
+  {
+   "ref": "R12",
+   "peca": "R",
+   "placa": "BARRAMENTO",
+   "valor": "47",
+   "redes": {
+    "1": "+5V",
+    "2": "BL2"
+   }
+  },
+  {
+   "ref": "D_RA0",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RA0",
+   "redes": {
+    "1": "LEDK_RA0",
+    "2": "RA0"
+   }
+  },
+  {
+   "ref": "D_RA1",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RA1",
+   "redes": {
+    "1": "LEDK_RA1",
+    "2": "RA1"
+   }
+  },
+  {
+   "ref": "D_RA2",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RA2",
+   "redes": {
+    "1": "LEDK_RA2",
+    "2": "RA2"
+   }
+  },
+  {
+   "ref": "D_RA3",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RA3",
+   "redes": {
+    "1": "LEDK_RA3",
+    "2": "RA3"
+   }
+  },
+  {
+   "ref": "D_RA4",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RA4",
+   "redes": {
+    "1": "LEDK_RA4",
+    "2": "RA4"
+   }
+  },
+  {
+   "ref": "D_RA5",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RA5",
+   "redes": {
+    "1": "LEDK_RA5",
+    "2": "RA5"
+   }
+  },
+  {
+   "ref": "D_RA6",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RA6",
+   "redes": {
+    "1": "LEDK_RA6",
+    "2": "RA6"
+   }
+  },
+  {
+   "ref": "D_RA7",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RA7",
+   "redes": {
+    "1": "LEDK_RA7",
+    "2": "RA7"
+   }
+  },
+  {
+   "ref": "RN3",
+   "peca": "R_NET9",
+   "placa": "REGISTRADORES",
+   "valor": "1k",
+   "redes": {
+    "1": "GND",
+    "2": "LEDK_RA0",
+    "3": "LEDK_RA1",
+    "4": "LEDK_RA2",
+    "5": "LEDK_RA3",
+    "6": "LEDK_RA4",
+    "7": "LEDK_RA5",
+    "8": "LEDK_RA6",
+    "9": "LEDK_RA7"
+   }
+  },
+  {
+   "ref": "D_RB0",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RB0",
+   "redes": {
+    "1": "LEDK_RB0",
+    "2": "RB0"
+   }
+  },
+  {
+   "ref": "D_RB1",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RB1",
+   "redes": {
+    "1": "LEDK_RB1",
+    "2": "RB1"
+   }
+  },
+  {
+   "ref": "D_RB2",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RB2",
+   "redes": {
+    "1": "LEDK_RB2",
+    "2": "RB2"
+   }
+  },
+  {
+   "ref": "D_RB3",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RB3",
+   "redes": {
+    "1": "LEDK_RB3",
+    "2": "RB3"
+   }
+  },
+  {
+   "ref": "D_RB4",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RB4",
+   "redes": {
+    "1": "LEDK_RB4",
+    "2": "RB4"
+   }
+  },
+  {
+   "ref": "D_RB5",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RB5",
+   "redes": {
+    "1": "LEDK_RB5",
+    "2": "RB5"
+   }
+  },
+  {
+   "ref": "D_RB6",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RB6",
+   "redes": {
+    "1": "LEDK_RB6",
+    "2": "RB6"
+   }
+  },
+  {
+   "ref": "D_RB7",
+   "peca": "LED",
+   "placa": "REGISTRADORES",
+   "valor": "RB7",
+   "redes": {
+    "1": "LEDK_RB7",
+    "2": "RB7"
+   }
+  },
+  {
+   "ref": "RN4",
+   "peca": "R_NET9",
+   "placa": "REGISTRADORES",
+   "valor": "1k",
+   "redes": {
+    "1": "GND",
+    "2": "LEDK_RB0",
+    "3": "LEDK_RB1",
+    "4": "LEDK_RB2",
+    "5": "LEDK_RB3",
+    "6": "LEDK_RB4",
+    "7": "LEDK_RB5",
+    "8": "LEDK_RB6",
+    "9": "LEDK_RB7"
+   }
+  },
+  {
+   "ref": "D_PC0",
+   "peca": "LED",
+   "placa": "PC_ROM",
+   "valor": "PC0",
+   "redes": {
+    "1": "LEDK_PC0",
+    "2": "PC0"
+   }
+  },
+  {
+   "ref": "D_PC1",
+   "peca": "LED",
+   "placa": "PC_ROM",
+   "valor": "PC1",
+   "redes": {
+    "1": "LEDK_PC1",
+    "2": "PC1"
+   }
+  },
+  {
+   "ref": "D_PC2",
+   "peca": "LED",
+   "placa": "PC_ROM",
+   "valor": "PC2",
+   "redes": {
+    "1": "LEDK_PC2",
+    "2": "PC2"
+   }
+  },
+  {
+   "ref": "D_PC3",
+   "peca": "LED",
+   "placa": "PC_ROM",
+   "valor": "PC3",
+   "redes": {
+    "1": "LEDK_PC3",
+    "2": "PC3"
+   }
+  },
+  {
+   "ref": "D_PC4",
+   "peca": "LED",
+   "placa": "PC_ROM",
+   "valor": "PC4",
+   "redes": {
+    "1": "LEDK_PC4",
+    "2": "PC4"
+   }
+  },
+  {
+   "ref": "D_PC5",
+   "peca": "LED",
+   "placa": "PC_ROM",
+   "valor": "PC5",
+   "redes": {
+    "1": "LEDK_PC5",
+    "2": "PC5"
+   }
+  },
+  {
+   "ref": "D_PC6",
+   "peca": "LED",
+   "placa": "PC_ROM",
+   "valor": "PC6",
+   "redes": {
+    "1": "LEDK_PC6",
+    "2": "PC6"
+   }
+  },
+  {
+   "ref": "D_PC7",
+   "peca": "LED",
+   "placa": "PC_ROM",
+   "valor": "PC7",
+   "redes": {
+    "1": "LEDK_PC7",
+    "2": "PC7"
+   }
+  },
+  {
+   "ref": "RN5",
+   "peca": "R_NET9",
+   "placa": "PC_ROM",
+   "valor": "1k",
+   "redes": {
+    "1": "GND",
+    "2": "LEDK_PC0",
+    "3": "LEDK_PC1",
+    "4": "LEDK_PC2",
+    "5": "LEDK_PC3",
+    "6": "LEDK_PC4",
+    "7": "LEDK_PC5",
+    "8": "LEDK_PC6",
+    "9": "LEDK_PC7"
+   }
+  },
+  {
+   "ref": "D_IR0",
+   "peca": "LED",
+   "placa": "CONTROLE",
+   "valor": "IR0",
+   "redes": {
+    "1": "LEDK_IR0",
+    "2": "IR0"
+   }
+  },
+  {
+   "ref": "D_IR1",
+   "peca": "LED",
+   "placa": "CONTROLE",
+   "valor": "IR1",
+   "redes": {
+    "1": "LEDK_IR1",
+    "2": "IR1"
+   }
+  },
+  {
+   "ref": "D_IR2",
+   "peca": "LED",
+   "placa": "CONTROLE",
+   "valor": "IR2",
+   "redes": {
+    "1": "LEDK_IR2",
+    "2": "IR2"
+   }
+  },
+  {
+   "ref": "D_IR3",
+   "peca": "LED",
+   "placa": "CONTROLE",
+   "valor": "IR3",
+   "redes": {
+    "1": "LEDK_IR3",
+    "2": "IR3"
+   }
+  },
+  {
+   "ref": "D_IR4",
+   "peca": "LED",
+   "placa": "CONTROLE",
+   "valor": "IR4",
+   "redes": {
+    "1": "LEDK_IR4",
+    "2": "IR4"
+   }
+  },
+  {
+   "ref": "D_IR5",
+   "peca": "LED",
+   "placa": "CONTROLE",
+   "valor": "IR5",
+   "redes": {
+    "1": "LEDK_IR5",
+    "2": "IR5"
+   }
+  },
+  {
+   "ref": "D_IR6",
+   "peca": "LED",
+   "placa": "CONTROLE",
+   "valor": "IR6",
+   "redes": {
+    "1": "LEDK_IR6",
+    "2": "IR6"
+   }
+  },
+  {
+   "ref": "D_IR7",
+   "peca": "LED",
+   "placa": "CONTROLE",
+   "valor": "IR7",
+   "redes": {
+    "1": "LEDK_IR7",
+    "2": "IR7"
+   }
+  },
+  {
+   "ref": "RN6",
+   "peca": "R_NET9",
+   "placa": "CONTROLE",
+   "valor": "1k",
+   "redes": {
+    "1": "GND",
+    "2": "LEDK_IR0",
+    "3": "LEDK_IR1",
+    "4": "LEDK_IR2",
+    "5": "LEDK_IR3",
+    "6": "LEDK_IR4",
+    "7": "LEDK_IR5",
+    "8": "LEDK_IR6",
+    "9": "LEDK_IR7"
+   }
+  },
+  {
+   "ref": "D_STEP0",
+   "peca": "LED",
+   "placa": "RELOGIO",
+   "valor": "STEP0",
+   "redes": {
+    "1": "LEDK_STEP0",
+    "2": "STEP0"
+   }
+  },
+  {
+   "ref": "D_STEP1",
+   "peca": "LED",
+   "placa": "RELOGIO",
+   "valor": "STEP1",
+   "redes": {
+    "1": "LEDK_STEP1",
+    "2": "STEP1"
+   }
+  },
+  {
+   "ref": "D_STEP2",
+   "peca": "LED",
+   "placa": "RELOGIO",
+   "valor": "STEP2",
+   "redes": {
+    "1": "LEDK_STEP2",
+    "2": "STEP2"
+   }
+  },
+  {
+   "ref": "D_QA",
+   "peca": "LED",
+   "placa": "RELOGIO",
+   "valor": "QA",
+   "redes": {
+    "1": "LEDK_QA",
+    "2": "QA"
+   }
+  },
+  {
+   "ref": "D_QB",
+   "peca": "LED",
+   "placa": "RELOGIO",
+   "valor": "QB",
+   "redes": {
+    "1": "LEDK_QB",
+    "2": "QB"
+   }
+  },
+  {
+   "ref": "D_FLAG_C",
+   "peca": "LED",
+   "placa": "RELOGIO",
+   "valor": "FLAG_C",
+   "redes": {
+    "1": "LEDK_FLAG_C",
+    "2": "FLAG_C"
+   }
+  },
+  {
+   "ref": "D_FLAG_Z",
+   "peca": "LED",
+   "placa": "RELOGIO",
+   "valor": "FLAG_Z",
+   "redes": {
+    "1": "LEDK_FLAG_Z",
+    "2": "FLAG_Z"
+   }
+  },
+  {
+   "ref": "D_KEY_READY",
+   "peca": "LED",
+   "placa": "RELOGIO",
+   "valor": "KEY_READY",
+   "redes": {
+    "1": "LEDK_KEY_READY",
+    "2": "KEY_READY"
+   }
+  },
+  {
+   "ref": "RN7",
+   "peca": "R_NET9",
+   "placa": "RELOGIO",
+   "valor": "1k",
+   "redes": {
+    "1": "GND",
+    "2": "LEDK_STEP0",
+    "3": "LEDK_STEP1",
+    "4": "LEDK_STEP2",
+    "5": "LEDK_QA",
+    "6": "LEDK_QB",
+    "7": "LEDK_FLAG_C",
+    "8": "LEDK_FLAG_Z",
+    "9": "LEDK_KEY_READY"
+   }
+  },
+  {
+   "ref": "J1",
+   "peca": "BORNE2",
+   "placa": "BARRAMENTO",
+   "valor": "5V",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C_BULK",
+   "peca": "CP",
+   "placa": "BARRAMENTO",
+   "valor": "470uF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C_RELOGIO",
+   "peca": "CP",
+   "placa": "RELOGIO",
+   "valor": "100uF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C_PC_ROM",
+   "peca": "CP",
+   "placa": "PC_ROM",
+   "valor": "100uF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C_CONTROLE",
+   "peca": "CP",
+   "placa": "CONTROLE",
+   "valor": "100uF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C_TECLADO",
+   "peca": "CP",
+   "placa": "TECLADO",
+   "valor": "100uF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C_REGISTRADORES",
+   "peca": "CP",
+   "placa": "REGISTRADORES",
+   "valor": "100uF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C_ALU_BAIXA",
+   "peca": "CP",
+   "placa": "ALU_BAIXA",
+   "valor": "100uF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C_ALU_ALTA",
+   "peca": "CP",
+   "placa": "ALU_ALTA",
+   "valor": "100uF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C_SAIDA_FLAGS",
+   "peca": "CP",
+   "placa": "SAIDA_FLAGS",
+   "valor": "100uF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C_BARRAMENTO",
+   "peca": "CP",
+   "placa": "BARRAMENTO",
+   "valor": "100uF",
+   "redes": {
+    "1": "+5V",
+    "2": "GND"
+   }
+  }
+ ]
+}

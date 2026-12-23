@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lista de compras do PC 74xx</title>
+<meta name="claude:search" content="Lista de compras completa para montar um computador de 8 bits com chips 74xx em protoboard, com dois LCDs 20x4. Mostra cada peça com quantidade, preço e loja, o total por loja e por categoria, e botões para copiar a lista de cada loja. Parecida com uma lista de materiais (BOM) de projeto eletrônico.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#17191c;--panel:#22262b;--line:#343a41;--ink:#eceae4;--dim:#9aa1a9;--led:#ff3b30;--ok:#5fd38d;--warn:#ffb020}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:24px}
+h3{font-size:19px}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--dim);max-width:68ch;margin:12px 0 0}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-top:28px}
+.big div{border-top:3px solid var(--line);padding-top:10px}
+.big div:first-child{border-color:var(--led)}
+.big b{display:block;font:700 clamp(28px,4vw,40px)/1.1 "Space Grotesk",sans-serif}
+.big span{color:var(--dim);font-size:15px}
+.bars{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:32px}
+@media(max-width:760px){.bars{grid-template-columns:minmax(0,1fr)}}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 96px;gap:10px;align-items:center;margin-top:10px;font-size:15px}
+.bar div{height:14px;background:#2a2f35;border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--led);border-radius:7px}
+.bar span:last-child{text-align:right;font-family:"JetBrains Mono",monospace}
+.store{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:20px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.head p{margin:4px 0 0;color:var(--dim);font-size:15px}
+.head .tot{font:700 26px "Space Grotesk",sans-serif;text-align:right}
+.head .tot small{display:block;font:400 14px Inter,sans-serif;color:var(--dim)}
+button{height:44px;padding:0 16px;font:600 15px Inter,sans-serif;border-radius:8px;border:1px solid #3d444c;background:#2c3137;color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+.scroll{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:14px}
+td.n{text-align:right;font-family:"JetBrains Mono",monospace;white-space:nowrap}
+td small{display:block;color:var(--dim);font-size:13px}
+tr.cat td{color:var(--warn);font-weight:600;font-size:14px;padding-top:16px}
+.est{color:var(--warn);font-size:13px}
+a{color:#ffb3ad}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-top:20px}
+.notes div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.notes ul{margin:10px 0 0;padding-left:20px;color:var(--dim)}
+.notes li{margin-top:6px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--dim)}.stack td:empty{display:none}.stack tr.cat td{padding-inline-start:0}.stack tr.cat td::before{content:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1 id="titulo">O PC 74xx sai por cerca de R$ 718, mais o frete</h1>
+<p class="lead">Tudo para montar o computador: 45 chips, 2 LCDs 20×4, 10 protoboards, fios, capacitores, resistores, LEDs, fonte, peças do teclado e o gravador das EEPROMs. Preços conferidos em 23/12/2026; cada chip na loja mais barata das três; na Mult e na Proesi, valor no PIX.</p>
+<div class="big" id="big"></div>
+<div class="bars">
+  <div><h3>Por loja</h3><div id="bLoja"></div></div>
+  <div><h3>Por tipo de peça</h3><div id="bCat"></div></div>
+</div>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap">
+<h2>Compras por loja</h2>
+<div id="lojas"></div>
+<div class="notes">
+  <div style="grid-column:1/-1"><h3>As 10 protoboards</h3><ul>
+    <li><b>Relógio e passo:</b> 74HC132, 74HC393, 74LS139, 74LS279, 74HCT74, 74HC161 (passo).</li>
+    <li><b>PC, ROM e retorno:</b> 2× 74HC161, EEPROM do programa, 74HCT574.</li>
+    <li><b>Controle:</b> 74HCT377 do IR e as 3 EEPROMs do microcódigo.</li>
+    <li><b>Leitor do teclado:</b> 74HC393, 74LS156, 74LS251, 74HC132, 74HCT74, EEPROM do teclado.</li>
+    <li><b>Registradores e banco:</b> 74HCT377 de A e de B, 74LS241, 2× 74HCT377 do banco.</li>
+    <li><b>ALU bits 0–3</b> e <b>ALU bits 4–7:</b> 3× 74HC386, 3× 74HC132 e 1× 74HCT05 (detector de zero) em cada.</li>
+    <li><b>Saída da ALU e flags:</b> 4× 74HC253, 74HCT377 (flags).</li>
+    <li><b>Barramento e LCDs:</b> as 8 linhas do barramento com os pull-ups e os dois LCDs encaixados.</li>
+    <li><b>Gravador:</b> Arduino Nano, 2× 74HC595 e o soquete ZIF.</li>
+    <li>Os LEDs ficam nos furos livres da mesma coluna do pino que mostram, sem ocupar colunas extras.</li>
+  </ul></div>
+  <div><h3>Fora da conta</h3><ul>
+    <li>Frete das lojas, que depende do CEP: calcule no carrinho de cada uma.</li>
+    <li>Teclas (keycaps) para os switches, se quiser.</li>
+    <li>Ferramentas: ferro de solda (para as barras de pinos dos LCDs e o teclado), alicate de corte e desencapador.</li>
+  </ul></div>
+  <div><h3>Reserva sugerida</h3><p class="lead" id="res" style="margin-top:10px"></p></div>
+  <div><h3>Para economizar</h3><ul>
+    <li>O Arduino Nano sai por R$ 20 a R$ 30 na Shopee, junto com os switches.</li>
+    <li>Se você já tiver protoboards, o kit de 10 pode ficar menor.</li>
+  </ul></div>
+</div>
+</div></main>
+<script src="dados.js"></script>
+<script>
+{
+  const L = self.LISTA;
+  const $ = (id) => document.getElementById(id);
+  const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const CAT = { chips: 'Chips', montagem: 'Protoboards, fios e fonte', passivos: 'Capacitores, resistores, LEDs e botões', telas: 'Telas', gravador: 'Gravador das EEPROMs', teclado: 'Teclado' };
+  const itens = L.itens.map(([loja, cat, nome, q, p, obs, est]) => ({ loja, cat, nome, q, p, obs, est: !!est, t: q * p }));
+  const soma = (a) => a.reduce((s, i) => s + i.t, 0);
+  const total = soma(itens);
+  const chips = itens.filter((i) => i.cat === 'chips').reduce((s, i) => s + i.q, 0);
+  const estTot = soma(itens.filter((i) => i.est));
+  $('titulo').textContent = 'O PC 74xx sai por cerca de ' + brl(Math.round(total)).replace(',00', '') + ', mais o frete';
+  $('big').innerHTML = [
+    [brl(total), 'total, sem frete'],
+    [brl(soma(itens.filter((i) => i.loja === 'mult'))), 'na Mult, a maior compra'],
+    [chips + ' chips', '43 no PC e 2 no gravador'],
+    [brl(estTot), 'é estimativa (switches e cabo)'],
+  ].map(([b, s]) => '<div><b>' + b + '</b><span>' + s + '</span></div>').join('');
+  function bars(el, groups, label) {
+    const max = Math.max(...groups.map((g) => g[1]));
+    $(el).innerHTML = groups.sort((a, b) => b[1] - a[1]).map(([k, v]) =>
+      '<div class="bar"><span>' + esc(label(k)) + '</span><div><i style="width:' + (v / max * 100).toFixed(1) + '%"></i></div><span>' + brl(v) + '</span></div>').join('');
+  }
+  const by = (key) => Object.entries(itens.reduce((o, i) => ((o[i[key]] = (o[i[key]] || 0) + i.t), o), {}));
+  bars('bLoja', by('loja'), (k) => L.lojas[k].nome);
+  bars('bCat', by('cat'), (k) => CAT[k]);
+
+  $('lojas').innerHTML = Object.entries(L.lojas).map(([id, loja]) => {
+    const li = itens.filter((i) => i.loja === id);
+    const t = soma(li);
+    let rows = '', last = '';
+    for (const i of li) {
+      if (i.cat !== last) { rows += '<tr class="cat"><td colspan="4">' + CAT[i.cat] + '</td></tr>'; last = i.cat; }
+      rows += '<tr><td data-l="Peça">' + esc(i.nome) + (i.est ? ' <span class="est">estimativa</span>' : '') + '<small>' + esc(i.obs) + '</small></td>' +
+        '<td class="n" data-l="Qtd.">' + i.q + '</td><td class="n" data-l="Unidade">' + brl(i.p) + '</td><td class="n" data-l="Total">' + brl(i.t) + '</td></tr>';
+    }
+    const extra = id === 'mult' ? 'No cartão: ' + brl(t / 0.9) : (loja.obs ? loja.obs[0].toUpperCase() + loja.obs.slice(1) : '');
+    const link = loja.site ? '<a href="' + loja.site + '">' + loja.site.replace(/^https:\/\/(www\.)?/, '').replace(/\/.*$/, '') + '</a>' : 'preços não conferidos';
+    return '<section class="store"><div class="head"><div><h3>' + esc(loja.nome) + '</h3><p>' + link + ' · ' + li.length + ' itens</p></div>' +
+      '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button data-copy="' + id + '">Copiar lista</button><div class="tot">' + brl(t) + '<small>' + esc(extra) + '</small></div></div></div>' +
+      '<div class="scroll"><table class="stack"><thead><tr><th>Peça</th><th style="text-align:right">Qtd.</th><th style="text-align:right">Unidade</th><th style="text-align:right">Total</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
+  }).join('');
+
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-copy]');
+    if (!b) return;
+    const id = b.dataset.copy;
+    const txt = L.lojas[id].nome + '\n' + itens.filter((i) => i.loja === id).map((i) => i.q + '× ' + i.nome).join('\n');
+    try { await navigator.clipboard.writeText(txt); b.textContent = 'Copiada'; } catch (err) { b.textContent = 'Não deu para copiar'; }
+    setTimeout(() => { b.textContent = 'Copiar lista'; }, 2000);
+  });
+
+  const r = L.reserva.reduce((s, [, q, p]) => s + q * p, 0);
+  $('res').textContent = 'Mais ' + brl(r) + ': ' + L.reserva.map(([n]) => n).join(', ') +
+    '. São os chips que você mais usa e a EEPROM, para não parar a montagem se um queimar ou vier com defeito.';
+}
+</script>
+</body>
+</html>

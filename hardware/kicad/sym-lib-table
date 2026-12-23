@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "PC74xx")(type "KiCad")(uri "${KIPRJMOD}/PC74xx.kicad_sym")(options "")(descr "Peças do PC 74xx"))
+)

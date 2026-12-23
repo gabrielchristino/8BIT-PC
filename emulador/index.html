@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emulador do PC 74xx</title>
+<meta name="claude:search" content="Emulador de um computador de 8 bits feito com chips 74xx em protoboard, com dois displays de caracteres 20x4: um como tela e outro como memória RAM. Roda o microcódigo, mostra barramento, registradores e sinais de controle, e tem teclado QWERTY, editor de assembly e referência das instruções. Parecido com o computador de 8 bits de Ben Eater.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#17191c;--panel:#22262b;--line:#343a41;--ink:#eceae4;--dim:#9aa1a9;--led:#ff3b30;--led-off:#3a2422;--ok:#5fd38d;--warn:#ffb020;--lcd1:#1f3fd8;--lcd1-on:#f4f7ff;--lcd2:#a9c83a;--lcd2-on:#18210a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}
+h2{font-size:20px;margin-bottom:12px}
+code,pre,textarea,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header p{color:var(--dim);margin:8px 0 0;max-width:70ch}
+.bench{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;margin-top:20px}
+@media(max-width:900px){.bench{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.screens{display:grid;gap:16px}
+.lcd{border-radius:10px;padding:14px;background:#0c0d0f;box-shadow:inset 0 0 0 3px #2b2f34}
+.lcd span{display:block;font-size:13px;color:var(--dim);margin-bottom:6px}
+.lcd canvas{width:100%;height:auto;display:block;border-radius:4px}
+.kb{display:grid;gap:6px;margin-top:16px}
+.kr{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.kb button{height:44px;padding:0 2px;font:600 14px Inter,sans-serif;border-radius:7px;border:1px solid #3d444c;background:#2c3137;color:var(--ink);cursor:pointer;position:relative}
+.kb button small{position:absolute;top:2px;right:5px;font-size:10px;color:var(--warn);font-weight:400}
+.kb button:active,.kb button.on{background:#47505a}
+.kb .mod.on{background:var(--warn);color:#17191c}
+.kb .wide{grid-column:span 2}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl button,.ctl select{height:44px;padding:0 14px;font:600 15px Inter,sans-serif;border-radius:8px;border:1px solid #3d444c;background:#2c3137;color:var(--ink);cursor:pointer}
+.ctl button.go{background:var(--led);border-color:var(--led);color:#fff}
+.ctl label{display:flex;gap:6px;align-items:center;font-size:15px;color:var(--dim)}
+.ctl input{width:20px;height:20px}
+.regs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.reg{background:#1a1d21;border-radius:8px;padding:8px 10px}
+.reg b{display:block;font:400 13px Inter,sans-serif;color:var(--dim)}
+.reg i{font:600 20px "JetBrains Mono",monospace;font-style:normal}
+.reg em{font:400 13px "JetBrains Mono",monospace;color:var(--warn);font-style:normal;display:block}
+.leds{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.led{width:16px;height:16px;border-radius:50%;background:var(--led-off)}
+.led.on{background:var(--led);box-shadow:0 0 8px var(--led)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:14px;color:var(--dim)}
+.sig{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:8px}
+.sig div{font:600 12px "JetBrains Mono",monospace;text-align:center;padding:5px 0;border-radius:5px;background:#1a1d21;color:#5c636b}
+.sig div.on{background:#4a1d1a;color:#ffb3ad}
+.stat{font-size:14px;color:var(--dim);margin-top:12px}
+#warns{margin:8px 0 0;padding:0;list-style:none;font-size:14px;max-height:180px;overflow:auto}
+#warns li{padding:6px 0;border-top:1px solid var(--line)}
+#warns li.none{color:var(--ok);border:0}
+#warns code{color:var(--warn)}
+.lower{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.lower{grid-template-columns:minmax(0,1fr)}}
+textarea{width:100%;height:520px;resize:vertical;background:#111315;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:14px;line-height:1.5;tab-size:4;white-space:pre}
+#errs{font-size:14px;color:var(--warn);margin:8px 0 0;padding-left:20px}
+.banks{display:grid;gap:6px;margin-top:12px}
+.bank{display:grid;grid-template-columns:70px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:14px}
+.bank div{height:12px;background:#1a1d21;border-radius:6px;overflow:hidden}
+.bank div i{display:block;height:100%;background:var(--ok)}
+.bank div i.full{background:var(--warn)}
+.bank span:last-child{text-align:right;color:var(--dim)}
+.scroll{overflow-x:auto;max-height:560px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600;position:sticky;top:0;background:var(--panel)}
+td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.note{font-size:14px;color:var(--dim);margin-top:10px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>PC 74xx: emulador</h1>
+<p>Simula ciclo a ciclo o computador de 8 bits com o microcódigo das 3 EEPROMs, os dois LCDs HD44780 (com os tempos reais de cada comando) e o teclado. Os avisos mostram o que daria errado no hardware de verdade.</p>
+<div class="bench">
+  <div class="card">
+    <div class="screens">
+      <div class="lcd"><span>LCD principal (tela)</span><canvas id="lcd1"></canvas></div>
+      <div class="lcd"><span>LCD de RAM (80 bytes da DDRAM + 64 da CGRAM)</span><canvas id="lcd2"></canvas></div>
+    </div>
+    <div class="kb" id="kb"></div>
+    <p class="note">Também dá para usar o teclado do computador quando o editor não está em foco: setas, Enter, Esc, Backspace, F1 a F10 e Delete (limpar).</p>
+  </div>
+  <div class="card">
+    <div class="ctl">
+      <button id="run" class="go">Rodar</button>
+      <button id="stepc">Pulso</button>
+      <button id="stepi">Instrução</button>
+      <button id="reset">Reiniciar</button>
+    </div>
+    <div class="ctl" style="margin-top:10px">
+      <select id="freq" aria-label="Frequência do relógio">
+        <option value="1">1 Hz</option><option value="10">10 Hz</option><option value="100">100 Hz</option>
+        <option value="1000">1 kHz</option><option value="10000" selected>10 kHz</option><option value="25000">25 kHz</option><option value="40000">40 kHz (rápido demais)</option>
+      </select>
+      <label><input type="checkbox" id="turbo">Turbo (ignora o tempo do LCD)</label>
+    </div>
+    <div class="row"><span>Barramento</span><span class="leds" id="bus"></span><span class="mono" id="busv"></span></div>
+    <div class="regs" id="regs"></div>
+    <div class="row"><span>Sinais de controle no pulso atual</span><span class="mono" id="drv"></span></div>
+    <div class="sig" id="sig"></div>
+    <div class="stat mono" id="stat"></div>
+    <h2 style="margin-top:18px">Avisos de hardware</h2>
+    <ul id="warns"></ul>
+  </div>
+</div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap lower">
+  <div class="card">
+    <div class="row" style="margin-top:0"><h2 style="margin:0">Programa (assembly)</h2>
+      <div class="ctl"><button id="asm" class="go">Montar e reiniciar</button><button id="orig">Voltar ao original</button></div></div>
+    <textarea id="src" spellcheck="false" aria-label="Código assembly"></textarea>
+    <ul id="errs"></ul>
+    <div class="banks" id="banks"></div>
+    <p class="note">Para gravar as EEPROMs: <code>node gerar-bins.js</code> na pasta do emulador gera programa.bin, microcodigo0..2.bin e teclado.bin para o TommyPROM.</p>
+  </div>
+  <div class="card">
+    <h2>Instruções</h2>
+    <div class="scroll"><table><thead><tr><th>Op</th><th>Instrução</th><th>Faz</th><th>Pulsos</th></tr></thead><tbody id="isa"></tbody></table></div>
+    <p class="note">m = célula da RAM (r(n), cg(n)), n = número, a = endereço no banco, b = banco. CALL usa o B; ALU com número também troca o B.</p>
+  </div>
+</div></section>
+<script src="core.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

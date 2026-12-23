@@ -1,0 +1,84 @@
+name: PC 74xx
+on:
+  push:
+    branches: [pc74xx, main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pc74xx-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  emulador:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Testes do emulador
+        run: node emulador/testes.js
+      - name: Arquivos para gravar as EEPROMs
+        run: node emulador/gerar-bins.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eeproms
+          path: emulador/bins/
+
+  esquema:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar o KiCad 9
+        run: |
+          sudo add-apt-repository --yes ppa:kicad/kicad-9.0-releases
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends kicad
+          kicad-cli version | grep -E '^9\.'
+      - name: O esquema no repositório é o que projeto.py gera
+        run: |
+          fresh=$(mktemp -d)
+          python3 hardware/gerar_kicad.py --saida "$fresh"
+          diff -ru hardware/kicad "$fresh/kicad"
+          diff -u hardware/projeto.json "$fresh/projeto.json"
+      - name: ERC do KiCad
+        run: |
+          mkdir -p reports
+          set +e
+          kicad-cli sch erc --severity-all --format report -o reports/erc.rpt hardware/kicad/pc74xx.kicad_sch
+          kicad-cli sch erc --severity-error --exit-code-violations -o reports/erc-erros.rpt hardware/kicad/pc74xx.kicad_sch
+          status=$?
+          set -e
+          tail -n 40 reports/erc-erros.rpt
+          grep -E '^\s*\*\*' reports/erc.rpt | tail -n 5 || true
+          exit $status
+      - name: Exportar netlist, BOM, PDF e SVG
+        if: always()
+        run: |
+          mkdir -p reports/svg
+          kicad-cli sch export netlist --format kicadxml -o reports/netlist.xml hardware/kicad/pc74xx.kicad_sch
+          kicad-cli sch export bom -o reports/bom.csv hardware/kicad/pc74xx.kicad_sch
+          kicad-cli sch export pdf -o reports/esquema.pdf hardware/kicad/pc74xx.kicad_sch
+          kicad-cli sch export svg -o reports/svg hardware/kicad/pc74xx.kicad_sch
+      - name: Verificar o netlist do KiCad
+        if: always()
+        run: |
+          node emulador/exportar-sinais.js > reports/sinais.json
+          python3 hardware/verificar.py --netlist reports/netlist.xml --sinais reports/sinais.json --saida reports
+      - name: Simular o netlist do KiCad contra o emulador
+        if: always()
+        run: node simulacao/testes.js reports/netlist.json | tee reports/simulacao.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: esquema
+          path: reports/

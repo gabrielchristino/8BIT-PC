@@ -1,0 +1,249 @@
+// Interface do emulador: desenha os LCDs, painéis e teclado, e roda a máquina.
+{
+  const P = self.PC;
+  const $ = (id) => document.getElementById(id);
+  const hex = P.hex;
+  const m = new P.Machine();
+  let original = '';
+  let running = false;
+  let shift = false, fn = false;
+  let lastFrame = 0, credit = 0, blinkOn = true;
+
+  // ---------- LCD em canvas ----------
+  const DOT = 4, GAP = 1, CW = 5 * (DOT + GAP) + 3, CH = 8 * (DOT + GAP) + 4, PAD = 10;
+  function setupCanvas(cv) {
+    const w = PAD * 2 + 20 * CW, h = PAD * 2 + 4 * CH;
+    const r = Math.min(2, self.devicePixelRatio || 1);
+    cv.width = w * r; cv.height = h * r;
+    const ctx = cv.getContext('2d');
+    ctx.scale(r, r);
+    return { ctx, w, h };
+  }
+  const css = getComputedStyle(document.documentElement);
+  const look = [
+    { c: setupCanvas($('lcd1')), lcd: m.lcd1, bg: css.getPropertyValue('--lcd1').trim(), on: css.getPropertyValue('--lcd1-on').trim(), off: 'rgba(255,255,255,0.08)' },
+    { c: setupCanvas($('lcd2')), lcd: m.lcd2, bg: css.getPropertyValue('--lcd2').trim(), on: css.getPropertyValue('--lcd2-on').trim(), off: 'rgba(0,0,0,0.07)' },
+  ];
+  function drawLcd(v) {
+    const { ctx, w, h } = v.c, lcd = v.lcd;
+    ctx.fillStyle = v.bg;
+    ctx.fillRect(0, 0, w, h);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 20; c++) {
+      const addr = lcd.cellAddr(r, c);
+      const g = lcd.disp ? lcd.glyph(lcd.ddram[addr]) : null;
+      const isCur = lcd.disp && !lcd.cg && addr === lcd.ac;
+      const x0 = PAD + c * CW, y0 = PAD + r * CH;
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 5; x++) {
+        let on = g && (g[y] >> (4 - x)) & 1;
+        if (isCur && lcd.cur && y === 7) on = 1;
+        if (isCur && lcd.blink && blinkOn) on = !on;
+        ctx.fillStyle = on ? v.on : v.off;
+        ctx.fillRect(x0 + x * (DOT + GAP), y0 + y * (DOT + GAP), DOT, DOT);
+      }
+    }
+  }
+
+  // ---------- Teclado na tela ----------
+  const kb = $('kb');
+  function label(v) {
+    if (v >= 0x81 && v <= 0x8A) return 'F' + (v - 0x80);
+    if (v === P.K.CLEAR) return 'limpa';
+    return v >= 0x20 && v < 0x7F ? String.fromCharCode(v) : '';
+  }
+  P.KEYS.forEach((row, r) => {
+    const div = document.createElement('div');
+    div.className = 'kr';
+    let html = '';
+    for (let c = 0; c < 10; c++) {
+      const k = row[c];
+      if (r === 3 && c === 0) { html += '<button class="mod" id="kshift">Shift</button>'; continue; }
+      if (r === 3 && c === 1) { html += '<button class="mod" id="kfn">Fn</button>'; continue; }
+      if (r === 3 && c === 4) continue;
+      if (!k) { html += '<span></span>'; continue; }
+      const wide = r === 3 && c === 3 ? ' wide' : '';
+      html += '<button class="key' + wide + '" data-r="' + r + '" data-c="' + c + '">' + k[0] + '<small>' + label(k[3]) + '</small></button>';
+    }
+    div.innerHTML = html;
+    kb.appendChild(div);
+  });
+  function setMods() {
+    $('kshift').classList.toggle('on', shift);
+    $('kfn').classList.toggle('on', fn);
+    document.querySelectorAll('.key').forEach((b) => {
+      const k = P.KEYS[b.dataset.r][b.dataset.c];
+      b.firstChild.textContent = fn && shift && k[4] !== k[3] ? label(k[4]) : fn ? (label(k[3]) || k[0]) : k[0];
+    });
+  }
+  $('kshift').onclick = () => { shift = !shift; setMods(); };
+  $('kfn').onclick = () => { fn = !fn; setMods(); };
+  kb.addEventListener('click', (e) => {
+    const b = e.target.closest('.key');
+    if (!b) return;
+    const k = P.KEYS[b.dataset.r][b.dataset.c];
+    press(k[1 + (shift ? 1 : 0) + (fn ? 2 : 0)]);
+    if (shift || fn) { shift = fn = false; setMods(); }
+  });
+  // Fila: teclas digitadas mais rápido do que o programa lê esperam a vez
+  // (o leitor real guarda só uma tecla; uma pessoa não digita tão rápido).
+  const queue = [];
+  function feed() { if (queue.length && !m.keyReady) m.pressKey(queue.shift()); }
+  function press(v) {
+    if (queue.length < 32) queue.push(typeof v === 'string' ? v.charCodeAt(0) : v);
+    feed();
+    if (!running) start();
+  }
+  const SPECIAL = { Enter: 0x0D, Backspace: 0x08, Escape: 0x1B, ArrowLeft: 0x1C, ArrowRight: 0x1D, ArrowUp: 0x1E, ArrowDown: 0x1F, Delete: 0x0C };
+  document.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.tagName === 'INPUT')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    let v = SPECIAL[e.key];
+    const f = /^F(\d+)$/.exec(e.key);
+    if (f && +f[1] <= 10) v = 0x80 + +f[1];
+    if (v === undefined && e.key.length === 1) {
+      const ch = e.key.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (ch.charCodeAt(0) >= 0x20 && ch.charCodeAt(0) < 0x7F) v = ch.charCodeAt(0);
+    }
+    if (v === undefined) return;
+    e.preventDefault();
+    press(v);
+  });
+
+  // ---------- Painéis ----------
+  $('bus').innerHTML = Array.from({ length: 8 }, () => '<i class="led"></i>').join('');
+  const busLeds = Array.from($('bus').children);
+  const REGS = ['A', 'B', 'IR', 'PC', 'Banco', 'L', 'Passo', 'Flags'];
+  $('regs').innerHTML = REGS.map((r) => '<div class="reg"><b>' + r + '</b><i id="r' + r + '"></i><em id="e' + r + '"></em></div>').join('');
+  $('sig').innerHTML = P.SIGNALS.map((s) => '<div title="' + s[1] + '">' + s[0] + '</div>').join('');
+  const sigs = Array.from($('sig').children);
+  function bin(v) { return v.toString(2).padStart(8, '0'); }
+  function mnemonic(op) { const i = P.ISA[op]; return i ? i.m : '?'; }
+  function updatePanels() {
+    busLeds.forEach((l, i) => l.classList.toggle('on', (m.bus >> (7 - i)) & 1));
+    $('busv').textContent = hex(m.bus) + 'h  ' + m.bus;
+    const vals = {
+      A: [hex(m.A), m.A + ''], B: [hex(m.B), m.B + ''], IR: [hex(m.IR), mnemonic(m.IR)], PC: [hex(m.PC), 'end. ' + hex((m.bank << 8) | m.PC, 4)],
+      Banco: [m.bank + '', 'próximo ' + m.bankNext], L: [hex(m.L), 'retorno'], Passo: [m.step + '', m.halted ? 'parado' : ''],
+      Flags: [(m.C ? 'C' : '·') + (m.Z ? 'Z' : '·') + (m.keyReady ? 'K' : '·'), m.keyReady ? 'tecla ' + hex(m.keyCode) : ''],
+    };
+    for (const r of REGS) { $('r' + r).textContent = vals[r][0]; $('e' + r).textContent = vals[r][1]; }
+    sigs.forEach((d, i) => d.classList.toggle('on', (m.ctrl >> i) & 1));
+    $('drv').textContent = m.drivers ? 'no barramento: ' + m.drivers : '';
+    const t = m.time;
+    $('stat').textContent = m.cycles.toLocaleString('pt-BR') + ' pulsos · ' + m.instructions.toLocaleString('pt-BR') + ' instruções · ' +
+      (t < 1 ? (t * 1000).toFixed(1) + ' ms' : t.toFixed(2) + ' s') + ' simulados' + (running ? ' · ' + speedText : '');
+  }
+  let warnSig = '';
+  function updateWarns() {
+    const sig = m.warnings.length + ':' + m.warnings.reduce((a, w) => a + w.count, 0);
+    if (sig === warnSig) return;
+    warnSig = sig;
+    const ul = $('warns');
+    ul.textContent = '';
+    if (!m.warnings.length) {
+      const li = document.createElement('li'); li.className = 'none'; li.textContent = 'Nenhum: o hardware acompanharia.'; ul.appendChild(li); return;
+    }
+    m.warnings.slice().reverse().forEach((w) => {
+      const li = document.createElement('li');
+      const c = document.createElement('code'); c.textContent = hex(w.pc, 4) + ' ';
+      li.appendChild(c);
+      li.appendChild(document.createTextNode(w.msg + (w.count > 1 ? ' (×' + w.count + ')' : '')));
+      ul.appendChild(li);
+    });
+  }
+  let speedText = '', spC = 0, spT = 0;
+  function measure(now) {
+    if (now - spT < 1000) return;
+    const hz = spT ? (m.cycles - spC) * 1000 / (now - spT) : 0;
+    spC = m.cycles; spT = now;
+    if (hz) speedText = 'agora ' + (hz >= 1000 ? (hz / 1000).toFixed(1) + ' kHz' : Math.round(hz) + ' Hz') + ' reais';
+  }
+  function render() {
+    look.forEach(drawLcd);
+    updatePanels();
+    updateWarns();
+  }
+
+  // ---------- Execução ----------
+  function frame(now) {
+    if (!running) return;
+    const dt = Math.min(0.1, (now - (lastFrame || now)) / 1000);
+    lastFrame = now;
+    blinkOn = (now % 1000) < 500;
+    if (m.turbo) {
+      const end = performance.now() + 12;
+      while (performance.now() < end && !m.halted) { feed(); m.run(2000); }
+    } else {
+      credit += m.freq * dt;
+      const n = Math.floor(credit);
+      credit -= n;
+      for (let done = 0; done < n && !m.halted; done += 100) { feed(); m.run(Math.min(100, n - done)); }
+    }
+    if (m.halted) stop();
+    measure(now);
+    render();
+    if (running) requestAnimationFrame(frame);
+  }
+  function start() { if (running || m.halted) return; running = true; lastFrame = 0; credit = 0; $('run').textContent = 'Pausar'; requestAnimationFrame(frame); }
+  function stop() { running = false; $('run').textContent = 'Rodar'; render(); }
+  $('run').onclick = () => (running ? stop() : start());
+  $('stepc').onclick = () => { stop(); m.clock(); render(); };
+  $('stepi').onclick = () => { stop(); m.runInstruction(); render(); };
+  $('reset').onclick = () => { queue.length = 0; m.reset(); render(); };
+  $('freq').onchange = () => { m.freq = +$('freq').value; };
+  $('turbo').onchange = () => { m.turbo = $('turbo').checked; };
+  m.freq = +$('freq').value;
+  m.turbo = $('turbo').checked;
+  setInterval(() => { if (!running) { blinkOn = !blinkOn; look.forEach(drawLcd); } }, 500);
+
+  // ---------- Montador ----------
+  function assemble(autoStart) {
+    const a = P.assemble($('src').value);
+    const errs = $('errs');
+    errs.textContent = '';
+    a.errors.forEach((e) => { const li = document.createElement('li'); li.textContent = 'Linha ' + e.line + ': ' + e.msg; errs.appendChild(li); });
+    $('banks').innerHTML = Object.keys(a.bankEnd).map((b) => {
+      const n = a.bankEnd[b];
+      return '<div class="bank"><span>Banco ' + (+b) + '</span><div><i class="' + (n > 240 ? 'full' : '') + '" style="width:' + Math.min(100, n / 2.56) + '%"></i></div><span>' + n + ' / 256</span></div>';
+    }).join('');
+    if (a.errors.length) return false;
+    stop();
+    m.load(a.rom);
+    m.reset();
+    render();
+    if (autoStart) start();
+    return true;
+  }
+  $('asm').onclick = () => { save(); assemble(true); };
+  $('orig').onclick = () => { $('src').value = original; save(); assemble(true); };
+  function save() { try { localStorage.setItem('pc74-src', $('src').value); } catch (e) { /* sem armazenamento */ } }
+  $('src').addEventListener('input', save);
+  $('src').addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') { e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText('    ', s, t.selectionEnd, 'end'); save(); }
+  });
+
+  // ---------- Tabela de instruções ----------
+  $('isa').innerHTML = P.ISA.map((i) => {
+    const st = typeof i.steps === 'function'
+      ? (1 + i.steps({ C: 0, Z: 0, K: 0 }).length) + '–' + (1 + i.steps({ C: 1, Z: 1, K: 1 }).length)
+      : 1 + i.steps.length;
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    return '<tr><td>' + hex(i.op) + '</td><td>' + esc(i.m + (i.args.length ? ' ' + i.args.join(',') : '')) + '</td><td>' + esc(i.desc) + '</td><td>' + st + '</td></tr>';
+  }).join('');
+
+  self.emulador = { m, press, queue }; // para inspecionar pelo console
+
+  // ---------- Partida ----------
+  const hot = self.claude && self.claude.hot;
+  function boot(data) {
+    fetch('programas.txt').then((r) => (r.ok ? r : fetch('programas.asm'))).then((r) => r.text()).then((txt) => {
+      original = txt;
+      let src = data && data.src;
+      if (!src) { try { src = localStorage.getItem('pc74-src'); } catch (e) { src = null; } }
+      $('src').value = src || txt;
+      if (!assemble(true)) { $('src').value = txt; assemble(true); }
+    }).catch(() => { $('errs').textContent = 'Não consegui carregar programas.txt'; });
+    render();
+  }
+  if (hot) { hot.snapshot(() => ({ src: $('src').value })); hot.ready(boot); } else boot({});
+}

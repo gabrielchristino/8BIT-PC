@@ -41,7 +41,7 @@ self.LISTA = {
     ['mult', 'definitiva', 'Soquete estampado MAC14 (14 pinos)', 2, 0.81, '74HC14 e 74HCT74'],
     ['mult', 'definitiva', 'Soquete estampado MAC16 (16 pinos)', 5, 1.08, '74HCT138, 3× 74HC161 e 74LS156'],
     ['mult', 'definitiva', 'Soquete estampado MAC20 (20 pinos)', 7, 0.77, '4× 74HCT377, 74HCT574, 74HC541 e 74HC299'],
-    ['mult', 'definitiva', 'Soquete torneado CPT28 (28 pinos, largo)', 6, 6.21, 'as 6 EEPROMs: o torneado aguenta tirar e pôr para regravar; não pegue o slim, que é estreito'],
+    ['mult', 'definitiva', 'Soquete torneado CPT28 (28 pinos, largo)', 7, 6.21, 'as 6 EEPROMs e mais 1 fixo na protoboard do gravador, para receber a EEPROM sem entortar as pernas; o torneado aguenta tirar e pôr para regravar; não pegue o slim, que é estreito'],
     // ---- Passivos (Mult) ----
     ['mult', 'passivos', 'Capacitor cerâmico 100 nF', 30, 0.23, 'um ao lado de cada chip, mais o passo e o gravador'],
     ['mult', 'passivos', 'Capacitor eletrolítico 100 µF 16 V', 7, 0.25, 'um por bloco do circuito, espalhados pela placa, e um no gravador'],

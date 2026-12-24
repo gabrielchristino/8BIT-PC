@@ -141,7 +141,7 @@ KiCad só rodam no Actions.
   primeiros bytes de todos os bancos saltam para `partida`.
 - **Gravar as EEPROMs**: carregue `gravador/gravador.ino` no Arduino Nano,
   instale o pyserial (`pip install pyserial`), rode `node emulador/gerar-bins.js`,
-  ponha a EEPROM no lugar dela na protoboard (pino 1 marcado, pernas retas) e rode
+  ponha a EEPROM no lugar dela na protoboard (no soquete torneado fixo nela, pino 1 marcado) e rode
   `python gravador/gravar.py COM5 emulador/bins/programa.bin`, trocando a porta
   e o arquivo. Cada arquivo vai num chip: `programa.bin` → U12,
   `usuario.bin` → U13, `microcodigo0/1.bin` → U6/U7 e `alu_baixa/alta.bin`

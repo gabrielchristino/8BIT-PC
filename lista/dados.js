@@ -1,4 +1,4 @@
-// Lista de compras do PC 74xx mini (com o LCD de RAM). Preços conferidos em 23/12/2026 (os marcados com est: estimativa).
+// Lista de compras do PC 74xx mini (com o LCD de RAM). Preços conferidos em 23/12/2026 e o 74HCT299 em 24/12/2026 (os marcados com est: estimativa).
 // Mult e Proesi: preço no PIX. Eletrodex: preço do anúncio. Cada chip na loja mais barata das três.
 // est: true = estimativa (loja não conferida).
 self.LISTA = {
@@ -6,6 +6,7 @@ self.LISTA = {
     mult: { nome: 'Mult Comercial', site: 'https://www.multcomercial.com.br/' },
     proesi: { nome: 'Proesi', site: 'https://proesi.com.br/', obs: 'pedido mínimo de R$ 50' },
     eletrodex: { nome: 'Eletrodex', site: 'https://www.eletrodex.net/' },
+    tigger: { nome: 'Tiggercomp', site: 'https://tiggercomp.com.br/novaloja2/74hct299', obs: 'só o 74HCT299, que a Mult não tem' },
     ml: { nome: 'Mercado Livre', site: 'https://www.mercadolivre.com.br/10x-protoboard-breadboard-de-830-pontos-furos-arduino-pic/p/MLB2089910974', obs: 'confira o frete' },
     outros: { nome: 'Shopee ou loja de materiais', site: '' },
   },
@@ -17,7 +18,6 @@ self.LISTA = {
     ['mult', 'chips', '74HC14 (6 inversores Schmitt)', 1, 1.20, 'oscilador, botões, reset e inversores', true],
     ['mult', 'chips', '74HCT138 (decodificador 3→8)', 1, 1.50, 'pulsos: E dos dois LCDs, gravação da EEPROM, retorno e teclado; tem de ser HCT (a EEPROM comanda)', true],
     ['mult', 'chips', '74HCT541 (8 buffers 3-state)', 1, 2.50, 'A no barramento; tem de ser HCT (a EEPROM comanda)', true],
-    ['mult', 'chips', '74HCT299 (registrador universal 3-state)', 1, 6.00, 'registrador B: guarda o byte lido do LCD de RAM; HCT (a EEPROM comanda). Se não achar, o 74HC299 costuma funcionar, com menos margem', true],
     // ---- Montagem (Mult) ----
     ['mult', 'montagem', 'Fonte 5 V 2 A com plugue P4', 1, 21.33, 'o PC consome cerca de 0,4 A (as duas luzes dos LCDs são a maior parte)'],
     ['mult', 'montagem', 'Adaptador P4 fêmea para borne', 1, 3.06, 'liga a fonte no barramento de alimentação'],
@@ -50,6 +50,8 @@ self.LISTA = {
     // ---- Eletrodex ----
     ['eletrodex', 'gravador', 'Arduino Nano', 1, 52.74, 'gravador das EEPROMs (programa em gravador/); confira se vem cabo USB'],
     ['eletrodex', 'montagem', 'Kit 140 jumpers rígidos em U', 1, 28.43, 'ligações curtas entre pinos vizinhos'],
+    // ---- Tiggercomp ----
+    ['tigger', 'chips', '74HCT299 (registrador universal 3-state)', 1, 2.48, 'registrador B: guarda o byte lido do LCD de RAM; HCT (a EEPROM comanda). Confira o T no chip'],
     // ---- Mercado Livre ----
     ['ml', 'montagem', 'Kit 10 protoboards 830 pontos', 1, 95.00, '5 do computador e 1 do gravador; sobram 4 (um kit de 6 também serve)'],
     // ---- Outros ----

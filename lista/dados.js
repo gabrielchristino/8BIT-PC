@@ -1,4 +1,4 @@
-// Lista de compras do PC 74xx mini (com o LCD de RAM). Preços conferidos em 23/12/2026; os chips, todos na Mult, em 24/12/2026 (os marcados com est: estimativa).
+// Lista de compras do PC 74xx mini (com o LCD de RAM). Preços conferidos nas sacolas da Mult e da Proesi em 24/12/2026.
 // Mult e Proesi: preço no PIX. Todos os chips e o Nano na Mult, para juntar o frete.
 // est: true = estimativa (loja não conferida).
 self.LISTA = {
@@ -14,7 +14,6 @@ self.LISTA = {
     ['mult', 'chips', '74LS156 (decodificador coletor aberto)', 1, 1.98, 'linhas do teclado'],
     ['mult', 'chips', '74HC14 (6 inversores Schmitt)', 1, 3.60, 'oscilador, botões, reset e inversores'],
     ['mult', 'chips', '74HCT138 (decodificador 3→8)', 1, 4.05, 'pulsos: E dos dois LCDs, gravação da EEPROM, retorno e teclado; tem de ser HCT (a EEPROM comanda e ele não tem pull-up)'],
-    ['mult', 'chips', '74HCT377 (registrador de 8 bits)', 4, 1.62, 'IR, banco, A e flags; HCT (a EEPROM comanda)'],
     ['mult', 'chips', '74HCT74 (2 flip-flops D)', 1, 3.24, 'fases do relógio'],
     ['mult', 'chips', '74HC161 (contador de 4 bits)', 3, 1.08, 'passo e contador de programa (2); HC ou HCT servem (pull-up na RN2)'],
     ['mult', 'chips', '74HC541 (8 buffers 3-state)', 1, 3.24, 'A no barramento; HC ou HCT servem (pull-up na RN2)'],
@@ -46,26 +45,28 @@ self.LISTA = {
     // ---- Passivos (Mult) ----
     ['mult', 'passivos', 'Capacitor cerâmico 100 nF', 30, 0.23, 'um ao lado de cada chip, mais o passo e o gravador'],
     ['mult', 'passivos', 'Capacitor eletrolítico 100 µF 16 V', 7, 0.25, 'um por bloco do circuito, espalhados pela placa, e um no gravador'],
-    ['mult', 'passivos', 'Capacitor eletrolítico 470 µF 16 V', 1, 0.40, 'entrada da fonte'],
-    ['mult', 'passivos', 'Capacitor eletrolítico 10 µF', 2, 0.25, 'reset'],
-    ['mult', 'passivos', 'Capacitor poliéster 10 nF', 2, 0.40, 'oscilador do relógio'],
-    ['mult', 'passivos', 'Rede resistiva 9 pinos 10 kΩ', 3, 0.85, 'pull-ups do barramento (RN1) e das linhas do microcódigo que vão a chips HC (RN2), e 1 de reserva'],
+    ['mult', 'passivos', 'Capacitor eletrolítico 470 µF 16 V', 1, 0.72, 'entrada da fonte'],
+    ['mult', 'passivos', 'Capacitor eletrolítico 10 µF 25 V', 2, 0.27, 'reset'],
+    ['mult', 'passivos', 'Capacitor poliéster 10 nF 63 V', 2, 0.41, 'oscilador do relógio'],
+    ['mult', 'passivos', 'Rede resistiva 9 pinos 10 kΩ', 3, 2.25, 'pull-ups do barramento (RN1) e das linhas do microcódigo que vão a chips HC (RN2), e 1 de reserva'],
     ['mult', 'passivos', 'Resistor 1/4 W (10 kΩ ×4, 100 kΩ ×2, 3,3 kΩ ×2, 47 Ω ×2)', 10, 0.05, 'relógio, botões, reset e luz dos LCDs'],
-    ['mult', 'passivos', 'Trimpot vertical mini 10 kΩ', 2, 2.00, 'contraste dos LCDs'],
-    ['mult', 'passivos', 'Trimpot vertical com botão 100 kΩ', 1, 3.60, 'velocidade do relógio'],
+    ['mult', 'passivos', 'Trimpot vertical mini 10 kΩ', 1, 3.24, 'contraste de um LCD (a Mult só tinha 1)'],
+    ['mult', 'passivos', 'Trimpot 3296W 10 kΩ (25 voltas)', 1, 2.34, 'contraste do outro LCD; pinos em linha, cabe na furação'],
+    ['mult', 'passivos', 'Trimpot vertical mini 100 kΩ', 1, 1.80, 'velocidade do relógio (não havia o de 100 kΩ com botão; gira com chave de fenda ou um botão impresso em 3D)'],
     ['mult', 'passivos', 'Chave táctil 6×6 mm', 4, 0.27, 'passo e reset (e 2 de reserva)'],
     ['mult', 'passivos', 'Chave deslizante', 2, 1.35, 'liga/desliga e relógio automático/passo'],
     ['mult', 'passivos', 'Kit 32 LEDs difusos 5 mm (4 cores)', 1, 10.80, 'sondas de teste: 8 LEDs na protoboard de teste mostram um byte inteiro (o barramento, o PC, uma saída)'],
-    ['mult', 'passivos', 'Resistor 1 kΩ 1/4 W', 11, 0.10, 'um por LED de teste e um no buzzer (R7)', true],
+    ['mult', 'passivos', 'Resistor 1 kΩ 1/4 W', 11, 0.05, 'um por LED de teste e um no buzzer (R7)'],
     ['mult', 'passivos', 'Transdutor disco de piezo 20 mm com fios soldados (03-170)', 1, 1.44, 'o buzzer: colado na placa com fita dupla face; a instrução BIP faz um clique, e num laço vira um tom'],
-    ['mult', 'passivos', 'Diodo Schottky BAT43', 40, 0.25, 'um por tecla (38 e 2 de reserva): evita curto no barramento e teclas fantasmas', true],
+    ['mult', 'passivos', 'Diodo Schottky BAT43', 40, 0.90, 'um por tecla (38 e 2 de reserva): evita curto no barramento e teclas fantasmas'],
     ['mult', 'teclado', 'Chave táctil 12×12×8,5 mm, 4 terminais (KFC-A06)', 40, 0.81, '38 teclas + 2 de reserva; cai direto na furação da placa definitiva. Capas: opcionais, impressas em 3D (a Mult não vende)'],
     // ---- Proesi ----
     ['proesi', 'telas', 'LCD 20×4 2004A azul', 1, 65.82, 'a tela'],
     ['proesi', 'telas', 'LCD 20×4 2004A verde', 1, 63.39, 'a RAM: 80 bytes na tela e 64 nas figuras (CGRAM)'],
-    ['proesi', 'gravador', 'Soquete ZIF 28 pinos', 1, 18.51, 'gravador das EEPROMs'],
+    ['proesi', 'gravador', 'Soquete ZIF 28 pinos (Textool, fenda larga)', 1, 18.51, 'gravador das EEPROMs'],
+    ['proesi', 'chips', '74HCT377 (registrador de 8 bits)', 4, 1.41, 'IR, banco, A e flags; HCT (a EEPROM comanda). A Mult só tinha 1 (a reserva)'],
     // ---- Mercado Livre ----
     // ---- Outros ----
-    ['outros', 'montagem', 'Cabo de rede CAT5e rígido (sólido), 5 m', 1, 15.00, '40 m de fio em 8 cores: a placa definitiva (uns 27 m), o gravador e os testes; não use patch cord, que é flexível', true],
+    ['mult', 'montagem', 'Cabo de rede CAT5e por metro (SpeedLan)', 5, 1.35, '5 m = 40 m de fio em 8 cores: a placa definitiva (uns 27 m), o gravador e os testes; confira que é rígido (sólido), não patch cord'],
   ],
 };

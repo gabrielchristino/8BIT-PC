@@ -179,9 +179,18 @@ function desenho(pl, fios) {
     const cls = 'w' + f.id + (feitos.has(f.id) ? ' ok' : '');
     if (den && pen) {
       const [a1, b1] = xy(f.de), [a2, b2] = xy(f.para);
-      const meio = Math.abs(a2 - a1) < 2 ? 0 : Math.min(26, Math.abs(a2 - a1) / 3);
-      const dir = (b1 < 124 && b2 < 124) ? -1 : 1;
-      s += '<path class="' + cls + '" d="M' + a1 + ' ' + b1 + 'C' + a1 + ' ' + (b1 + dir * meio) + ' ' + a2 + ' ' + (b2 + dir * meio) + ' ' + a2 + ' ' + b2 + '" stroke="' + cor + '" stroke-width="2.2" fill="none" opacity=".85"><title>' + esc(f.rede) + '</title></path>';
+      let d;
+      if (Math.abs(a2 - a1) < 2) {
+        // mesma coluna: arqueia para o lado, para não parecer que toca os furos do meio
+        const lado = Math.abs(b2 - b1) > S ? 7 : 0;
+        d = 'M' + a1 + ' ' + b1 + 'C' + (a1 + lado) + ' ' + b1 + ' ' + (a2 + lado) + ' ' + b2 + ' ' + a2 + ' ' + b2;
+      } else {
+        const meio = Math.min(26, Math.abs(a2 - a1) / 3);
+        const dir = (b1 < 124 && b2 < 124) ? -1 : 1;
+        d = 'M' + a1 + ' ' + b1 + 'C' + a1 + ' ' + (b1 + dir * meio) + ' ' + a2 + ' ' + (b2 + dir * meio) + ' ' + a2 + ' ' + b2;
+      }
+      s += '<g class="' + cls + '" opacity=".9"><title>' + esc(f.rede) + '</title><path d="' + d + '" stroke="#e9e6dc" stroke-width="4.2" fill="none"/><path d="' + d + '" stroke="' + cor + '" stroke-width="2.2" fill="none"/>' +
+        '<circle cx="' + a1 + '" cy="' + b1 + '" r="2.6" fill="' + cor + '"/><circle cx="' + a2 + '" cy="' + b2 + '" r="2.6" fill="' + cor + '"/></g>';
     } else {
       const pt = den ? f.de : f.para, outro = den ? f.para : f.de;
       const [a, b] = xy(pt), up = b < 124 ? -1 : 1;
@@ -358,7 +367,7 @@ $('main').addEventListener('mouseover', (e) => {
   if (tr) document.querySelectorAll('#main .w' + tr.dataset.id).forEach((el) => el.classList.add('hlw'));
 });
 const st = document.createElement('style');
-st.textContent = '.ok{opacity:.25}.hlw{stroke-width:5!important;opacity:1!important}.hlw line{stroke-width:5}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}';
+st.textContent = '.ok{opacity:.25}.hlw{stroke-width:5!important;opacity:1!important}.hlw line,.hlw path+path{stroke-width:5}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}';
 document.head.appendChild(st);
 mostra();
 resumo();

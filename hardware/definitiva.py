@@ -16,6 +16,7 @@ Os chips ficam com o chanfro à esquerda: pino 1 embaixo à esquerda.
 """
 import json
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -24,11 +25,15 @@ from montagem import cor
 AQUI = Path(__file__).resolve().parent
 LARG, ALT = 118, 78
 PASSO_CM = 0.254
-ORDEM = ["RELOGIO", "CONTROLE", "PC_ROM", "RAM", "ALU"]
+ORDEM = ["RELOGIO", "CONTROLE", "PC_ROM", "RAM", "ALU"]   # só para o ponto de partida
 VCC, GND = "+5V", "GND"
 X_TRILHO = (3, 114)          # trilhos de cada fileira, da coluna 3 à 114
 X_LIGA = {GND: 3, VCC: 5}    # onde os trilhos de fileiras vizinhas se ligam
 LARGO = {"X28C256"}          # DIP de 600 mil (6 furos entre as fileiras de pinos)
+NFIL, Y0, ALT_FIL = 5, 6, 13  # fileiras de chips: quantas, onde começa a primeira e a altura de cada
+X0_CHIPS = 9                 # coluna do primeiro capacitor de cada fileira
+X_TEC = 52                   # coluna do pino 1 da barra do teclado
+PESO_FILEIRA = 150           # custo de usar mais uma fileira (em furos de fio)
 SOQUETE = {14: "MAC14", 16: "MAC16", 20: "MAC20", 28: "CPT28 largo"}
 # Peças de dois ou mais terminais em linha: distância entre pinos (em furos)
 PASSO = {"R": 4, "C": 2, "CP": 1, "R_POT": 1, "R_NET9": 1, "SW": 3, "SW_SPDT": 1, "BORNE2": 2}
@@ -106,53 +111,168 @@ class Placa:
     def montar(self):
         pecas = [p for p in self.d["pecas"] if p["placa"] != "PAINEL"]
         desac = [p for p in pecas if p["peca"] in ("C", "CP") and set(p["redes"].values()) == {VCC, GND}]
-        chips = {pl: [p for p in pecas if p["placa"] == pl and self.tipos[p["peca"]]["pinos"] and p["peca"] in self.dips()]
-                 for pl in ORDEM}
-        outras = {pl: [p for p in pecas if p["placa"] == pl and p not in desac and p not in chips[pl]
-                       and p["peca"] != "LCD2004"] for pl in ORDEM}
-        y = 7
-        for pl in ORDEM:
-            w = max((6 if c["peca"] in LARGO else 3) for c in chips[pl])
-            fil = {"id": pl, "nome": self.d["placas"][pl], "y0": y,
-                   "trilhos": [{"rede": GND, "y": y}, {"rede": VCC, "y": y + 2}], "altura": 4 + w + 4}
-            self.fileiras.append(fil)
-            x = 8
-            caps = [c for c in desac if c["placa"] == pl]
-            grandes = [c for c in caps if c["peca"] == "CP"]
-            pequenos = [c for c in caps if c["peca"] == "C"]
-            for c in grandes:
-                self.em_pe(c, x - 2, y, pl)
-                x += 2
-            # espalha os chips pela largura, deixando à direita o lugar das outras peças
-            larg_chips = sum(len(self.tipos[c["peca"]]["pinos"]) // 2 + 2 for c in chips[pl])
-            larg_outras = sum((len(ORDEM_PINOS[p["peca"]]) - 1) * PASSO.get(p["peca"], 1) + 3 for p in outras[pl])
-            sobra = X_TRILHO[1] - 2 - x - larg_chips - (larg_outras + 1) // 2 - 2
-            folga = max(2, min(8, sobra // max(1, len(chips[pl]))))
-            for chip in chips[pl]:
-                if pequenos:
-                    self.em_pe(pequenos.pop(0), x, y, pl)
-                x += 2
-                x += self.dip(chip, x, y + 4, pl) + folga
-            if pequenos:
-                raise SystemExit(f"{pl}: sobraram capacitores de desacoplamento {[c['ref'] for c in pequenos]}")
-            # o resto das peças à direita dos chips, em duas linhas
-            linhas = [y + 4, y + 4 + w]
-            cur = {ly: x + 2 for ly in linhas}
-            for p in sorted(outras[pl], key=lambda p: -len(ORDEM_PINOS.get(p["peca"], [1, 2]))):
-                larg = (len(ORDEM_PINOS[p["peca"]]) - 1) * PASSO.get(p["peca"], 1) + 1
-                ly = min(linhas, key=lambda v: cur[v])
-                if cur[ly] + larg > X_TRILHO[1]:
-                    raise SystemExit(f"{pl}: {p['ref']} não cabe na fileira")
-                self.linha(p, cur[ly], ly, pl)
-                cur[ly] += larg + 2
-            y += fil["altura"]
+        chips = [p for p in pecas if p["peca"] in self.dips()]
+        outras = [p for p in pecas if p not in desac and p not in chips and p["peca"] != "LCD2004"]
         self.conectores()
+        fixos = {}
+        for q in self.pecas:
+            for xy in q["pinos"].values():
+                r = self.redes.get(tuple(xy))
+                if r and r not in (VCC, GND):
+                    fixos.setdefault(r, []).append(tuple(xy))
+        for i, r in enumerate(TECLADO):        # a barra do teclado fica logo abaixo da 3ª fileira
+            fixos.setdefault(r, []).append((X_TEC + i, Y0 + ALT_FIL * 3 + 1))
+        filas = self.otimiza(chips, fixos)
+        grandes = [c for c in desac if c["peca"] == "CP"]
+        pequenos = [c for c in desac if c["peca"] == "C"]
+        for i, fila in enumerate(filas):
+            if not fila:
+                continue
+            y0 = Y0 + ALT_FIL * i
+            fid = f"F{len(self.fileiras) + 1}"
+            self.fileiras.append({"id": fid, "nome": ", ".join(c["ref"] for c in fila), "y0": y0,
+                                  "trilhos": [{"rede": GND, "y": y0}, {"rede": VCC, "y": y0 + 2}], "altura": ALT_FIL})
+            # capacitores eletrolíticos no começo das fileiras, divididos por igual
+            resta = sum(1 for f in filas[i:] if f)
+            for k in range(-(-len(grandes) // resta)):
+                self.em_pe(grandes.pop(0), 6 + k, y0, fid)
+            for c, x in zip(fila, self.xs(fila)):
+                self.em_pe(pequenos.pop(0), x - 2, y0, fid)
+                self.dip(c, x, y0 + 4, fid)
+        if grandes or pequenos:
+            raise SystemExit("sobraram capacitores: " + str([c["ref"] for c in grandes + pequenos]))
+        self.teclado(self.fileiras[-1]["y0"] + ALT_FIL + 1)
+        self.coloca_outras(outras)
+
+    def larg(self, c):
+        return len(self.tipos[c["peca"]]["pinos"]) // 2
+
+    def xs(self, fila):
+        """Coluna de cada chip da fileira: espalhados por igual, com o capacitor antes de cada um."""
+        if not fila:
+            return []
+        total = sum(self.larg(c) + 2 for c in fila)
+        folga = max(3, min(10, (X_TRILHO[1] - 1 - X0_CHIPS - total) // len(fila)))
+        out, x = [], X0_CHIPS
+        for c in fila:
+            out.append(x + 2)
+            x += 2 + self.larg(c) + folga
+        return out
+
+    def cabe(self, fila):
+        return X0_CHIPS + sum(self.larg(c) + 5 for c in fila) - 3 <= X_TRILHO[1] - 1
+
+    def otimiza(self, chips, fixos):
+        """Recozimento simulado: troca chips de lugar até os fios ficarem curtos.
+
+        O custo é, para cada rede de sinal, a soma da largura e da altura da
+        caixa que contém os seus pinos (uma boa estimativa do fio que ela
+        pede). A semente é fixa: o resultado é sempre o mesmo.
+        """
+        pinos = {}
+        for c in chips:
+            n = len(self.tipos[c["peca"]]["pinos"])
+            w = 6 if c["peca"] in LARGO else 3
+            lst = []
+            for num in range(1, n + 1):
+                r = c["redes"].get(str(num))
+                if r and r not in (VCC, GND):
+                    lst.append(((num - 1, w) if num <= n // 2 else (n - num, 0), r))
+            pinos[c["ref"]] = lst
+
+        def custo(filas):
+            pts = {r: list(v) for r, v in fixos.items()}
+            for i, fila in enumerate(filas):
+                yt = Y0 + ALT_FIL * i + 4
+                for c, x in zip(fila, self.xs(fila)):
+                    for (ox, oy), r in pinos[c["ref"]]:
+                        pts.setdefault(r, []).append((x + ox, yt + oy))
+            t = PESO_FILEIRA * sum(1 for f in filas if f)   # cada fileira a mais pede trilhos e soldas
+            for v in pts.values():
+                if len(v) > 1:
+                    xs = [a for a, _ in v]
+                    ys = [b for _, b in v]
+                    t += max(xs) - min(xs) + max(ys) - min(ys)
+            return t
+
+        # começo: a ordem das protoboards
+        filas = [[] for _ in range(NFIL)]
+        i = 0
+        for pl in ORDEM:
+            for c in [c for c in chips if c["placa"] == pl]:
+                while not self.cabe(filas[i] + [c]):
+                    i += 1
+                filas[i].append(c)
+        self.custo_inicial = custo(filas)
+        inicio = [list(f) for f in filas]
+        resultados = [self.recoze(inicio, custo, semente) for semente in (74, 1, 2, 3)]
+        self.custo_final, guarda = min(resultados, key=lambda r: r[0])
+        return guarda
+
+    def recoze(self, filas, custo, semente):
+        rnd = random.Random(semente)
+        atual = melhor = custo(filas)
+        guarda = [list(f) for f in filas]
+        passos = 24000
+        for k in range(passos):
+            temp = 40 * (0.01 ** (k / passos))
+            nova = [list(f) for f in filas]
+            if rnd.random() < 0.5:
+                a, b = rnd.randrange(NFIL), rnd.randrange(NFIL)
+                if not nova[a] or not nova[b]:
+                    continue
+                ia, ib = rnd.randrange(len(nova[a])), rnd.randrange(len(nova[b]))
+                nova[a][ia], nova[b][ib] = nova[b][ib], nova[a][ia]
+            else:
+                a = rnd.randrange(NFIL)
+                if not nova[a]:
+                    continue
+                c = nova[a].pop(rnd.randrange(len(nova[a])))
+                b = rnd.randrange(NFIL)
+                nova[b].insert(rnd.randrange(len(nova[b]) + 1), c)
+            if not all(self.cabe(f) for f in nova):
+                continue
+            c2 = custo(nova)
+            if c2 <= atual or rnd.random() < math.exp((atual - c2) / temp):
+                filas, atual = nova, c2
+                if c2 < melhor:
+                    melhor, guarda = c2, [list(f) for f in nova]
+        return melhor, guarda
+
+    def coloca_outras(self, outras):
+        """Resistores, trimpots, chaves e redes resistivas na linha livre de baixo de
+        cada fileira, o mais perto possível dos pinos que eles ligam."""
+        livres = {}
+        for i, f in enumerate(self.fileiras):
+            livres[f["y0"] + ALT_FIL - 2] = [X_TRILHO[0] + 1, X_TRILHO[1] - 1]
+        usados = {y: [] for y in livres}
+        for p in sorted(outras, key=lambda p: -len(ORDEM_PINOS[p["peca"]])):
+            alvo = []
+            for q in self.pecas:
+                for xy in q["pinos"].values():
+                    r = self.redes.get(tuple(xy))
+                    if r and r not in (VCC, GND) and r in p["redes"].values():
+                        alvo.append(xy)
+            tx = sum(a for a, _ in alvo) / len(alvo) if alvo else 60
+            ty = sum(b for _, b in alvo) / len(alvo) if alvo else 40
+            larg = (len(ORDEM_PINOS[p["peca"]]) - 1) * PASSO.get(p["peca"], 1) + 1
+            opcoes = []
+            for y, (x0, x1) in livres.items():
+                for x in range(x0, x1 - larg + 2):
+                    if all(x + larg + 1 <= a or b + 1 <= x for a, b in usados[y]):
+                        opcoes.append((abs(x + larg / 2 - tx) + 1.5 * abs(y - ty), x, y))
+            if not opcoes:
+                raise SystemExit(f"{p['ref']} não coube na placa")
+            _, x, y = min(opcoes)
+            usados[y].append((x, x + larg - 1))
+            fid = next(f["id"] for f in self.fileiras if f["y0"] <= y < f["y0"] + ALT_FIL)
+            self.linha(p, x, y, fid)
 
     def dips(self):
         return {k for k, t in self.tipos.items() if any(n == 1 for n, *_ in t["pinos"]) and t.get("colunas", 0) > 0}
 
     def conectores(self):
-        """Barras de pinos: os dois LCDs atrás (em cima) e o teclado na frente (embaixo)."""
+        """Barras de pinos dos dois LCDs, atrás (em cima)."""
         for lcd, x in (("LCD1", 20), ("LCD2", 74)):
             p = next(q for q in self.d["pecas"] if q["ref"] == lcd)
             ordem = [str(n) for n, *_ in self.tipos["LCD2004"]["pinos"]]
@@ -160,10 +280,12 @@ class Placa:
             pinos = {k: self.poe("J_" + lcd, k, x + i, 2, p["redes"].get(k)) for i, k in enumerate(ordem)}
             self.pecas.append({"ref": "J_" + lcd, "tipo": "barra", "valor": "barra de pinos 1×16", "fileira": None,
                                "forma": "barra", "caixa": [x, 2, 15, 0], "pinos": pinos, "nomes": nomes, "liga": lcd})
-        x0 = 52
-        pinos = {r: self.poe("J_TEC", r, x0 + i, ALT - 3, r) for i, r in enumerate(TECLADO)}
+
+    def teclado(self, y):
+        x0 = X_TEC
+        pinos = {r: self.poe("J_TEC", r, x0 + i, y, r) for i, r in enumerate(TECLADO)}
         self.pecas.append({"ref": "J_TEC", "tipo": "barra", "valor": "barra de pinos 1×13", "fileira": None,
-                           "forma": "barra", "caixa": [x0, ALT - 3, 12, 0], "pinos": pinos,
+                           "forma": "barra", "caixa": [x0, y, 12, 0], "pinos": pinos,
                            "nomes": {r: r for r in TECLADO}, "liga": "teclado"})
 
     # ---------- fios ----------
@@ -278,7 +400,7 @@ class Placa:
             for f in self.fileiras:
                 for t in f["trilhos"]:
                     if t["y"] == xy[1]:
-                        return f"trilho {'+5 V' if t['rede'] == VCC else 'GND'} da fileira {ORDEM.index(f['id']) + 1}"
+                        return f"trilho {'+5 V' if t['rede'] == VCC else 'GND'} da fileira {self.fileiras.index(f) + 1}"
             return "furo livre"
         ref, pino = q.split(":")
         p = next((p for p in self.pecas if p["ref"] == ref), None)

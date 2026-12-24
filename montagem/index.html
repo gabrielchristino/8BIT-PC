@@ -602,7 +602,6 @@ function secaoDef() {
       s += '<line x1="' + dx(D.trilho_x[0]) + '" y1="' + dy(t.y) + '" x2="' + dx(D.trilho_x[1]) + '" y2="' + dy(t.y) + '" stroke="' + c + '" stroke-width="3.2" stroke-linecap="round"><title>' + esc('Trilho ' + (t.rede === 'GND' ? 'GND' : '+5 V') + ' da fileira ' + (i + 1)) + '</title></line>';
     }
     s += '<text x="' + dx(D.trilho_x[1] + 1.2) + '" y="' + dy(f.y0 + 5) + '" fill="#f2efe6" font-size="15" font-weight="700">' + (i + 1) + '</text>';
-    s += '<text x="' + dx(D.trilho_x[1] + 1.2) + '" y="' + dy(f.y0 + 6.6) + '" fill="#dfe8d8" font-size="8.5">' + esc(f.nome.split(',')[0]) + '</text>';
   });
   // peças
   let pcs = '';
@@ -647,7 +646,7 @@ function secaoDef() {
   const chips = D.pecas.filter((p) => p.forma === 'dip');
   const total = D.fios.reduce((a, f) => a + f.comp, 0);
   let h = '<section id="pdef"><h2>Placa definitiva (20 × 30 cm)</h2><p class="sub">Para quando o PC já funcionar nas protoboards. Placa padrão ilhada deitada, com os LCDs atrás (em cima) e o teclado na frente. ' +
-    'Cada fileira de chips é uma das protoboards, na mesma ordem, e tem dois trilhos de fio nu por cima: GND (preto) e +5 V (vermelho), ligados aos da fileira seguinte na ponta esquerda. ' +
+    'Aqui os chips não seguem as protoboards: o gerador testou milhares de arranjos e escolheu o que deixa os fios mais curtos. Cada fileira de chips tem dois trilhos de fio nu por cima: GND (preto) e +5 V (vermelho), ligados aos da fileira seguinte na ponta esquerda. ' +
     'Os capacitores de 100 nF ficam em pé entre os dois trilhos, no vão antes de cada chip. Os chips vão em soquetes, com o chanfro à esquerda. ' +
     'O resto são ' + D.fios.length + ' fios de cabo de rede, de pino a pino, soldados por baixo (uns ' + Math.round(total / 100) + ' m no total). O desenho é a placa vista de cima, do lado das peças: virada para soldar, a esquerda fica à direita. Arraste, dê zoom e toque num fio para ver as pontas.</p>';
   h += '<div class="zbar"><button type="button" data-z="mais" aria-label="Aproximar">+</button><button type="button" data-z="menos" aria-label="Afastar">−</button><button type="button" data-z="tudo">Ver tudo</button>' +
@@ -660,7 +659,7 @@ function secaoDef() {
     '<li>Solde os soquetes, com o chanfro à esquerda, e os capacitores em pé entre os trilhos. Ainda sem os chips.</li>' +
     '<li>Solde as outras peças, as barras de pinos e os fios de alimentação. Ligue a fonte e meça 5 V em cada soquete (pino de cima à esquerda é o +5 V; o de baixo à direita é o GND).</li>' +
     '<li>Faça os fios de sinal, fileira por fileira, marcando cada um. Confira com o multímetro (continuidade) as pontas de cada fio antes de pôr os chips.</li>' +
-    '<li>Encaixe os chips e siga o mesmo roteiro de teste das protoboards (hardware/REVISAO.md).</li></ol>';
+    '<li>Encaixe os chips aos poucos, na ordem do roteiro de teste das protoboards (hardware/REVISAO.md): U1 e U2; depois U3 a U9; depois U10 a U13; e assim por diante. Com os soquetes, cada etapa testa só o que já está encaixado.</li></ol>';
   // peças
   h += '<h3>Onde vai cada peça</h3><div class="scroll"><table><thead><tr><th>Peça</th><th>O que é</th><th>Posição</th></tr></thead><tbody>';
   const fileira = (id) => D.fileiras.findIndex((f) => f.id === id) + 1;

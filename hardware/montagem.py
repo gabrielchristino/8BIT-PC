@@ -76,6 +76,7 @@ class Montagem:
         self.partes = {p: [] for p in ORDEM}
         self.fora = []         # peças fora das protoboards
         self.fios = []
+        self.trilho_usado = set()               # (placa, trilho, coluna): um furo, uma perna
         self.notas = []
         self.pinos = {}        # (ref, pino) -> ponto onde a perna entra
         self.redes = {}        # (ref, pino) -> rede
@@ -118,8 +119,25 @@ class Montagem:
         n["furos"].append(quem)
         return {"placa": k[0], "col": k[1], "fila": fila}
 
+    @staticmethod
+    def vizinhas(col):
+        """Colunas a partir de col, da mais perto para a mais longe, pulando os vãos
+        do trilho (a cada 6 colunas uma não tem furo)."""
+        for d in range(COLUNAS):
+            for c in ((col,) if d == 0 else (col - d, col + d)):
+                if 1 <= c <= COLUNAS and (c - 1) % 6 != 5:
+                    yield c
+
     def trilho(self, placa, lado, pol, col):
-        return {"placa": placa, "col": col, "trilho": lado + pol}
+        """Furo livre do trilho mais perto de col; cada furo recebe uma perna só."""
+        c = next(c for c in self.vizinhas(col) if (placa, lado + pol, c) not in self.trilho_usado)
+        self.trilho_usado.add((placa, lado + pol, c))
+        return {"placa": placa, "col": c, "trilho": lado + pol}
+
+    def trilho_par(self, placa, lado, col):
+        """Coluna com os furos + e − livres, para um capacitor atravessar os dois trilhos."""
+        return next(c for c in self.vizinhas(col)
+                    if (placa, lado + "+", c) not in self.trilho_usado and (placa, lado + "-", c) not in self.trilho_usado)
 
     def aloca(self, placa, perto, lado=None, n=1, ambos=False):
         """Meia coluna livre (ou n seguidas) mais perto da coluna 'perto'."""
@@ -233,6 +251,7 @@ class Montagem:
                 onde = "entre os trilhos + e − de cima" + (" (perna maior no +)" if p["peca"] == "CP" else "")
                 if placa == RESERVA and p["ref"] == "C_BULK":
                     col = 3
+            col = self.trilho_par(placa, "c", col)
             pernas = {}
             for pino, rede in p["redes"].items():
                 pt = self.trilho(placa, "c", ENERGIA[rede], col)

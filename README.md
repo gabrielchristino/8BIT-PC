@@ -18,6 +18,7 @@ A Rev. 9 deste repositório (VGA, 74ACT, PCB) ficou guardada na branch
 | `hardware/kicad/` | Esquema gerado (não edite à mão: mude `projeto.py` e rode `gerar_kicad.py`) |
 | `simulacao/` | Simulador do netlist chip por chip, comparado com o emulador |
 | `lista/` | Lista de compras com preços por loja |
+| `montagem/` | Guia de montagem: posição de cada peça nas protoboards e cada fio (`hardware/montagem.py` gera e confere com o esquema) |
 
 ## Como o circuito é testado
 

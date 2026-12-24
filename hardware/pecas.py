@@ -196,3 +196,10 @@ peca("62256", tuple(sorted(
     + [(14, "GND", PW), (20, "~CE", I), (22, "~OE", I), (27, "~WE", I), (28, "VCC", PW)])),
     "TTL_IN", "U", "DIP28", descricao="RAM estática 32K x 8")
 peca("DIODO", _p((1, "K", PA), (2, "A", PA)), "", "D", "", colunas=0, descricao="diodo Schottky")
+
+# Versões HCT (mesma pinagem, entradas TTL): vão onde quem dirige é uma EEPROM,
+# cuja saída alta só é garantida acima de 2,4 V (a entrada HC pede 3,5 V).
+for _nome in ("74HC138", "74HC161", "74HC541", "74HC299"):
+    _b = PECAS[_nome]
+    peca(_nome.replace("HC", "HCT", 1), _b.pinos, "HCT", _b.prefixo, _b.encapsulamento,
+         descricao=_b.descricao + " (entradas TTL)")

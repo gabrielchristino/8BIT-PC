@@ -413,6 +413,8 @@ const MODELOS = {
     },
   },
 };
+// as versões HCT (entradas TTL) têm a mesma lógica
+for (const n of ['74HC138', '74HC161', '74HC541', '74HC299']) MODELOS[n.replace('HC', 'HCT')] = MODELOS[n];
 
 // Conteúdo das EEPROMs a partir do emulador
 function conteudoPadrao(rom) {

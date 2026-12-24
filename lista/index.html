@@ -53,7 +53,7 @@ a{color:#ffb3ad}
 </head>
 <body>
 <header class="band"><div class="wrap">
-<h1 id="titulo">O PC 74xx mini sai por cerca de R$ 563, mais o frete</h1>
+<h1 id="titulo">O PC 74xx mini sai por cerca de R$ 567, mais o frete</h1>
 <p class="lead">Tudo para montar o computador mínimo: <span id="nchips">22</span> chips (20 do computador e 2 do gravador), dois LCDs 20×4 (a tela e a RAM), protoboards, fios, capacitores, resistores, fonte, peças do teclado e o gravador das EEPROMs. Preços conferidos em 23/12/2026; os marcados como estimativa ainda não foram conferidos na loja. Na Mult e na Proesi, valor no PIX.</p>
 <div class="big" id="big"></div>
 <div class="bars">
@@ -66,10 +66,10 @@ a{color:#ffb3ad}
 <div id="lojas"></div>
 <div class="notes">
   <div style="grid-column:1/-1"><h3>As 6 protoboards</h3><ul>
-    <li><b>Relógio, passo e instrução:</b> 74HC14, 74HCT74, 74HC138, 74HC161 (passo), 74HCT377 (IR).</li>
+    <li><b>Relógio, passo e instrução:</b> 74HC14, 74HCT74, 74HCT138, 74HCT161 (passo), 74HCT377 (IR).</li>
     <li><b>Controle:</b> as 2 EEPROMs do microcódigo, 74HCT377 (banco) e 74HCT574 (retorno).</li>
-    <li><b>Programa:</b> 2× 74HC161 (contador de programa), a EEPROM do sistema e a dos programas novos, os pull-ups do barramento e a fonte.</li>
-    <li><b>RAM:</b> o LCD de RAM liga aqui, 74HC299 (registrador B), 74HC541 (A no barramento) e 74LS156 (linhas do teclado).</li>
+    <li><b>Programa:</b> 2× 74HCT161 (contador de programa), a EEPROM do sistema e a dos programas novos, os pull-ups do barramento e a fonte.</li>
+    <li><b>RAM:</b> o LCD de RAM liga aqui, 74HCT299 (registrador B), 74HCT541 (A no barramento) e 74LS156 (linhas do teclado).</li>
     <li><b>ALU:</b> 2 EEPROMs (nibble baixo e alto), 74HCT377 de A e 74HCT377 das flags.</li>
     <li><b>Gravador:</b> Arduino Nano, 2× 74HC595 e o soquete ZIF.</li>
     <li>Os dois LCDs e o teclado ficam fora das protoboards, ligados por jumpers.</li>
@@ -106,7 +106,7 @@ a{color:#ffb3ad}
     [brl(total), 'total, sem frete'],
     [brl(soma(itens.filter((i) => i.loja === 'mult'))), 'na Mult, a maior compra'],
     [chips + ' chips', (chips - noGravador) + ' no PC e ' + noGravador + ' no gravador'],
-    [brl(estTot), 'é estimativa (4 chips, diodos, switches, cabo e jumpers)'],
+    [brl(estTot), 'é estimativa (alguns chips, diodos, switches, cabo e jumpers)'],
   ].map(([b, s]) => '<div><b>' + b + '</b><span>' + s + '</span></div>').join('');
   function bars(el, groups, label) {
     const max = Math.max(...groups.map((g) => g[1]));

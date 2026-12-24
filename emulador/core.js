@@ -20,7 +20,7 @@
   // ---------------------------------------------------------------------
   // Sinais de controle (nomes lógicos). As 2 EEPROMs de microcódigo
   // entregam 16 bits; os pulsos E, E2, WR, LI e KO saem codificados em 3 bits
-  // (P0-P2) e um 74HC138 os separa na fase S1.
+  // (P0-P2) e um 74HCT138 os separa na fase S1.
   // ---------------------------------------------------------------------
   const SIGNALS = [
     ['RO', 'EEPROM de programa → barramento'],
@@ -44,7 +44,7 @@
   ];
   const S = {};
   SIGNALS.forEach(([n], i) => { S[n] = 1 << i; });
-  const PULSES = ['E', 'E2', 'WR', 'LI', 'KO'];   // códigos 1 a 5 no 74HC138
+  const PULSES = ['E', 'E2', 'WR', 'LI', 'KO'];   // códigos 1 a 5 no 74HCT138
 
   function sig(list) {
     return list.split(/\s+/).filter(Boolean).reduce((acc, n) => {
@@ -180,9 +180,9 @@
   jc(0x0C, 'JNZ', (f) => !f.Z, 'Salta se Z = 0');
   I(0x0D, 'PTRI', ['n'], ['RO ' + C2 + ' CE SR'], 'Ponteiro da RAM ← n (também serve de comando ao LCD de RAM)');
   I(0x0E, 'LDI', ['n'], ['RO AI CE SR'], 'A ← n');
-  I(0x0F, 'STAT2', [], [C2 + ' RW2 AI SR'], 'A ← ocupado (bit 7) e posição do ponteiro do LCD de RAM');
+  I(0x0F, 'STAT2', [], [C2 + ' RW2 BI', 'BO AI SR'], 'A ← ocupado (bit 7) e posição do ponteiro do LCD de RAM');
   // Linha 1: RAM (m é o comando que posiciona o ponteiro: r(n) ou cg(n))
-  aluRow(0x10, ['ADD', 'ADC', 'SUB', 'SBC', 'XOR', 'AND', 'CMP', null, null, 'OR'], ['m'], ['RO ' + C2 + ' CE', DR + ' AI SR'],
+  aluRow(0x10, ['ADD', 'ADC', 'SUB', 'SBC', 'XOR', 'AND', 'CMP', null, null, 'OR'], ['m'], ['RO ' + C2 + ' CE', DR + ' BI', 'BO AI SR'],
     ['ADD', 'ADC', 'SUB', 'SBC', 'XOR', 'AND', 'CMP', null, null, 'OR']);
   I(0x17, 'STA', ['m'], ['RO ' + C2 + ' CE', 'AO ' + DW + ' SR'], 'RAM[m] ← A');
   I(0x18, 'SVL', ['m'], ['RO ' + C2 + ' CE', 'LO ' + DW + ' SR'], 'RAM[m] ← L (para aninhar chamadas)');
@@ -190,7 +190,7 @@
   I(0x1B, 'RETM', ['m'], ['RO ' + C2, DR + ' BI', 'BO J SR'], 'Volta para o endereço guardado em RAM[m] (usa B)');
   I(0x1C, 'JBM', ['m'], ['RO ' + C2, DR + ' BK', DR + ' BI', 'BO J SR'], 'Salta para o banco RAM[m], endereço RAM[m+1] (usa B)');
   I(0x1D, 'STNI', ['n'], ['RO ' + DW + ' CE SR'], 'RAM[ponteiro] ← n; ponteiro avança');
-  I(0x1E, 'LDA', ['m'], ['RO ' + C2 + ' CE', DR + ' AI SR'], 'A ← RAM[m]');
+  I(0x1E, 'LDA', ['m'], ['RO ' + C2 + ' CE', DR + ' BI', 'BO AI SR'], 'A ← RAM[m]');
   // Programas gravados pelo próprio PC: três células seguidas da RAM, a
   // partir do ponteiro: banco, byte e banco de volta. Continua logo depois.
   // Depois de gravar, a EEPROM fica uns 10 ms sem poder ser lida: quem grava
@@ -204,15 +204,15 @@
   I(0x23, 'STN', [], ['AO ' + DW + ' SR'], 'RAM[ponteiro] ← A; ponteiro avança');
   I(0x24, 'GRV', [], ['LI', DR + ' BK', DR + ' BI', 'BO J', 'AO WR', DR + ' BK', 'LO J SR'],
     'EEPROM[RAM[p]:RAM[p+1]] ← A; volta para o banco RAM[p+2] (usa B)');
-  I(0x26, 'CPN', [], [DR + ' AI SR'], 'Compara A com RAM[ponteiro] (só flags); ponteiro avança');
+  I(0x26, 'CPN', [], [DR + ' BI', 'BO AI SR'], 'Compara A com RAM[ponteiro] (só flags); ponteiro avança');
   I(0x27, 'ASL', [], ['AI SR'], 'A ← A × 2 (C = bit que saiu)');
   I(0x28, 'ROL', [], ['AI SR'], 'A ← A × 2 + C (C = bit que saiu)');
   I(0x2A, 'SHR', [], ['AI SR'], 'A ← A ÷ 2 (C = bit que saiu)');
   I(0x2B, 'ROR', [], ['AI SR'], 'A ← A ÷ 2 + 128 × C (C = bit que saiu)');
   I(0x2C, 'NOT', [], ['AI SR'], 'A ← not A');
   I(0x2D, 'HLT', [], ['LI', 'LO AI', 'AO J SR'], 'Para: fica saltando para si mesma (usa A)');
-  I(0x2E, 'LDN', [], [DR + ' AI SR'], 'A ← RAM[ponteiro]; ponteiro avança');
-  I(0x2F, 'KEY', [], ['KO AI SR'], 'A ← colunas da linha A do teclado (bit em 0 = tecla apertada)');
+  I(0x2E, 'LDN', [], [DR + ' BI', 'BO AI SR'], 'A ← RAM[ponteiro]; ponteiro avança');
+  I(0x2F, 'KEY', [], ['KO BI', 'BO AI SR'], 'A ← colunas da linha A do teclado (bit em 0 = tecla apertada)');
   // Linha 3: LCD, saltos longos e chamadas
   I(0x30, 'OUTC', [], ['AO E SR'], 'Envia A como comando ao LCD');
   I(0x31, 'OUT', [], ['AO E SR'], 'Escreve o caractere A no LCD');
@@ -220,8 +220,8 @@
   I(0x35, 'PRT', ['n'], ['RO E CE SR'], 'Escreve o caractere n no LCD');
   I(0x36, 'LJMP', ['b', 'a'], ['RO BI CE', 'RO J', 'BO BK SR'], 'Salta para outro banco (usa B)');
   I(0x37, 'CALL', ['a'], ['RO BI CE', 'LI', 'BO J SR'], 'Chama sub-rotina (1 nível; usa B)');
-  I(0x3E, 'STAT1', [], ['E AI SR'], 'A ← ocupado (bit 7) e posição do cursor do LCD');
-  I(0x3F, 'IN1', [], ['E AI SR'], 'A ← caractere sob o cursor do LCD; cursor avança');
+  I(0x3E, 'STAT1', [], ['E BI', 'BO AI SR'], 'A ← ocupado (bit 7) e posição do cursor do LCD');
+  I(0x3F, 'IN1', [], ['E BI', 'BO AI SR'], 'A ← caractere sob o cursor do LCD; cursor avança');
 
   // Conferências do mapa de opcodes
   ISA.forEach((ins) => {
@@ -237,7 +237,7 @@
     }
     if (all.some((s) => /\bE\b/.test(s))) {
       const rw = (ins.op >> 1) & 1;
-      const reads = all.some((s) => /\bE\b/.test(s) && /\bAI\b/.test(s));
+      const reads = all.some((s) => /\bE\b/.test(s) && /\b(AI|BI)\b/.test(s));
       if (rw !== (reads ? 1 : 0)) throw new Error(ins.m + ': RW (bit 1 do opcode) errado');
     }
   });
@@ -273,11 +273,20 @@
       if (pulses.length > 1) throw new Error('Dois pulsos no mesmo passo: ' + pulses.join(' e '));
       const drv = ['RO', 'AO', 'KO', 'LO', 'BO'].filter((d) => w & S[d]);
       if ((w & S.E2) && (w & S.RW2)) drv.push('LCD de RAM');
+      if ((w & S.E) && ((a >> 5) & 2)) drv.push('LCD principal');   // RW do LCD principal = IR1
       if (drv.length > 1) throw new Error('Dois no barramento: ' + drv.join(' e '));
       if ((w & (S.RS2 | S.RW2)) && !(w & S.E2)) throw new Error('RS2/RW2 sem E2');
       if ((w & S.E2) && (w & S.RW2) && (w & S.J)) throw new Error('Salto com dado do LCD de RAM: o PC carrega em S3, quando o LCD já soltou o barramento (passe por B)');
       if ((w & S.BI) && (w & S.BO)) throw new Error('BI com BO');
       if ((w & S.WR) && (w & S.RO)) throw new Error('WR precisa do barramento dirigido por outro');
+      // O pulso do 74HCT138 termina na mesma borda (RCLK) em que os registradores
+      // gravam. Se IR ou as flags mudassem nessa borda, o endereço das EEPROMs de
+      // microcódigo mudaria com o pulso ainda no ar, e as saídas delas podem dar
+      // um glitch (RS2/RW2 ou o código do 74HCT138, que inclui o /WE da EEPROM).
+      // Por isso, num passo com pulso, quem lê vai para B ou para o banco.
+      if (pulses.length && (w & (S.AI | S.II))) throw new Error('Pulso ' + pulses[0] + ' com ' + (w & S.AI ? 'AI' : 'II') + ' no mesmo passo: leia para B e passe para A no passo seguinte');
+      // e o dado que vai ao LCD ou à EEPROM não pode mudar na borda em que o pulso acaba
+      if (pulses.length && (w & S.RO) && (w & S.BK)) throw new Error('Pulso ' + pulses[0] + ' com RO e BK: o banco muda o dado da EEPROM com o pulso no ar');
       const p = phys[a] = physicalWord(w);
       roms[0][a] = p & 255;
       roms[1][a] = (p >> 8) & 255;
@@ -288,7 +297,7 @@
   // ---------------------------------------------------------------------
   // O que as EEPROMs de microcódigo entregam aos pinos (nomes das redes do
   // esquema). Sinais ativos em nível baixo vão gravados invertidos; os pulsos
-  // vão no código P2 P1 P0 do 74HC138.
+  // vão no código P2 P1 P0 do 74HCT138.
   // ---------------------------------------------------------------------
   const pcode = (w) => PULSES.reduce((acc, p, i) => (w & S[p] ? i + 1 : acc), 0);
   const HW_BITS = [

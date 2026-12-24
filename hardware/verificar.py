@@ -132,16 +132,19 @@ def verificar(dados, sinais):
         if tem_driver and not saidas and entradas and not sobe and not pull(rede, GND):
             if not all(m[3] == "open_collector" for m in ms if m[3] in DRIVERS):
                 avisos.append(f"rede {rede}: só saídas 3-state, flutua quando ninguém dirige")
-        ls = [m for m in ms if m[4] == "LS" and m[3] in ("output", "tri_state")]
-        hc = [m for m in entradas if m[4] == "HC"]
-        if ls and hc and not sobe:
-            erros.append(f"rede {rede}: saída LS ({ls[0][0]}) em entrada HC ({', '.join(m[0] for m in hc)}) "
-                         "sem pull-up: o nível alto do LS pode ficar abaixo de 3,5 V")
-        elif ls and hc:
-            notas.append(f"rede {rede}: saída LS em entrada HC, com pull-up")
+        # Saídas com nível alto TTL: LS (2,7 V) e EEPROM, RAM e LCD (2,4 V garantidos).
+        # Uma entrada HC pede 3,5 V; sem pull-up, só HCT (2,0 V) é garantido.
+        ttl = [m for m in ms if m[3] in ("output", "tri_state", "bidirectional")
+               and (m[4] == "LS" or m[5] in ("X28C256", "62256", "LCD2004"))]
+        hc = [m for m in entradas + [m for m in ms if m[3] == "bidirectional"] if m[4] == "HC"]
+        if ttl and hc and not sobe:
+            erros.append(f"rede {rede}: saída de nível TTL ({ttl[0][0]}) em entrada HC ({', '.join(sorted({m[0] for m in hc}))}) "
+                         "sem pull-up: o nível alto pode ficar abaixo de 3,5 V (use a versão HCT)")
+        elif ttl and hc:
+            notas.append(f"rede {rede}: saída de nível TTL em entrada HC, com pull-up")
 
     # Barramento: quem dirige e com qual habilitação
-    enable = {"X28C256": "~OE", "62256": "~OE", "74HCT574": "~OE", "74HC541": "~OE1", "74HC299": "~OE1", "LCD2004": "E"}
+    enable = {"X28C256": "~OE", "62256": "~OE", "74HCT574": "~OE", "74HC541": "~OE1", "74HC299": "~OE1", "74HCT541": "~OE1", "74HCT299": "~OE1", "LCD2004": "E"}
     for i in range(8):
         drivers = [m for m in membros[f"BUS{i}"] if m[3] in ("tri_state", "bidirectional")]
         if i == 0:
@@ -170,6 +173,28 @@ def verificar(dados, sinais):
                 if real != rede:
                     erros.append(f"{ref} A{a}: rede {real!r}, o microcódigo espera {rede!r}")
         notas.append("pinos das 2 EEPROMs de microcódigo conferidos com o emulador")
+
+    # Oscilador RC do 74HC14: no pior caso (histerese mínima) o período é
+    # 0,49 R C. Um passo são 4 pulsos, e o LCD só acompanha até 20 mil passos/s.
+    def valor(v):
+        v = v.replace("u", "e-6").replace("n", "e-9")
+        m = {"k": 1e3, "M": 1e6}
+        for k, mult in m.items():
+            if k in v:
+                a, _, b = v.partition(k)
+                return float(a or 0) * mult + (float(b) * mult / 10 ** len(b) if b else 0)
+        return float(v.rstrip("F"))
+    por_ref = {p["ref"]: p for p in pecas}
+    if all(r in por_ref for r in ("R1", "C_OSC")):
+        r, c = valor(por_ref["R1"]["valor"]), valor(por_ref["C_OSC"]["valor"].rstrip("F"))
+        passos = 1 / (0.49 * r * c) / 4
+        tipico = 1 / (0.9 * r * c) / 4
+        linha = (f"oscilador: no máximo {tipico / 1000:.1f} mil passos/s (típico) e {passos / 1000:.1f} mil "
+                 f"no pior caso do 74HC14 (R1 {por_ref['R1']['valor']}, C {por_ref['C_OSC']['valor']})")
+        if passos > 20000:
+            erros.append(linha + ": passa de 20 mil e o LCD não acompanha")
+        else:
+            notas.append(linha)
 
     # Protoboards: colunas, desacoplamento e capacitor de reserva
     por_placa = defaultdict(list)
@@ -219,6 +244,11 @@ def controles(esperado, sinais):
          lambda d: ref(d, "U19")["redes"].update({"11": "RCLX"}), "RCLX")
     caso("duas saídas comuns na mesma rede",
          lambda d: ref(d, "U1")["redes"].update({"8": "RESET_N"}), "saídas em conflito")
+    caso("EEPROM comandando um chip HC (74HC138 no lugar do HCT)",
+         lambda d: (d["tipos"].__setitem__("74HC138", {**d["tipos"]["74HCT138"], "familia": "HC"}),
+                    ref(d, "U3").update({"peca": "74HC138"})), "saída de nível TTL")
+    caso("oscilador rápido demais (R1 de 1k)",
+         lambda d: ref(d, "R1").update({"valor": "1k"}), "LCD não acompanha")
     caso("entrada desligada",
          lambda d: ref(d, "U5")["redes"].update({"11": None}), "entrada desligada")
     erros.clear(); avisos.clear(); notas.clear()

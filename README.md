@@ -24,16 +24,17 @@ LCD, está no commit `cf52640` desta branch. A Rev. 9 (VGA, 74ACT, PCB) ficou na
 | `simulacao/` | Simulador do netlist chip por chip, comparado com o emulador |
 | `lista/` | Lista de compras com preços por loja |
 | `montagem/` | Guia de montagem: arrumação das protoboards na mesa, posição de cada peça e cada fio, inclusive do gravador, e um desenho único de tudo com zoom (`hardware/montagem.py` gera e confere com o esquema) |
+| `hardware/REVISAO.md` | Revisão para montagem: o que é conferido automaticamente, o que mudou em 24/12/2026 e o roteiro de teste na bancada, etapa por etapa |
 | `gravador/` | Gravador das EEPROMs: programa do Arduino Nano (`gravador.ino`) e `gravar.py`, que manda um `.bin` pelo USB e confere |
 
 ## Os 20 chips
 
 | Protoboard | Chips |
 |---|---|
-| Relógio | 74HC14 (oscilador, botões, inversores), 74HCT74 (fases), 74HC138 (pulsos), 74HC161 (passo), 74HCT377 (IR) |
+| Relógio | 74HC14 (oscilador, botões, inversores), 74HCT74 (fases), 74HCT138 (pulsos), 74HCT161 (passo), 74HCT377 (IR) |
 | Controle | 2 EEPROMs de microcódigo, 74HCT377 (banco), 74HCT574 (retorno L) |
-| Programa | 2× 74HC161 (PC), EEPROM do sistema, EEPROM dos programas novos, pull-ups do barramento, LCD da tela |
-| RAM | LCD de RAM, 74HC299 (registrador B), 74HC541 (A no barramento), 74LS156 (linhas do teclado) |
+| Programa | 2× 74HCT161 (PC), EEPROM do sistema, EEPROM dos programas novos, pull-ups do barramento, LCD da tela |
+| RAM | LCD de RAM, 74HCT299 (registrador B), 74HCT541 (A no barramento), 74LS156 (linhas do teclado) |
 | ALU | 2 EEPROMs (nibble baixo e alto), 74HCT377 (A), 74HCT377 (flags C e Z) |
 
 ## Como o circuito é testado
@@ -76,7 +77,7 @@ KiCad só rodam no Actions.
 
 - **Fases**: um contador Johnson (74HCT74) divide cada passo em 4 fases:
   - S0: o passo muda e o microcódigo estabiliza;
-  - S1: o 74HC138 dá um pulso: E da tela, E do LCD de RAM, gravação da
+  - S1: o 74HCT138 dá um pulso: E da tela, E do LCD de RAM, gravação da
     EEPROM, captura do retorno L ou leitura do teclado (um por passo,
     escolhido por 3 bits);
   - S2: A, flags, IR, banco e B gravam;
@@ -94,15 +95,15 @@ KiCad só rodam no Actions.
   contador de endereço dele, e o endereço de uma célula é o próprio comando
   que o posiciona: `r(n)` = `0x80 | endereço na DDRAM` (n = 0–79, na ordem
   da tela) e `cg(n)` = `0x40 | n` (CGRAM, as variáveis do sistema). RS e RW
-  vêm do microcódigo (bits `RS2` e `RW2`) e o E é um pulso do 74HC138
+  vêm do microcódigo (bits `RS2` e `RW2`) e o E é um pulso do 74HCT138
   passando por um inversor livre do 74HC14. `LDA m` é `RO E2 CE` (posiciona)
   e `E2 RS2 RW2 AI` (lê); o ponteiro avança sozinho, então `LDN`, `STN` e
   `CPN` andam pela memória. Os caracteres 0–7 na linha 4 do LCD de RAM
   mostram a própria CGRAM: dá para ver as variáveis do sistema mudando.
-- **Registrador B** (74HC299): o LCD só dirige o barramento durante o pulso
+- **Registrador B** (74HCT299): o LCD só dirige o barramento durante o pulso
   E, que acaba na borda RCLK, mas o PC carrega em S3. Saltos que vêm da RAM
   (`RETM`, `JBM`, `LER`, `GRV`) e `PTRM` passam por B; `LJMP` e `CALL` também
-  guardam o operando em B, sem gastar RAM. O 74HC299 tem carga habilitável
+  guardam o operando em B, sem gastar RAM. O 74HCT299 tem carga habilitável
   (S0 = S1 = BI) e saída 3-state no mesmo chip.
 - **Velocidade**: cada acesso ao LCD de RAM leva 37–43 µs, então o relógio vai
   até uns 20 kHz (o emulador avisa quando o LCD não acompanharia).
@@ -118,7 +119,7 @@ KiCad só rodam no Actions.
   não dá para buscar instruções num chip que está gravando (~10 ms de DATA
   polling), a espera de uma gravação na EEPROM do sistema roda na ponte
   (banco 0x80 da nova), e a de uma gravação na nova roda no sistema.
-- **Teclado por software**: `KEY` (um pulso do 74HC138) põe em nível baixo a linha escolhida pelos
+- **Teclado por software**: `KEY` (um pulso do 74HCT138) põe em nível baixo a linha escolhida pelos
   3 bits baixos de A (74LS156, coletor aberto) e lê as 5 colunas direto no
   barramento. Cada tecla tem um diodo Schottky em série (coluna → tecla →
   diodo → linha): sem ele, duas teclas da mesma linha (como Shift e Fn, que

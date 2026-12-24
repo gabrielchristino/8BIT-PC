@@ -68,6 +68,8 @@ ETAPAS = [
     ("Teclado", [],
      "Solde as chaves e os diodos. No menu, as setas movem a seleção. Rode o Teste da RAM e a Calculadora."),
 ]
+PESO_RUA = 3                 # quanto pesa dividir uma rua com outro fio (em furos de fio)
+CUSTO_PASSAGEM = 2           # quanto pesa um fio por cima (as duas pontes de solda)
 PESO_FILEIRA = 150           # custo de usar mais uma fileira (em furos de fio)
 SOQUETE = {14: "MAC14", 16: "MAC16", 20: "MAC20", 28: "CPT28 largo"}
 # Peças de dois ou mais terminais em linha: distância entre pinos (em furos)
@@ -354,15 +356,20 @@ class Placa:
                                "forma": "barra", "caixa": [x, 2, 15, 0], "pinos": pinos, "nomes": nomes, "liga": lcd})
 
     def teclado(self):
-        """38 chaves tácteis de 12 × 12 mm e os seus diodos, na parte de baixo da placa.
+        """38 chaves tácteis de 12 × 12 mm, montadas como um teclado feito à mão.
 
         A chave tem 4 pernas, a 12,5 × 5 mm: cai na furação como 5 × 2 furos. As
         duas pernas de cima são ligadas por dentro (coluna, BUS) e as duas de
-        baixo também (lado do diodo). O diodo fica deitado logo abaixo, com o
-        anodo ligado à perna de baixo à esquerda por um fio curto.
+        baixo também (lado do diodo). O diodo fica por baixo da placa: o anodo é
+        soldado direto na perna de baixo à esquerda da chave, e a perna do
+        catodo, dobrada na horizontal, emenda na do diodo vizinho e forma a barra
+        da linha. Cada fileira tem duas barras (as 5 teclas da esquerda e as 5 da
+        direita são linhas diferentes). As colunas são fios encapados.
         """
         por_ref = {p["ref"]: p for p in self.d["pecas"]}
+        self.barras = []
         for lin, y in enumerate(TEC_Y):
+            metades = {}
             for col in range(10):
                 ref = f"K{lin}{col}"
                 if ref not in por_ref:
@@ -378,11 +385,14 @@ class Placa:
                                    "caixa": [x, y, 5, 2], "centro": [x + 2.5, y + 1], "pinos": pinos,
                                    "pernas": [[x, y], [x + 5, y], [x, y + 2], [x + 5, y + 2]],
                                    "nomes": {"1": "diodo", "2": "coluna"}})
-                pd = {"2": self.poe(dd["ref"], "2", x, y + 4, dd["redes"]["2"]),
-                      "1": self.poe(dd["ref"], "1", x + 4, y + 4, dd["redes"]["1"])}
+                pd = {"2": self.poe(dd["ref"], "2", x, y + 2, dd["redes"]["2"], junto=True),
+                      "1": self.poe(dd["ref"], "1", x, y + 4, dd["redes"]["1"])}
                 self.pecas.append({"ref": dd["ref"], "tipo": "DIODO", "valor": dd["valor"], "fileira": "TEC",
-                                   "forma": "diodo", "caixa": [x, y + 4, 4, 0], "pinos": pd,
+                                   "forma": "diodo", "caixa": [x, y + 2, 0, 2], "pinos": pd,
                                    "nomes": {"1": "catodo", "2": "anodo"}, "tecla": k["valor"]})
+                metades.setdefault(dd["redes"]["1"], []).append((x, y + 4))
+            for rede, pts in metades.items():
+                self.barras.append({"rede": rede, "pontos": sorted(pts)})
 
     # ---------- fios ----------
     def ligar(self):
@@ -392,6 +402,13 @@ class Placa:
                 rede = self.redes.get(tuple(xy))
                 if rede:
                     pontos.setdefault(rede, []).append((tuple(xy), p["ref"], pino))
+        self.grupo = {}
+        for br in getattr(self, "barras", []):
+            pts = br["pontos"]
+            for p, q in zip(pts, pts[1:]):
+                self.fio(p, q, br["rede"], "barra")
+            for p in pts:
+                self.grupo[p] = pts
         for rede in sorted(pontos, key=lambda r: (r in (VCC, GND), r)):
             if rede in (VCC, GND):
                 self.ligar_energia(rede, pontos[rede])
@@ -417,13 +434,18 @@ class Placa:
         pts.sort(key=lambda p: (self.etapa(p[1]), p))
         dentro = [pts[0]]
         fora = pts[1:]
+        for c in [c for c in fora if c[0] in self.grupo.get(pts[0][0], ())]:
+            dentro.append(c)
+            fora.remove(c)
         while fora:
             e = min(self.etapa(p[1]) for p in fora)
             cand = [b for b in fora if self.etapa(b[1]) == e]
             a, b = min(((a, b) for a in dentro for b in cand), key=lambda ab: self.dist(ab[0][0], ab[1][0]))
             self.fio(a[0], b[0], rede, "sinal")
-            dentro.append(b)
-            fora.remove(b)
+            # uma barra de diodos já liga todos os seus pontos: entram juntos, sem fio
+            for c in [c for c in fora if c[0] in self.grupo.get(b[0], ())] or [b]:
+                dentro.append(c)
+                fora.remove(c)
 
     def ligar_energia(self, rede, pts):
         trilhos = [(f, t) for f in self.fileiras for t in f["trilhos"] if t["rede"] == rede]
@@ -459,61 +481,68 @@ class Placa:
 
     # ---------- caminho dos fios ----------
     def rotear(self):
-        """Dá a cada fio um caminho só de trechos horizontais e verticais.
+        """Dá a cada fio um caminho só de trechos horizontais e verticais, por cima ou
+        por baixo da placa ("duas camadas").
 
         Os trechos correm pelas "ruas" entre os furos (meio furo ao lado), para
-        nunca passar por cima de outro pino; só as pontas entram no furo. Fios
-        que dividem a mesma rua ganham faixas lado a lado. Um fio reto que não
-        cruza nenhum furo ocupado fica reto.
+        nunca passar por cima de outro pino; fios que dividem a mesma rua ganham
+        faixas lado a lado. Por baixo, o fio vai de pino a pino. Por cima, ele
+        não pode passar sobre soquetes, peças ou chaves: entra num furo livre ao
+        lado de cada pino e, por baixo, é soldado no pino vizinho (uma ponte de
+        solda). Cada fio de sinal fica na camada em que sai mais curto e menos
+        embolado; os de alimentação, as barras do teclado e as colunas dele
+        ficam por baixo.
         """
-        ruas = {}   # ("h", y) ou ("v", x) → [(de, até, faixa)]
+        ruas = {"baixo": {}, "cima": {}}
         FAIXAS = (0, 0.14, -0.14, 0.28, -0.28, 0.4, -0.4)
+        usados = set(self.ocupado)          # furos com peça ou já usados como passagem
+        trilhos = {t["y"] for f in self.fileiras for t in f["trilhos"]}
+        barras = {(x, p[1]) for br in getattr(self, "barras", []) for p, q in zip(br["pontos"], br["pontos"][1:])
+                  for x in range(int(p[0]), int(q[0]) + 1)}
+        corpos = []
+        for q in self.pecas:
+            x, y, w, h = q["caixa"]
+            if q["forma"] == "dip":
+                corpos.append((x - 0.6, y - 0.6, x + w + 0.6, y + h + 0.6))
+            elif q["forma"] in ("linha", "barra"):
+                corpos.append((x - 0.6, y - 0.6, x + w + 0.6, y + 0.6))
+            elif q["forma"] == "desac":
+                corpos.append((x - 0.6, y - 0.3, x + 0.6, y + h + 0.3))
+            elif q["forma"] == "tecla":
+                cx, cy = q["centro"]
+                corpos.append((cx - 2.5, cy - 2.5, cx + 2.5, cy + 2.5))
+        for l in getattr(self, "lcds", []):
+            for ax, ay in l["apoios"]:
+                corpos.append((ax - 0.8, ay - 0.8, ax + 0.8, ay + 0.8))
 
-        def conflitos(chave, lo, hi):
-            return sum(1 for a, b, _ in ruas.get(chave, ()) if a < hi + 0.3 and lo < b + 0.3)
+        def conflitos(cam, chave, lo, hi):
+            return sum(1 for a, b, _ in ruas[cam].get(chave, ()) if a < hi + 0.3 and lo < b + 0.3)
 
-        def faixa(chave, lo, hi):
-            usadas = {f for a, b, f in ruas.get(chave, ()) if a < hi + 0.3 and lo < b + 0.3}
+        def faixa(cam, chave, lo, hi):
+            usadas = {f for a, b, f in ruas[cam].get(chave, ()) if a < hi + 0.3 and lo < b + 0.3}
             f = next((f for f in FAIXAS if f not in usadas), 0)
-            ruas.setdefault(chave, []).append((lo, hi, f))
+            ruas[cam].setdefault(chave, []).append((lo, hi, f))
             return f
 
-        zonas = []   # pontos que os fios precisam evitar (nenhum por enquanto)
-
-        def perto(p, q):
-            """Quantos parafusos o trecho reto p–q (horizontal ou vertical) passa perto demais."""
-            n = 0
-            for zx, zy in zonas:
-                cx = min(max(zx, min(p[0], q[0])), max(p[0], q[0]))
-                cy = min(max(zy, min(p[1], q[1])), max(p[1], q[1]))
-                if (cx - zx) ** 2 + (cy - zy) ** 2 < 1.25 ** 2:
-                    n += 1
-            return n
+        def bate(p, q):
+            """Quantos corpos de peça (por cima) o trecho reto p–q atravessa."""
+            x0, x1 = sorted((p[0], q[0]))
+            y0, y1 = sorted((p[1], q[1]))
+            return sum(1 for a, b, c, d in corpos if x0 < c and a < x1 and y0 < d and b < y1
+                       or (x0 == x1 and a < x0 < c and y0 < d and b < y1) or (y0 == y1 and b < y0 < d and x0 < c and a < x1))
 
         def livre(a, b):
-            if perto(a, b):
-                return False
             (ax, ay), (bx, by) = a, b
             if ax == bx:
-                return all((ax, y) not in self.ocupado for y in range(int(min(ay, by)) + 1, int(max(ay, by))))
+                return all((ax, y) not in usados for y in range(int(min(ay, by)) + 1, int(max(ay, by))))
             if ay == by:
-                return all((x, ay) not in self.ocupado for x in range(int(min(ax, bx)) + 1, int(max(ax, bx))))
+                return all((x, ay) not in usados for x in range(int(min(ax, bx)) + 1, int(max(ax, bx))))
             return False
 
-        def ordem(f):
-            (ax, ay), (bx, by) = f["de"], f["para"]
-            return (f["porque"] == "sinal", -abs(ax - bx) - abs(ay - by))
+        def lados(x):
+            return [math.floor(x) + 0.5, math.ceil(x) - 0.5] if x != int(x) else [x + 0.5, x - 0.5]
 
-        for f in sorted(self.fios, key=ordem):
-            a, b = tuple(f["de"]), tuple(f["para"])
-            if livre(a, b) and (a[0] == b[0] or a[1] == b[1]):
-                eixo = ("v", a[0]) if a[0] == b[0] else ("h", a[1])
-                lo, hi = sorted((a[1], b[1]) if a[0] == b[0] else (a[0], b[0]))
-                ruas.setdefault(eixo, []).append((lo, hi, 0))
-                f["caminho"] = [list(a), list(b)]
-                continue
-            def lados(x):
-                return [math.floor(x) + 0.5, math.ceil(x) - 0.5] if x != int(x) else [x + 0.5, x - 0.5]
+        def melhor_caminho(cam, a, b):
             melhor = None
             for xa in lados(a[0]):
                 for xb in ([xa] if b[0] == a[0] else lados(b[0])):
@@ -522,26 +551,73 @@ class Placa:
                         y = k + 0.5
                         if not 0 <= y < ALT - 1:
                             continue
-                        trechos = [(a, (xa, a[1])), ((xa, a[1]), (xa, y)), ((xa, y), (xb, y)),
-                                   ((xb, y), (xb, b[1])), ((xb, b[1]), b)]
-                        custo = (abs(y - a[1]) + abs(y - b[1]) + abs(xa - xb) + 3 * conflitos(("h", y), lo_x, hi_x)
-                                 + conflitos(("v", xa), *sorted((a[1], y))) + conflitos(("v", xb), *sorted((b[1], y)))
-                                 + 500 * sum(perto(p, q) for p, q in trechos))
+                        custo = (abs(y - a[1]) + abs(y - b[1]) + abs(xa - xb)
+                                 + PESO_RUA * (3 * conflitos(cam, ("h", y), lo_x, hi_x)
+                                              + conflitos(cam, ("v", xa), *sorted((a[1], y)))
+                                              + conflitos(cam, ("v", xb), *sorted((b[1], y)))))
+                        if cam == "cima":
+                            trechos = [(a, (xa, a[1])), ((xa, a[1]), (xa, y)), ((xa, y), (xb, y)),
+                                       ((xb, y), (xb, b[1])), ((xb, b[1]), b)]
+                            custo += 500 * sum(bate(p, q) for p, q in trechos)
                         if melhor is None or custo < melhor[0]:
                             melhor = (custo, y, xa, xb)
-            if melhor[0] >= 500:
-                raise SystemExit(f"o fio {f['rede']} {a}–{b} não consegue desviar dos parafusos dos LCDs")
-            _, y, xa, xb = melhor
+            return melhor
+
+        def passagem(pino, outro):
+            """Furo livre vizinho do pino, por onde o fio de cima desce."""
+            px, py = pino
+            cand = []
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    v = (px + dx, py + dy)
+                    if (dx or dy) and v not in usados and v not in barras and 0 < v[0] < LARG - 1 and 0 < v[1] < ALT - 1 \
+                            and not (v[1] in trilhos and X_TRILHO[0] <= v[0] <= X_TRILHO[1]) \
+                            and not any(a < v[0] < c and b < v[1] < d for a, b, c, d in corpos):
+                        cand.append((abs(dx) + abs(dy), self.dist(v, outro), v))
+            return min(cand)[2] if cand else None
+
+        def grava(cam, a, b, y, xa, xb):
             lo_x, hi_x = sorted((xa, xb))
-            oy = faixa(("h", y), lo_x, hi_x)
-            ox1 = faixa(("v", xa), *sorted((a[1], y)))
-            ox2 = ox1 if xb == xa else faixa(("v", xb), *sorted((b[1], y)))
+            oy = faixa(cam, ("h", y), lo_x, hi_x)
+            ox1 = faixa(cam, ("v", xa), *sorted((a[1], y)))
+            ox2 = ox1 if xb == xa else faixa(cam, ("v", xb), *sorted((b[1], y)))
             pts = [a, (xa + ox1, a[1]), (xa + ox1, y + oy), (xb + ox2, y + oy), (xb + ox2, b[1]), b]
             limpo = [list(pts[0])]
             for q in pts[1:]:
                 if tuple(limpo[-1]) != q:
                     limpo.append([round(q[0], 2), round(q[1], 2)])
-            f["caminho"] = limpo
+            return limpo
+
+        def ordem(f):
+            (ax, ay), (bx, by) = f["de"], f["para"]
+            return (f["porque"] == "sinal", -abs(ax - bx) - abs(ay - by))
+
+        for f in sorted(self.fios, key=ordem):
+            a, b = tuple(f["de"]), tuple(f["para"])
+            f["camada"] = "baixo"
+            if livre(a, b) and (a[0] == b[0] or a[1] == b[1]):
+                eixo = ("v", a[0]) if a[0] == b[0] else ("h", a[1])
+                lo, hi = sorted((a[1], b[1]) if a[0] == b[0] else (a[0], b[0]))
+                ruas["baixo"].setdefault(eixo, []).append((lo, hi, 0))
+                f["caminho"] = [list(a), list(b)]
+                continue
+            mb = melhor_caminho("baixo", a, b)
+            mc = None
+            teclado = max(self.etapa_ponto(a), self.etapa_ponto(b)) == len(ETAPAS)
+            if f["porque"] == "sinal" and not teclado:
+                va, vb = passagem(a, b), passagem(b, a)
+                if va and vb and va != vb:
+                    mc = melhor_caminho("cima", va, vb)
+                    if mc and (mc[0] >= 500 or mc[0] + CUSTO_PASSAGEM >= mb[0]):
+                        mc = None
+            if mc:
+                _, y, xa, xb = mc
+                usados.update((va, vb))
+                f["camada"], f["passagens"] = "cima", [list(va), list(vb)]
+                f["caminho"] = grava("cima", va, vb, y, xa, xb)
+            else:
+                _, y, xa, xb = mb
+                f["caminho"] = grava("baixo", a, b, y, xa, xb)
 
     @staticmethod
     def dist(a, b):

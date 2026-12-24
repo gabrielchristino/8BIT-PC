@@ -23,7 +23,7 @@ LCD, está no commit `cf52640` desta branch. A Rev. 9 (VGA, 74ACT, PCB) ficou na
 | `hardware/kicad/` | Esquema gerado (não edite à mão: mude `projeto.py` e rode `gerar_kicad.py`) |
 | `simulacao/` | Simulador do netlist chip por chip, comparado com o emulador |
 | `lista/` | Lista de compras com preços por loja |
-| `montagem/` | Guia de montagem: arrumação das protoboards na mesa, posição de cada peça e cada fio, inclusive do gravador, um desenho único de tudo com zoom (`hardware/montagem.py` gera e confere com o esquema) e a montagem definitiva soldada numa placa padrão de 20 × 30 cm, com o teclado (chaves tácteis 12 × 12) na mesma placa e os fios em ângulo reto (`hardware/definitiva.py`) |
+| `montagem/` | Guia de montagem: arrumação das protoboards na mesa, posição de cada peça e cada fio, inclusive do gravador, um desenho único de tudo com zoom (`hardware/montagem.py` gera e confere com o esquema) e a montagem definitiva soldada numa placa padrão de 20 × 30 cm, com o teclado (chaves tácteis 12 × 12, montado como teclado feito à mão) na mesma placa, os fios em ângulo reto e em duas camadas, por cima e por baixo (`hardware/definitiva.py`) |
 | `hardware/REVISAO.md` | Revisão para montagem: o que é conferido automaticamente, o que mudou em 24/12/2026 e o roteiro de teste na bancada, etapa por etapa |
 | `gravador/` | Gravador das EEPROMs: programa do Arduino Nano (`gravador.ino`) e `gravar.py`, que manda um `.bin` pelo USB e confere |
 

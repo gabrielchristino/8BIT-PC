@@ -40,6 +40,10 @@ self.LISTA = {
     ['mult', 'montagem', 'Barra de pinos macho 1×40', 2, 1.62, 'soldar nos LCDs e no teclado'],
     ['mult', 'montagem', 'Placa padrão ilhada 10×30 cm', 1, 41.31, 'base do teclado: as 4 fileiras de 10 teclas (19 × 8 cm) numa placa só (a de 10×10 está em falta)'],
     ['mult', 'definitiva', 'Placa padrão ilhada 20×30 cm', 1, 67.50, 'para soldar o PC numa placa só, depois que ele funcionar nas protoboards'],
+    ['mult', 'definitiva', 'Soquete estampado MAC14 (14 pinos)', 2, 0.81, '74HC14 e 74HCT74'],
+    ['mult', 'definitiva', 'Soquete estampado MAC16 (16 pinos)', 5, 1.08, '74HCT138, 3× 74HC161 e 74LS156'],
+    ['mult', 'definitiva', 'Soquete estampado MAC20 (20 pinos)', 7, 0.77, '4× 74HCT377, 74HCT574, 74HC541 e 74HC299'],
+    ['mult', 'definitiva', 'Soquete torneado CPT28 (28 pinos, largo)', 6, 6.21, 'as 6 EEPROMs: o torneado aguenta tirar e pôr para regravar; não pegue o slim, que é estreito'],
     // ---- Passivos (Mult) ----
     ['mult', 'passivos', 'Capacitor cerâmico 100 nF', 30, 0.23, 'um ao lado de cada chip, mais o passo e o gravador'],
     ['mult', 'passivos', 'Capacitor eletrolítico 100 µF 16 V', 7, 0.25, 'um por protoboard'],

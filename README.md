@@ -31,10 +31,10 @@ LCD, está no commit `cf52640` desta branch. A Rev. 9 (VGA, 74ACT, PCB) ficou na
 
 | Protoboard | Chips |
 |---|---|
-| Relógio | 74HC14 (oscilador, botões, inversores), 74HCT74 (fases), 74HCT138 (pulsos), 74HCT161 (passo), 74HCT377 (IR) |
-| Controle | 2 EEPROMs de microcódigo, 74HCT377 (banco), 74HCT574 (retorno L) |
-| Programa | 2× 74HCT161 (PC), EEPROM do sistema, EEPROM dos programas novos, pull-ups do barramento, LCD da tela |
-| RAM | LCD de RAM, 74HCT299 (registrador B), 74HCT541 (A no barramento), 74LS156 (linhas do teclado) |
+| Relógio | 74HC14 (oscilador, botões, inversores), 74HCT74 (fases), 74HCT138 (pulsos), 74HC161 (passo), 74HCT377 (IR) |
+| Controle | 2 EEPROMs de microcódigo, 74HCT377 (banco), 74HCT574 (retorno L), pull-ups do microcódigo |
+| Programa | 2× 74HC161 (PC), EEPROM do sistema, EEPROM dos programas novos, pull-ups do barramento, LCD da tela |
+| RAM | LCD de RAM, 74HC299 (registrador B), 74HC541 (A no barramento), 74LS156 (linhas do teclado) |
 | ALU | 2 EEPROMs (nibble baixo e alto), 74HCT377 (A), 74HCT377 (flags C e Z) |
 
 ## Como o circuito é testado
@@ -100,10 +100,10 @@ KiCad só rodam no Actions.
   e `E2 RS2 RW2 AI` (lê); o ponteiro avança sozinho, então `LDN`, `STN` e
   `CPN` andam pela memória. Os caracteres 0–7 na linha 4 do LCD de RAM
   mostram a própria CGRAM: dá para ver as variáveis do sistema mudando.
-- **Registrador B** (74HCT299): o LCD só dirige o barramento durante o pulso
+- **Registrador B** (74HC299): o LCD só dirige o barramento durante o pulso
   E, que acaba na borda RCLK, mas o PC carrega em S3. Saltos que vêm da RAM
   (`RETM`, `JBM`, `LER`, `GRV`) e `PTRM` passam por B; `LJMP` e `CALL` também
-  guardam o operando em B, sem gastar RAM. O 74HCT299 tem carga habilitável
+  guardam o operando em B, sem gastar RAM. O 74HC299 tem carga habilitável
   (S0 = S1 = BI) e saída 3-state no mesmo chip.
 - **Velocidade**: cada acesso ao LCD de RAM leva 37–43 µs, então o relógio vai
   até uns 20 kHz (o emulador avisa quando o LCD não acompanharia).

@@ -12,23 +12,25 @@ A cada push, a CI (`.github/workflows/pc74xx.yml`) roda:
 | `emulador/testes.js` | O conjunto de instruções, o microcódigo e os programas (partida, menu, IDE, gravação, Calculadora, Notas, Desenho, Teste da RAM), com os tempos do LCD do datasheet, de 1 a 20 mil passos/s |
 | Gerador de microcódigo (`core.js`) | Em cada uma das 16.384 palavras: um pulso por passo; um só no barramento (EEPROM, A, L, B, LCDs e teclado); RS2/RW2 só com E2; nada de salto com dado do LCD; e as duas regras de tempo abaixo |
 | KiCad (esquema) | O esquema é exatamente o circuito de `projeto.py` (o netlist exportado é comparado peça por peça e pino por pino) |
-| `hardware/verificar.py` | Alimentação de todo chip; nenhuma entrada solta; nenhuma rede com duas saídas; pull-ups do barramento e do coletor aberto; **níveis lógicos** (saída TTL só em entrada HCT ou com pull-up); pinos das EEPROMs de microcódigo iguais aos bits do emulador; desacoplamento e colunas por protoboard; **frequência máxima do oscilador no pior caso**. Oito defeitos plantados de propósito têm de ser achados (controles negativos) |
+| `hardware/verificar.py` | Alimentação de todo chip; nenhuma entrada solta; nenhuma rede com duas saídas; pull-ups do barramento e do coletor aberto; **níveis lógicos** (saída TTL só em entrada HCT ou com pull-up); pinos das EEPROMs de microcódigo iguais aos bits do emulador; desacoplamento e colunas por protoboard; **frequência máxima do oscilador no pior caso**. Nove defeitos plantados de propósito têm de ser achados (controles negativos) |
 | `simulacao/testes.js` | Simula o netlist do esquema, porta por porta, com um modelo de cada chip, e compara com o emulador: partida, menu, Calculadora, Teste da RAM e o conteúdo da RAM, com o estado inicial aleatório dos registradores que não têm reset |
 | `hardware/montagem.py` | O guia de montagem liga exatamente as redes do esquema; cada perna num furo que existe, uma por furo |
 
 As pinagens de `pecas.py` foram conferidas uma a uma com os datasheets
-(X28C256, 74HC14, 74HCT74, 74HCT138, 74HCT161, 74HCT377, 74HCT574, 74HCT541,
-74HCT299, 74LS156 e o módulo LCD 2004). A simulação usa essas mesmas pinagens,
+(X28C256, 74HC14, 74HCT74, 74HCT138, 74HC161, 74HCT377, 74HCT574, 74HC541,
+74HC299, 74LS156 e o módulo LCD 2004). A simulação usa essas mesmas pinagens,
 então essa conferência manual é o que garante o encaixe certo.
 
 ## O que esta revisão mudou
 
-1. **Chips HCT onde a EEPROM comanda.** A X28C256 só garante 2,4 V no nível
-   alto, e uma entrada HC pede 3,5 V. Funcionaria quase sempre, mas sem garantia.
-   Passaram a HCT, que têm a mesma pinagem e aceitam 2,0 V: U3 (74HCT138), U4,
-   U10 e U11 (74HCT161), U14 (74HCT299) e U15 (74HCT541). O barramento pode
-   continuar entrando em HC porque tem pull-ups de 10 kΩ. O verificador agora
-   acusa esse erro.
+1. **Nível alto garantido onde a EEPROM comanda.** A X28C256 só garante 2,4 V
+   no nível alto, e uma entrada HC pede 3,5 V. Funcionaria quase sempre, mas sem
+   garantia. O 138, os 377 e o 574 são HCT (aceitam 2,0 V e a Mult tem em DIP).
+   O 161, o 541 e o 299 em HCT não se acham em DIP nas lojas da lista, então
+   ficam HC e as 6 linhas que chegam neles (SR_N, CE, J_N, AO_N, BI e BO_N)
+   ganharam pull-ups de 10 kΩ, na rede RN2, na protoboard do controle. Com o
+   pull-up, HC ou HCT servem nesses três. O barramento já tinha os pull-ups da
+   RN1. O verificador acusa saída TTL em entrada HC sem pull-up.
 2. **Nenhum registrador do microcódigo muda no fim de um pulso.** O pulso do
    74HCT138 (E, E2, /WE, L, teclado) termina na mesma borda em que A, flags, IR,
    banco e B gravam. Se as flags mudassem nessa borda, o endereço das EEPROMs de
@@ -71,7 +73,7 @@ na ordem das protoboards, e só passe adiante quando a etapa funcionar.
    (U2 pinos 5 e 9) ficam baixos. Cada aperto do botão de passo avança
    QA QB em 00 → 10 → 11 → 01 → 00. Em "auto", com o potenciômetro no máximo
    (mais lento), a sonda em QA pisca rápido ou fica meio acesa, o que é normal.
-3. **P1 completa e P2 (microcódigo, banco, L).** Encaixe U3 a U9. Sem as EEPROMs
+3. **P1 completa e P2 (microcódigo, banco, L).** Encaixe U3 a U9 e a RN2. Sem as EEPROMs
    de programa, o barramento fica em 0xFF pelos pull-ups: toda instrução lida é
    0xFF, que só passa adiante (busca e fim: 2 passos). Em "passo", o contador
    de passo (U4 pinos 14 e 13) vai a 1 e volta a 0 a cada 8 apertos.

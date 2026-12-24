@@ -84,94 +84,8 @@
     ]
    ]
   },
-  "74HCT138": {
-   "familia": "HCT",
-   "colunas": 8,
-   "pinos": [
-    [
-     1,
-     "A",
-     "input"
-    ],
-    [
-     2,
-     "B",
-     "input"
-    ],
-    [
-     3,
-     "C",
-     "input"
-    ],
-    [
-     4,
-     "~G2A",
-     "input"
-    ],
-    [
-     5,
-     "~G2B",
-     "input"
-    ],
-    [
-     6,
-     "G1",
-     "input"
-    ],
-    [
-     7,
-     "Y7",
-     "output"
-    ],
-    [
-     8,
-     "GND",
-     "power_in"
-    ],
-    [
-     9,
-     "Y6",
-     "output"
-    ],
-    [
-     10,
-     "Y5",
-     "output"
-    ],
-    [
-     11,
-     "Y4",
-     "output"
-    ],
-    [
-     12,
-     "Y3",
-     "output"
-    ],
-    [
-     13,
-     "Y2",
-     "output"
-    ],
-    [
-     14,
-     "Y1",
-     "output"
-    ],
-    [
-     15,
-     "Y0",
-     "output"
-    ],
-    [
-     16,
-     "VCC",
-     "power_in"
-    ]
-   ]
-  },
-  "74HCT161": {
-   "familia": "HCT",
+  "74HC161": {
+   "familia": "HC",
    "colunas": 8,
    "pinos": [
     [
@@ -256,8 +170,8 @@
     ]
    ]
   },
-  "74HCT299": {
-   "familia": "HCT",
+  "74HC299": {
+   "familia": "HC",
    "colunas": 10,
    "pinos": [
     [
@@ -362,6 +276,198 @@
     ]
    ]
   },
+  "74HC541": {
+   "familia": "HC",
+   "colunas": 10,
+   "pinos": [
+    [
+     1,
+     "~OE1",
+     "input"
+    ],
+    [
+     2,
+     "A0",
+     "input"
+    ],
+    [
+     3,
+     "A1",
+     "input"
+    ],
+    [
+     4,
+     "A2",
+     "input"
+    ],
+    [
+     5,
+     "A3",
+     "input"
+    ],
+    [
+     6,
+     "A4",
+     "input"
+    ],
+    [
+     7,
+     "A5",
+     "input"
+    ],
+    [
+     8,
+     "A6",
+     "input"
+    ],
+    [
+     9,
+     "A7",
+     "input"
+    ],
+    [
+     10,
+     "GND",
+     "power_in"
+    ],
+    [
+     18,
+     "Y0",
+     "tri_state"
+    ],
+    [
+     17,
+     "Y1",
+     "tri_state"
+    ],
+    [
+     16,
+     "Y2",
+     "tri_state"
+    ],
+    [
+     15,
+     "Y3",
+     "tri_state"
+    ],
+    [
+     14,
+     "Y4",
+     "tri_state"
+    ],
+    [
+     13,
+     "Y5",
+     "tri_state"
+    ],
+    [
+     12,
+     "Y6",
+     "tri_state"
+    ],
+    [
+     11,
+     "Y7",
+     "tri_state"
+    ],
+    [
+     19,
+     "~OE2",
+     "input"
+    ],
+    [
+     20,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "74HCT138": {
+   "familia": "HCT",
+   "colunas": 8,
+   "pinos": [
+    [
+     1,
+     "A",
+     "input"
+    ],
+    [
+     2,
+     "B",
+     "input"
+    ],
+    [
+     3,
+     "C",
+     "input"
+    ],
+    [
+     4,
+     "~G2A",
+     "input"
+    ],
+    [
+     5,
+     "~G2B",
+     "input"
+    ],
+    [
+     6,
+     "G1",
+     "input"
+    ],
+    [
+     7,
+     "Y7",
+     "output"
+    ],
+    [
+     8,
+     "GND",
+     "power_in"
+    ],
+    [
+     9,
+     "Y6",
+     "output"
+    ],
+    [
+     10,
+     "Y5",
+     "output"
+    ],
+    [
+     11,
+     "Y4",
+     "output"
+    ],
+    [
+     12,
+     "Y3",
+     "output"
+    ],
+    [
+     13,
+     "Y2",
+     "output"
+    ],
+    [
+     14,
+     "Y1",
+     "output"
+    ],
+    [
+     15,
+     "Y0",
+     "output"
+    ],
+    [
+     16,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
   "74HCT377": {
    "familia": "HCT",
    "colunas": 10,
@@ -460,112 +566,6 @@
      19,
      "Q7",
      "output"
-    ],
-    [
-     20,
-     "VCC",
-     "power_in"
-    ]
-   ]
-  },
-  "74HCT541": {
-   "familia": "HCT",
-   "colunas": 10,
-   "pinos": [
-    [
-     1,
-     "~OE1",
-     "input"
-    ],
-    [
-     2,
-     "A0",
-     "input"
-    ],
-    [
-     3,
-     "A1",
-     "input"
-    ],
-    [
-     4,
-     "A2",
-     "input"
-    ],
-    [
-     5,
-     "A3",
-     "input"
-    ],
-    [
-     6,
-     "A4",
-     "input"
-    ],
-    [
-     7,
-     "A5",
-     "input"
-    ],
-    [
-     8,
-     "A6",
-     "input"
-    ],
-    [
-     9,
-     "A7",
-     "input"
-    ],
-    [
-     10,
-     "GND",
-     "power_in"
-    ],
-    [
-     18,
-     "Y0",
-     "tri_state"
-    ],
-    [
-     17,
-     "Y1",
-     "tri_state"
-    ],
-    [
-     16,
-     "Y2",
-     "tri_state"
-    ],
-    [
-     15,
-     "Y3",
-     "tri_state"
-    ],
-    [
-     14,
-     "Y4",
-     "tri_state"
-    ],
-    [
-     13,
-     "Y5",
-     "tri_state"
-    ],
-    [
-     12,
-     "Y6",
-     "tri_state"
-    ],
-    [
-     11,
-     "Y7",
-     "tri_state"
-    ],
-    [
-     19,
-     "~OE2",
-     "input"
     ],
     [
      20,
@@ -1477,9 +1477,9 @@
   },
   {
    "ref": "U4",
-   "peca": "74HCT161",
+   "peca": "74HC161",
    "placa": "RELOGIO",
-   "valor": "74HCT161",
+   "valor": "74HC161",
    "redes": {
     "1": "RESET_N",
     "2": "QB_N",
@@ -1716,10 +1716,27 @@
    }
   },
   {
+   "ref": "RN2",
+   "peca": "R_NET9",
+   "placa": "CONTROLE",
+   "valor": "10k",
+   "redes": {
+    "1": "+5V",
+    "2": "SR_N",
+    "3": "CE",
+    "4": "J_N",
+    "5": "AO_N",
+    "6": "BI",
+    "7": "BO_N",
+    "8": null,
+    "9": null
+   }
+  },
+  {
    "ref": "U10",
-   "peca": "74HCT161",
+   "peca": "74HC161",
    "placa": "PC_ROM",
-   "valor": "74HCT161",
+   "valor": "74HC161",
    "redes": {
     "1": "RESET_N",
     "2": "QA_N",
@@ -1751,9 +1768,9 @@
   },
   {
    "ref": "U11",
-   "peca": "74HCT161",
+   "peca": "74HC161",
    "placa": "PC_ROM",
-   "valor": "74HCT161",
+   "valor": "74HC161",
    "redes": {
     "1": "RESET_N",
     "2": "QA_N",
@@ -2004,9 +2021,9 @@
   },
   {
    "ref": "U14",
-   "peca": "74HCT299",
+   "peca": "74HC299",
    "placa": "RAM",
-   "valor": "74HCT299",
+   "valor": "74HC299",
    "redes": {
     "1": "BI",
     "2": "BO_N",
@@ -2042,9 +2059,9 @@
   },
   {
    "ref": "U15",
-   "peca": "74HCT541",
+   "peca": "74HC541",
    "placa": "RAM",
-   "valor": "74HCT541",
+   "valor": "74HC541",
    "redes": {
     "1": "AO_N",
     "2": "RA0",

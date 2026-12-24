@@ -139,7 +139,7 @@ def verificar(dados, sinais):
         hc = [m for m in entradas + [m for m in ms if m[3] == "bidirectional"] if m[4] == "HC"]
         if ttl and hc and not sobe:
             erros.append(f"rede {rede}: saída de nível TTL ({ttl[0][0]}) em entrada HC ({', '.join(sorted({m[0] for m in hc}))}) "
-                         "sem pull-up: o nível alto pode ficar abaixo de 3,5 V (use a versão HCT)")
+                         "sem pull-up: o nível alto pode ficar abaixo de 3,5 V (ponha um pull-up ou use a versão HCT)")
         elif ttl and hc:
             notas.append(f"rede {rede}: saída de nível TTL em entrada HC, com pull-up")
 
@@ -236,6 +236,8 @@ def controles(esperado, sinais):
 
     caso("sem os pull-ups do barramento",
          lambda d: d["pecas"].remove(ref(d, "RN1")), "BUS3 sem pull-up")
+    caso("sem os pull-ups do microcódigo",
+         lambda d: d["pecas"].remove(ref(d, "RN2")), "rede BO_N")
     caso("sem um capacitor de desacoplamento",
          lambda d: d["pecas"].remove(ref(d, "C1")), "capacitores de desacoplamento")
     caso("bits P1 e P2 trocados na EEPROM",

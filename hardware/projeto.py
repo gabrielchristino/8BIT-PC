@@ -15,7 +15,7 @@ Um passo de microcódigo dura 4 pulsos do oscilador.
 A RAM é o segundo LCD (LCD2): o contador de endereço dele é o ponteiro, RS e
 RW vêm direto do microcódigo (RS2, RW2) e o E vem do 74HCT138. Ele só dirige o
 barramento durante S1, então o que é lido dele vai para A, banco ou B na
-borda RCLK; B (74HCT299) guarda o byte para saltos e ponteiros.
+borda RCLK; B (74HC299) guarda o byte para saltos e ponteiros.
 """
 
 from pecas import PECAS, VCC, GND
@@ -139,7 +139,7 @@ def construir():
         "A": "P0", "B": "P1", "C": "P2", "G1": "QA", "~G2A": "QB", "~G2B": GND,
         "Y0": None, "Y1": "E_N", "Y2": "E2_N", "Y3": "RWE_N", "Y4": "LCLK", "Y5": "KO_N", "Y6": None, "Y7": None,
     })
-    chip("U4", "74HCT161", pl, **{
+    chip("U4", "74HC161", pl, **{
         "~CLR": "RESET_N", "CLK": "QB_N", "A": GND, "B": GND, "C": GND, "D": GND,
         "ENP": VCC, "ENT": VCC, "~LOAD": "SR_N",
         "QA": "STEP0", "QB": "STEP1", "QC": "STEP2", "QD": "STEP3", "RCO": None,
@@ -157,17 +157,22 @@ def construir():
          **{f"Q{i}": f"BANK{i}" for i in range(8)}, **{"~E": "BK_N", "CLK": "RCLK"})
     chip("U9", "74HCT574", pl, **{f"D{i}": f"PC{i}" for i in range(8)},
          **{f"Q{i}": f"BUS{i}" for i in range(8)}, **{"~OE": "LO_N", "CLK": "LCLK"})
+    # A EEPROM só garante 2,4 V no nível alto, e os chips HC pedem 3,5 V: os
+    # pull-ups levam ao +5 V as linhas do microcódigo que vão a chips HC
+    # (o 138, os 377 e o 574 são HCT e dispensam)
+    d.add("RN2", "R_NET9", pl, "10k", COM=VCC, R0="SR_N", R1="CE", R2="J_N", R3="AO_N",
+          R4="BI", R5="BO_N", R6=None, R7=None)
 
     # ------------------------------------------------------------------
     # PC, EEPROMs DE PROGRAMA, BARRAMENTO E LCD
     # ------------------------------------------------------------------
     pl = "PC_ROM"
-    chip("U10", "74HCT161", pl, **{
+    chip("U10", "74HC161", pl, **{
         "~CLR": "RESET_N", "CLK": "PCLK", "~LOAD": "J_N", "ENP": "CE", "ENT": VCC,
         "A": "BUS0", "B": "BUS1", "C": "BUS2", "D": "BUS3",
         "QA": "PC0", "QB": "PC1", "QC": "PC2", "QD": "PC3", "RCO": "PC_RCO",
     })
-    chip("U11", "74HCT161", pl, **{
+    chip("U11", "74HC161", pl, **{
         "~CLR": "RESET_N", "CLK": "PCLK", "~LOAD": "J_N", "ENP": "CE", "ENT": "PC_RCO",
         "A": "BUS4", "B": "BUS5", "C": "BUS6", "D": "BUS7",
         "QA": "PC4", "QB": "PC5", "QC": "PC6", "QD": "PC7", "RCO": None,
@@ -194,10 +199,10 @@ def construir():
     d.add("RV3", "R_POT", pl, "10k", **{"1": VCC, "W": "V0_2", "3": GND})
     d.add("R6", "R", pl, "47", **{"1": VCC, "2": "BL2"})
     # B: S1 = S0 = BI carrega o barramento na borda RCLK; BO_N põe B no barramento
-    chip("U14", "74HCT299", pl, **{f"IO{i}": f"BUS{i}" for i in range(8)},
+    chip("U14", "74HC299", pl, **{f"IO{i}": f"BUS{i}" for i in range(8)},
          **{"S0": "BI", "S1": "BI", "~OE1": "BO_N", "~OE2": GND, "CP": "RCLK", "~MR": "RESET_N",
             "DS0": GND, "DS7": GND, "Q0": None, "Q7": None})
-    chip("U15", "74HCT541", pl, **{f"A{i}": f"RA{i}" for i in range(8)},
+    chip("U15", "74HC541", pl, **{f"A{i}": f"RA{i}" for i in range(8)},
          **{f"Y{i}": f"BUS{i}" for i in range(8)}, **{"~OE1": "AO_N", "~OE2": GND})
     # Teclado: o pulso KO (só em S1) põe em nível baixo a linha escolhida por A0-A2; as colunas
     # vão ao barramento pelas teclas e diodos (os resistores do barramento

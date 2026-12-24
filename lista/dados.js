@@ -35,6 +35,7 @@ self.LISTA = {
     ['mult', 'montagem', 'Fonte 5 V 2 A com plugue P4', 1, 21.33, 'o PC consome cerca de 0,4 A (as duas luzes dos LCDs são a maior parte)'],
     ['mult', 'montagem', 'Adaptador P4 fêmea para borne', 1, 3.06, 'liga a fonte no barramento de alimentação'],
     ['mult', 'montagem', 'Protoboard 830 pontos MB-102', 2, 15.84, 'uma para o gravador das EEPROMs; a outra para testar cada parte antes de soldar (o PC vai direto para a placa definitiva)'],
+    ['mult', 'montagem', 'Kit 40 jumpers fêmea-fêmea 20 cm', 1, 8.64, 'LCDs: 16 por tela, da barra de pinos do LCD à da placa (a tela fica por cima, em apoios impressos em 3D); sobram para os testes'],
     ['mult', 'montagem', 'Barra de pinos macho 1×40', 2, 1.62, '16 em cada LCD e 16 na placa para cada LCD'],
     ['mult', 'definitiva', 'Placa padrão ilhada 20×30 cm', 1, 67.50, 'o PC inteiro, com o teclado, soldado numa placa só'],
     ['mult', 'definitiva', 'Soquete estampado MAC14 (14 pinos)', 2, 0.81, '74HC14 e 74HCT74'],
@@ -65,7 +66,6 @@ self.LISTA = {
     ['proesi', 'chips', '74HCT377 (registrador de 8 bits)', 4, 1.41, 'IR, banco, A e flags; HCT (a EEPROM comanda). A Mult só tinha 1 (a reserva)'],
     // ---- Mercado Livre ----
     // ---- Outros ----
-    // Jumpers fêmea-fêmea (uns 32, de 10 a 20 cm) para os LCDs: você já tem.
     // Fio rígido: cabo de rede CAT5e sólido (uns 5 m = 40 m de fio em 8 cores; a placa usa uns 27 m), que você já tem.
   ],
 };

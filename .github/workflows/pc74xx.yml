@@ -74,10 +74,10 @@ jobs:
         run: |
           node emulador/exportar-sinais.js > reports/sinais.json
           python3 hardware/verificar.py --netlist reports/netlist.xml --sinais reports/sinais.json --saida reports
-      - name: Guia de montagem liga as mesmas redes e está atualizado
+      - name: Guia do gravador liga as mesmas redes e está atualizado
         run: |
           python3 hardware/montagem.py
-          git diff --exit-code montagem/dados.js
+          git diff --exit-code montagem/gravador.js
       - name: Placa definitiva liga as mesmas redes e está atualizada
         run: |
           python3 hardware/definitiva.py

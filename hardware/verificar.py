@@ -18,7 +18,6 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
 VCC, GND = "+5V", "GND"
-COLUNAS_PROTOBOARD = 63
 DRIVERS = {"output", "tri_state", "open_collector", "bidirectional"}
 
 erros, avisos, notas = [], [], []
@@ -196,7 +195,7 @@ def verificar(dados, sinais):
         else:
             notas.append(linha)
 
-    # Protoboards: colunas, desacoplamento e capacitor de reserva
+    # Cada bloco: desacoplamento e capacitor eletrolítico
     por_placa = defaultdict(list)
     for p in pecas:
         por_placa[p["placa"]].append(p)
@@ -204,15 +203,10 @@ def verificar(dados, sinais):
         if placa == "PAINEL":
             continue
         chips = [p for p in ps if tipos[p["peca"]]["colunas"]]
-        col = sum(tipos[p["peca"]]["colunas"] + 1 for p in chips) - (1 if chips else 0)
         desac = sum(1 for p in ps if p["peca"] == "C" and p["valor"] == "100nF"
                     and {p["redes"]["1"], p["redes"]["2"]} == {VCC, GND})
         bulk = sum(1 for p in ps if p["peca"] == "CP" and {p["redes"]["1"], p["redes"]["2"]} == {VCC, GND})
-        linha = f"{placa}: {len(chips)} CIs, {col} de {COLUNAS_PROTOBOARD} colunas, {desac} capacitores de 100 nF"
-        if col > COLUNAS_PROTOBOARD:
-            erros.append(linha + " — não cabe")
-        else:
-            notas.append(linha)
+        notas.append(f"{placa}: {len(chips)} CIs, {desac} capacitores de 100 nF")
         if desac < len(chips):
             erros.append(f"{placa}: {len(chips)} CIs e só {desac} capacitores de desacoplamento")
         if not bulk:

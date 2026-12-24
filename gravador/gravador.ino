@@ -1,6 +1,6 @@
 // Gravador das EEPROMs X28C256 do PC 74xx (Arduino Nano).
 //
-// Ligações (veja montagem/, protoboard 10):
+// Ligações (veja montagem/, aba Gravador):
 //   D2 -> SER do 1º 74HC595     D3 -> SRCLK dos dois     D4 -> RCLK dos dois
 //   QH' do 1º -> SER do 2º; 1º QA-QH = A0-A7; 2º QA-QG = A8-A14, QH = /OE
 //   D5-D12 = IO0-IO7 da EEPROM  A0 = /WE (10 kΩ para o +5 V)   /CE no GND

@@ -269,7 +269,7 @@ class Placa:
                     t += max(xs) - min(xs) + max(ys) - min(ys)
             return t
 
-        # começo: a ordem das protoboards
+        # começo: os chips na ordem dos blocos do esquema
         filas = [[] for _ in range(NFIL)]
         for c in sorted(chips, key=lambda c: (-self.larg(c), ORDEM.index(c["placa"]), c["ref"])):
             fila = min(filas, key=lambda f: sum(self.larg(q) + 5 for q in f))

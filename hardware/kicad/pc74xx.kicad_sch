@@ -1569,7 +1569,7 @@
 (label "KD39" (at 386.08 673.1 0) (effects (font (size 1.016 1.016)) (justify right bottom)) (uuid "deece71d-034f-57a0-81d4-4382dcef1544"))
 (wire (pts (xy 416.56 673.1) (xy 421.64 673.1)) (stroke (width 0) (type default)) (uuid "a4b4af2e-13e2-5d27-8ff9-b58a391c43e1"))
 (label "BUS4" (at 421.64 673.1 0) (effects (font (size 1.016 1.016)) (justify left bottom)) (uuid "8a5f653c-aae4-55d7-993a-770582ca4e24"))
-(text "PAINEL — Teclas (fora das protoboards)" (at 139.7 467.36 0) (effects (font (size 5 5) bold) (justify left bottom)) (uuid "43092c7f-120a-5bf9-8542-bf5b874e4b8f"))
+(text "PAINEL — Teclado (38 teclas com diodos)" (at 139.7 467.36 0) (effects (font (size 5 5) bold) (justify left bottom)) (uuid "43092c7f-120a-5bf9-8542-bf5b874e4b8f"))
 (rectangle (start 137.16 452.12) (end 441.96 807.72) (stroke (width 0.5) (type dash)) (fill (type none)) (uuid "8bbab389-3f5d-5289-b430-6019257094e9"))
 (symbol (lib_id "PC74xx:PWR_FLAG") (at 60.96 25.4 0) (unit 1) (in_bom no) (on_board no) (uuid "4d7d45fa-ef77-5dfb-90b6-7cc5ce9eef7c") (property "Reference" "#FLG01" (at 60.96 25.4 0) (effects (font (size 1.27 1.27)) hide))(property "Value" "PWR_FLAG" (at 60.96 21.59 0) (effects (font (size 1.27 1.27))))(instances (project "pc74xx" (path "/7cc5f27e-15f8-5fdc-87e8-49935bc04c79" (reference "#FLG01") (unit 1)))))
 (label "+5V" (at 60.96 25.4 0) (effects (font (size 1.016 1.016)) (justify left bottom)) (uuid "08d04c13-c236-5742-beaf-98c2fa7cea45"))

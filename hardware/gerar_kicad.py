@@ -1,7 +1,7 @@
 """Gera o esquema KiCad do PC 74xx a partir de projeto.py.
 
 Saídas (em hardware/):
-  kicad/pc74xx.kicad_sch  esquema único, com uma área por protoboard
+  kicad/pc74xx.kicad_sch  esquema único, com uma área por bloco do circuito
   kicad/pc74xx.kicad_pro, kicad/PC74xx.kicad_sym, kicad/sym-lib-table
   projeto.json            netlist esperado (referência para o verificador e o simulador)
 

@@ -22,7 +22,7 @@ class Peca:
     familia: str = ""
     prefixo: str = "U"
     encapsulamento: str = ""
-    colunas: int = 0          # colunas ocupadas na protoboard
+    colunas: int = 0          # pinos por lado (0: não é chip)
     descricao: str = ""
     por_nome: dict = field(default_factory=dict)
 

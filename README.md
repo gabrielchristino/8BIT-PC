@@ -1,6 +1,7 @@
 # PC 74xx mini
 
-Computador de 8 bits com 20 CIs em 5 protoboards (mais uma para o gravador).
+Computador de 8 bits com 20 CIs soldados numa placa padrão de 20 × 30 cm, com
+o teclado na mesma placa (o gravador das EEPROMs fica numa protoboard).
 Tem dois LCDs 20x4 HD44780: um é a tela e o outro é a RAM (80 bytes na tela
 e 64 nas figuras, a CGRAM), então dá para ver os programas guardando dados.
 Tem também um teclado QWERTY de 38 teclas lido pelo próprio programa e
@@ -19,17 +20,17 @@ LCD, está no commit `cf52640` desta branch. A Rev. 9 (VGA, 74ACT, PCB) ficou na
 | Pasta | O que tem |
 |---|---|
 | `emulador/` | Emulador no nível do microcódigo, montador, programas (`programas.asm`), testes e a página do navegador (`index.html`) |
-| `hardware/` | Pinagens (`pecas.py`), o circuito completo (`projeto.py`), o gerador do KiCad e o verificador |
+| `hardware/` | Pinagens (`pecas.py`), o circuito completo (`projeto.py`), o gerador do KiCad, o verificador e os geradores da montagem |
 | `hardware/kicad/` | Esquema gerado (não edite à mão: mude `projeto.py` e rode `gerar_kicad.py`) |
 | `simulacao/` | Simulador do netlist chip por chip, comparado com o emulador |
 | `lista/` | Lista de compras com preços por loja |
-| `montagem/` | Guia de montagem: arrumação das protoboards na mesa, posição de cada peça e cada fio, inclusive do gravador, um desenho único de tudo com zoom (`hardware/montagem.py` gera e confere com o esquema) e a montagem definitiva soldada numa placa padrão de 20 × 30 cm, com o teclado (chaves tácteis 12 × 12, montado como teclado feito à mão) na mesma placa, os fios em ângulo reto, todos por baixo (`hardware/definitiva.py`) |
+| `montagem/` | Guia de montagem: a placa de 20 × 30 cm em 6 etapas com teste, com o teclado (chaves tácteis 12 × 12, montado como teclado feito à mão) e os fios em ângulo reto, todos por baixo (`hardware/definitiva.py`), e o gravador na protoboard (`hardware/montagem.py`); os dois geradores conferem com o esquema |
 | `hardware/REVISAO.md` | Revisão para montagem: o que é conferido automaticamente, o que mudou em 24/12/2026 e o roteiro de teste na bancada, etapa por etapa |
 | `gravador/` | Gravador das EEPROMs: programa do Arduino Nano (`gravador.ino`) e `gravar.py`, que manda um `.bin` pelo USB e confere |
 
 ## Os 20 chips
 
-| Protoboard | Chips |
+| Bloco | Chips |
 |---|---|
 | Relógio | 74HC14 (oscilador, botões, inversores), 74HCT74 (fases), 74HCT138 (pulsos), 74HC161 (passo), 74HCT377 (IR) |
 | Controle | 2 EEPROMs de microcódigo, 74HCT377 (banco), 74HCT574 (retorno L), pull-ups do microcódigo |
@@ -53,7 +54,7 @@ nada instalado no PC:
 3. **Verificador** (`hardware/verificar.py`): compara o netlist do KiCad com
    `projeto.py`. Também confere alimentação, desacoplamento, entradas soltas,
    saídas em conflito, pull-ups, quem dirige o barramento, os pinos das
-   EEPROMs de microcódigo contra o emulador e as colunas de cada protoboard.
+   EEPROMs de microcódigo contra o emulador e o desacoplamento de cada bloco.
    Seis defeitos plantados de propósito precisam ser detectados.
 4. **Simulação** (`simulacao/testes.js`): simula o netlist do KiCad chip por chip
    e compara com o emulador:

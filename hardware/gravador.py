@@ -6,8 +6,8 @@ pelos pinos D5 a D12, e o /WE sai do A0, com um resistor de 10 kΩ para o
 +5 V: assim a EEPROM não grava nada enquanto o Nano reinicia (o D13 pisca
 o LED na partida, por isso não é usado). O /CE fica sempre ligado.
 
-Fica numa protoboard própria (a 10), separada do PC, ligada só pelo USB.
-Mesmo formato de projeto.json, para o guia de montagem.
+Fica numa protoboard própria, separada do PC, ligada só pelo USB.
+Mesmo formato de projeto.json, para o guia de montagem (montagem.py).
 """
 from pecas import PECAS
 

@@ -26,7 +26,7 @@ PLACAS = {
     "PC_ROM": "Contador de programa, EEPROMs de programa, barramento e LCD",
     "RAM": "LCD de RAM, registrador B, saída de A e teclado",
     "ALU": "ALU, registrador A e flags",
-    "PAINEL": "Teclas (fora das protoboards)",
+    "PAINEL": "Teclado (38 teclas com diodos)",
 }
 
 # Bits das EEPROMs de microcódigo, na ordem de HW_BITS do emulador

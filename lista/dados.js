@@ -63,7 +63,6 @@ self.LISTA = {
     // ---- Proesi ----
     ['proesi', 'telas', 'LCD 20×4 2004A azul', 1, 65.82, 'a tela'],
     ['proesi', 'telas', 'LCD 20×4 2004A verde', 1, 63.39, 'a RAM: 80 bytes na tela e 64 nas figuras (CGRAM)'],
-    ['proesi', 'gravador', 'Soquete ZIF 28 pinos (Textool, fenda larga)', 1, 18.51, 'gravador das EEPROMs'],
     ['proesi', 'chips', '74HCT377 (registrador de 8 bits)', 4, 1.41, 'IR, banco, A e flags; HCT (a EEPROM comanda). A Mult só tinha 1 (a reserva)'],
     // ---- Mercado Livre ----
     // ---- Outros ----

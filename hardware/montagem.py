@@ -185,8 +185,9 @@ class Montagem:
             obs = {
                 "NANO": f"Sem chanfro: encaixe com o D12 no furo {col}d e o D13 no {col}h (confira as legendas "
                         f"impressas no Nano); o USB fica para fora, do lado da coluna {col}.",
-                "ZIF28": "Alavanca à esquerda, pino 1 embaixo à esquerda. Se as pernas do ZIF não firmarem na "
-                         "protoboard, encaixe-o sobre um soquete comum de 28 pinos (largo).",
+                "ZIF28": "Aqui vai a própria EEPROM, direto na protoboard: chanfro (pino 1) à esquerda, embaixo. "
+                         "Tire e ponha com cuidado, puxando por igual dos dois lados (ou com uma chave de fenda "
+                         "por baixo), para não entortar as pernas; desligue o USB antes.",
             }.get(p["peca"], "")
             self.chips[placa].append({"ref": p["ref"], "tipo": p["peca"], "col": col, "n": n, "valor": p["valor"],
                                       "largo": largo, "obs": obs})

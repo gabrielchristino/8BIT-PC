@@ -214,7 +214,7 @@ function secaoPlaca(pl) {
   const energia = M.fios.filter((f) => f.porque === 'alimentação' || f.porque === 'trilhos').sort(ordemCol);
   const sinal = M.fios.filter((f) => !energia.includes(f)).sort(ordemCol);
   let s = '<section id="pgrav"><h2>Gravador das EEPROMs (protoboard)</h2>';
-  s += '<p class="sub">Numa protoboard de 830 pontos, à parte: o Arduino Nano, os dois 74HC595 e o soquete ZIF. Liga só no computador, pelo USB do Nano; o programa está em <span class="m">gravador/</span> no repositório. ' + pl.chips.length + ' peças grandes e ' + M.fios.length + ' fios.</p>';
+  s += '<p class="sub">Numa protoboard de 830 pontos, à parte: o Arduino Nano, os dois 74HC595 e a EEPROM a gravar, direto na protoboard. Liga só no computador, pelo USB do Nano; o programa está em <span class="m">gravador/</span> no repositório. ' + pl.chips.length + ' peças grandes e ' + M.fios.length + ' fios.</p>';
   s += '<div class="board">' + desenho(pl, M.fios) + '</div>';
   if (pl.chips.length) {
     s += '<h3>Chips</h3><div class="scroll"><table><thead><tr><th>Chip</th><th>Tipo</th><th>Colunas</th><th>Pino 1</th></tr></thead><tbody>';

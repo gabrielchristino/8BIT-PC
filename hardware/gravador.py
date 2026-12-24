@@ -1,4 +1,4 @@
-"""Esquema do gravador das EEPROMs: Arduino Nano, dois 74HC595 e um soquete ZIF.
+"""Esquema do gravador das EEPROMs: Arduino Nano, dois 74HC595 e a EEPROM (no lugar do ZIF1, direto na protoboard).
 
 O Nano manda o endereço em série para os dois 74HC595 (D2 = dado, D3 = clock,
 D4 = trava); a saída QH do segundo é o /OE da EEPROM. Os dados vão direto
@@ -65,7 +65,7 @@ def projeto():
         p("A1", "NANO", "Arduino Nano", nano),
         p("U1", "74HC595", "74HC595", hc595("G_SER", [f"G_A{i}" for i in range(8)], "G_SER2")),
         p("U2", "74HC595", "74HC595", hc595("G_SER2", [f"G_A{i}" for i in range(8, 15)] + ["G_OE"], None)),
-        p("ZIF1", "ZIF28", "soquete ZIF 28 (EEPROM)", zif),
+        p("ZIF1", "ZIF28", "EEPROM a gravar (direto na protoboard)", zif),
         p("C1", "C", "100nF", {"1": G5, "2": GG}),
         p("C2", "C", "100nF", {"1": G5, "2": GG}),
         p("C3", "C", "100nF", {"1": G5, "2": GG}),

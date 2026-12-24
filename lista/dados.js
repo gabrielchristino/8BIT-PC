@@ -67,6 +67,6 @@ self.LISTA = {
     ['proesi', 'chips', '74HCT377 (registrador de 8 bits)', 4, 1.41, 'IR, banco, A e flags; HCT (a EEPROM comanda). A Mult só tinha 1 (a reserva)'],
     // ---- Mercado Livre ----
     // ---- Outros ----
-    ['mult', 'montagem', 'Cabo de rede CAT5e por metro (SpeedLan)', 5, 1.35, '5 m = 40 m de fio em 8 cores: a placa definitiva (uns 27 m), o gravador e os testes; confira que é rígido (sólido), não patch cord'],
+    // Fio rígido: cabo de rede CAT5e sólido (uns 5 m = 40 m de fio em 8 cores; a placa usa uns 27 m), que você já tem.
   ],
 };

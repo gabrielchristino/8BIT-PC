@@ -78,6 +78,10 @@ jobs:
         run: |
           python3 hardware/montagem.py
           git diff --exit-code montagem/dados.js
+      - name: Placa definitiva liga as mesmas redes e está atualizada
+        run: |
+          python3 hardware/definitiva.py
+          git diff --exit-code montagem/definitiva.js
       - name: Controle negativo do netlist do KiCad
         run: |
           sed '0,/"\/BUS3"/s//"\/BUS9"/' reports/netlist.xml > "$RUNNER_TEMP/ruim.xml"

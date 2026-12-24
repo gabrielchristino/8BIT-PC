@@ -15,6 +15,7 @@ A cada push, a CI (`.github/workflows/pc74xx.yml`) roda:
 | `hardware/verificar.py` | Alimentação de todo chip; nenhuma entrada solta; nenhuma rede com duas saídas; pull-ups do barramento e do coletor aberto; **níveis lógicos** (saída TTL só em entrada HCT ou com pull-up); pinos das EEPROMs de microcódigo iguais aos bits do emulador; desacoplamento e colunas por protoboard; **frequência máxima do oscilador no pior caso**. Nove defeitos plantados de propósito têm de ser achados (controles negativos) |
 | `simulacao/testes.js` | Simula o netlist do esquema, porta por porta, com um modelo de cada chip, e compara com o emulador: partida, menu, Calculadora, Teste da RAM e o conteúdo da RAM, com o estado inicial aleatório dos registradores que não têm reset |
 | `hardware/montagem.py` | O guia de montagem liga exatamente as redes do esquema; cada perna num furo que existe, uma por furo |
+| `hardware/definitiva.py` | A placa definitiva de 20 × 30 cm liga exatamente as redes do esquema: trilhos, peças e cada fio refeitos e comparados com o netlist |
 
 As pinagens de `pecas.py` foram conferidas uma a uma com os datasheets
 (X28C256, 74HC14, 74HCT74, 74HCT138, 74HC161, 74HCT377, 74HCT574, 74HC541,

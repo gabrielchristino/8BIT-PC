@@ -97,6 +97,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok)}
 <main class="band"><div class="wrap" id="main"></div></main>
 
 <script src="dados.js"></script>
+<script src="definitiva.js"></script>
 <script>
 const M = self.MONTAGEM;
 const $ = (id) => document.getElementById(id);
@@ -528,7 +529,7 @@ function ativaVista() {
     if (dedos.size < 2) pinca = null;
     if (dedos.size === 0 && andou < 8 && alvo) {
       const g = alvo.closest && alvo.closest('[data-f]');
-      seleciona(g ? +g.dataset.f : null, false);
+      (atual === 'def' ? selDef : seleciona)(g ? +g.dataset.f : null, false);
     }
     if (dedos.size === 0) alvo = null;
   };
@@ -582,6 +583,151 @@ function busca(txt) {
   else $('info').textContent = 'Não achei “' + txt + '”.';
 }
 
+// ---------- placa definitiva (20 × 30 cm) ----------
+const D = self.DEFINITIVA;
+const DS = 10, DM = 30;                  // pixels por furo e margem
+const dx = (x) => DM + x * DS, dy = (y) => DM + y * DS;
+const DID = 10000;                       // os fios da placa ficam marcados como 10000 + número
+const furo = (xy) => 'coluna ' + (xy[0] + 1) + ', linha ' + (xy[1] + 1);
+function secaoDef() {
+  const W = DM * 2 + D.larg * DS, H = DM * 2 + D.alt * DS;
+  let s = '<defs><pattern id="furos" width="' + DS + '" height="' + DS + '" patternUnits="userSpaceOnUse" x="' + (DM - DS / 2) + '" y="' + (DM - DS / 2) + '">' +
+    '<circle cx="' + DS / 2 + '" cy="' + DS / 2 + '" r="2.6" fill="#c08a3e"/><circle cx="' + DS / 2 + '" cy="' + DS / 2 + '" r="1" fill="#3b2a14"/></pattern></defs>';
+  s += '<rect x="' + (DM - DS / 2 - 8) + '" y="' + (DM - DS / 2 - 8) + '" width="' + (D.larg * DS + 16) + '" height="' + (D.alt * DS + 16) + '" rx="10" fill="#4a6b3f"/>';
+  s += '<rect x="' + (DM - DS / 2) + '" y="' + (DM - DS / 2) + '" width="' + D.larg * DS + '" height="' + D.alt * DS + '" fill="url(#furos)"/>';
+  // trilhos
+  D.fileiras.forEach((f, i) => {
+    for (const t of f.trilhos) {
+      const c = t.rede === 'GND' ? '#111' : '#e5484d';
+      s += '<line x1="' + dx(D.trilho_x[0]) + '" y1="' + dy(t.y) + '" x2="' + dx(D.trilho_x[1]) + '" y2="' + dy(t.y) + '" stroke="' + c + '" stroke-width="3.2" stroke-linecap="round"><title>' + esc('Trilho ' + (t.rede === 'GND' ? 'GND' : '+5 V') + ' da fileira ' + (i + 1)) + '</title></line>';
+    }
+    s += '<text x="' + dx(D.trilho_x[1] + 1.2) + '" y="' + dy(f.y0 + 5) + '" fill="#f2efe6" font-size="15" font-weight="700">' + (i + 1) + '</text>';
+    s += '<text x="' + dx(D.trilho_x[1] + 1.2) + '" y="' + dy(f.y0 + 6.6) + '" fill="#dfe8d8" font-size="8.5">' + esc(f.nome.split(',')[0]) + '</text>';
+  });
+  // peças
+  let pcs = '';
+  for (const p of D.pecas) {
+    const [x, y, w, h] = p.caixa;
+    let corpo = '';
+    if (p.forma === 'dip') {
+      const x0 = dx(x) - 5, y0 = dy(y) + 4, ww = w * DS + 10, hh = h * DS - 8;
+      corpo = '<rect x="' + x0 + '" y="' + y0 + '" width="' + ww + '" height="' + hh + '" rx="2" fill="#26292d" stroke="#555"/>' +
+        '<path d="M' + x0 + ' ' + (y0 + hh / 2 - 6) + 'a6 6 0 0 1 0 12" fill="#4a6b3f"/>' +
+        '<text x="' + (x0 + ww / 2) + '" y="' + (y0 + hh / 2 - 2) + '" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">' + esc(p.ref) + '</text>' +
+        '<text x="' + (x0 + ww / 2) + '" y="' + (y0 + hh / 2 + 10) + '" fill="#bbb" font-size="8.5" text-anchor="middle">' + esc(p.tipo) + '</text>';
+    } else if (p.forma === 'barra') {
+      corpo = '<rect x="' + (dx(x) - 5) + '" y="' + (dy(y) - 5) + '" width="' + (w * DS + 10) + '" height="10" fill="#111" stroke="#666"/>' +
+        '<text x="' + (dx(x) + w * DS / 2) + '" y="' + (dy(y) + (y < 10 ? -9 : 18)) + '" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">' + esc(p.ref + ' → ' + (p.liga === 'teclado' ? 'teclado' : p.liga)) + '</text>';
+    } else if (p.forma === 'desac') {
+      corpo = '<rect x="' + (dx(x) - 3.5) + '" y="' + (dy(y) + 4) + '" width="7" height="' + (2 * DS - 8) + '" rx="2" fill="' + (p.tipo === 'CP' ? '#2b4c8c' : '#d9a441') + '"/>';
+    } else {
+      const lg = w * DS;
+      const fill = { R: '#d8c29a', C: '#d9a441', CP: '#2b4c8c', R_POT: '#3e7fd6', R_NET9: '#1c1c1c', SW: '#444', SW_SPDT: '#444', BORNE2: '#2f8f4e' }[p.tipo] || '#666';
+      corpo = '<rect x="' + (dx(x) - 4) + '" y="' + (dy(y) - 4.5) + '" width="' + (lg + 8) + '" height="9" rx="3" fill="' + fill + '" opacity=".9"/>' +
+        '<text x="' + (dx(x) + lg / 2) + '" y="' + (dy(y) - 7) + '" fill="#fff" font-size="8.5" text-anchor="middle">' + esc(p.ref) + '</text>';
+    }
+    let pinos = '';
+    for (const [k, [px, py]] of Object.entries(p.pinos)) {
+      pinos += '<circle cx="' + dx(px) + '" cy="' + dy(py) + '" r="2.4" fill="#d6d6d6"/>';
+      if (p.forma === 'dip' && (k === '1')) pinos += '<text x="' + dx(px) + '" y="' + (dy(py) + 11) + '" fill="#fff" font-size="7" text-anchor="middle">1</text>';
+    }
+    pcs += '<g><title>' + esc(p.ref + ' ' + (p.forma === 'dip' ? p.tipo : p.valor)) + '</title>' + corpo + pinos + '</g>';
+  }
+  s += pcs;
+  // fios
+  let fios = '';
+  for (const f of D.fios) {
+    const id = DID + f.id, c = CORES[f.cor], [a, b] = [f.de, f.para];
+    const ln = 'x1="' + dx(a[0]) + '" y1="' + dy(a[1]) + '" x2="' + dx(b[0]) + '" y2="' + dy(b[1]) + '"';
+    fios += '<g class="w' + id + (feitos.has(id) ? ' ok' : '') + '" data-f="' + id + '"><title>' + esc('Fio ' + f.id + ' · ' + f.rede) + '</title>' +
+      '<line ' + ln + ' stroke="#f2efe6" stroke-width="3.4" opacity=".55"/><line ' + ln + ' stroke="' + c + '" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<circle cx="' + dx(a[0]) + '" cy="' + dy(a[1]) + '" r="2" fill="' + c + '"/><circle cx="' + dx(b[0]) + '" cy="' + dy(b[1]) + '" r="2" fill="' + c + '"/></g>';
+  }
+  s += fios;
+  const chips = D.pecas.filter((p) => p.forma === 'dip');
+  const total = D.fios.reduce((a, f) => a + f.comp, 0);
+  let h = '<section id="pdef"><h2>Placa definitiva (20 × 30 cm)</h2><p class="sub">Para quando o PC já funcionar nas protoboards. Placa padrão ilhada deitada, com os LCDs atrás (em cima) e o teclado na frente. ' +
+    'Cada fileira de chips é uma das protoboards, na mesma ordem, e tem dois trilhos de fio nu por cima: GND (preto) e +5 V (vermelho), ligados aos da fileira seguinte na ponta esquerda. ' +
+    'Os capacitores de 100 nF ficam em pé entre os dois trilhos, no vão antes de cada chip. Os chips vão em soquetes, com o chanfro à esquerda. ' +
+    'O resto são ' + D.fios.length + ' fios de cabo de rede, de pino a pino, soldados por baixo (uns ' + Math.round(total / 100) + ' m no total). O desenho é a placa vista de cima, do lado das peças: virada para soldar, a esquerda fica à direita. Arraste, dê zoom e toque num fio para ver as pontas.</p>';
+  h += '<div class="zbar"><button type="button" data-z="mais" aria-label="Aproximar">+</button><button type="button" data-z="menos" aria-label="Afastar">−</button><button type="button" data-z="tudo">Ver tudo</button>' +
+    '<form id="busca"><input id="q" type="search" placeholder="fio, chip ou peça" aria-label="Procurar fio, chip ou peça" autocomplete="off"><button type="submit">Achar</button></form></div>';
+  h += '<div class="info" id="info">Toque num fio para ver os detalhes.</div>';
+  h += '<div class="vista" id="vista"><svg id="svgTudo" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Placa definitiva com chips e fios">' + s + '</svg></div>';
+  // ordem de montagem
+  h += '<h3>Ordem de montagem</h3><ol class="passos">' +
+    '<li>Solde os trilhos: um fio nu (ou o fio do cabo de rede descascado) ao longo de cada linha marcada, da coluna ' + (D.trilho_x[0] + 1) + ' à ' + (D.trilho_x[1] + 1) + ', soldado em todas as ilhas.</li>' +
+    '<li>Solde os soquetes, com o chanfro à esquerda, e os capacitores em pé entre os trilhos. Ainda sem os chips.</li>' +
+    '<li>Solde as outras peças, as barras de pinos e os fios de alimentação. Ligue a fonte e meça 5 V em cada soquete (pino de cima à esquerda é o +5 V; o de baixo à direita é o GND).</li>' +
+    '<li>Faça os fios de sinal, fileira por fileira, marcando cada um. Confira com o multímetro (continuidade) as pontas de cada fio antes de pôr os chips.</li>' +
+    '<li>Encaixe os chips e siga o mesmo roteiro de teste das protoboards (hardware/REVISAO.md).</li></ol>';
+  // peças
+  h += '<h3>Onde vai cada peça</h3><div class="scroll"><table><thead><tr><th>Peça</th><th>O que é</th><th>Posição</th></tr></thead><tbody>';
+  const fileira = (id) => D.fileiras.findIndex((f) => f.id === id) + 1;
+  for (const p of D.pecas) {
+    let oque, pos;
+    if (p.forma === 'dip') {
+      oque = p.tipo + '<small>soquete ' + esc(p.soquete) + '</small>';
+      pos = 'pino 1 na ' + furo(p.pinos['1']) + '<small>fileira ' + fileira(p.fileira) + ', colunas ' + (p.caixa[0] + 1) + ' a ' + (p.caixa[0] + p.caixa[2] + 1) + '</small>';
+    } else if (p.forma === 'barra') {
+      oque = esc(p.valor) + '<small>liga ' + (p.liga === 'teclado' ? 'o teclado (linhas ROW0–7 e colunas BUS0–4, na ordem)' : 'o ' + p.liga + ', pino 1 com pino 1') + '</small>';
+      pos = 'pino 1 na ' + furo(Object.values(p.pinos)[0]);
+    } else if (p.forma === 'desac') {
+      oque = esc(p.valor) + '<small>' + (p.tipo === 'CP' ? 'eletrolítico, o lado − no GND' : 'desacoplamento') + '</small>';
+      pos = 'coluna ' + (p.caixa[0] + 1) + ', entre os trilhos<small>fileira ' + fileira(p.fileira) + '</small>';
+    } else {
+      const pernas = Object.entries(p.pinos).map(([k, xy]) => (Object.keys(p.pinos).length > 2 || p.tipo === 'CP' ? esc(p.nomes[k]) + ': ' : '') + (xy[0] + 1) + '/' + (xy[1] + 1)).join(' · ');
+      oque = esc(p.valor) + '<small>' + esc(p.tipo) + '</small>';
+      pos = 'linha ' + (p.caixa[1] + 1) + ', colunas ' + (p.caixa[0] + 1) + ' a ' + (p.caixa[0] + p.caixa[2] + 1) + '<small>pernas (coluna/linha): ' + pernas + '</small>';
+    }
+    h += '<tr><td class="m">' + esc(p.ref) + '</td><td>' + oque + '</td><td>' + pos + '</td></tr>';
+  }
+  h += '</tbody></table></div>';
+  // fios
+  h += '<h3>Fios</h3><div class="scroll"><table><thead><tr><th style="width:36px"><span class="sr">Feito</span></th><th>Fio</th><th>De</th><th>Para</th><th>Sinal</th></tr></thead><tbody>';
+  const grupos = [['Barras dos LCDs', 0]].concat(D.fileiras.map((f, i) => ['Fileira ' + (i + 1) + ': ' + f.nome, i + 1]), [['Barra do teclado', D.fileiras.length + 1]]);
+  for (const [titulo, n] of grupos) {
+    const lista = D.fios.filter((f) => f.fileira === n);
+    if (!lista.length) continue;
+    h += '<tr class="grp"><td colspan="5">' + esc(titulo) + ' (' + lista.length + ')</td></tr>';
+    for (const f of lista) {
+      const id = DID + f.id, ok = feitos.has(id);
+      h += '<tr data-id="' + id + '"' + (ok ? ' class="feito"' : '') + '><td><input type="checkbox" aria-label="Fio ' + f.id + ' feito"' + (ok ? ' checked' : '') + '></td>' +
+        '<td class="m">' + f.id + '</td><td>' + esc(f.txt[0]) + '<small>' + furo(f.de) + '</small></td><td>' + esc(f.txt[1]) + '<small>' + furo(f.para) + '</small></td>' +
+        '<td><span class="cor" style="background:' + CORES[f.cor] + '"></span>' + esc(f.rede) + '<small>' + esc(f.cor + ', ~' + f.comp + ' cm') + '</small></td></tr>';
+    }
+  }
+  h += '</tbody></table></div>';
+  return h + '</section>';
+}
+function selDef(id, focar) {
+  const svg = $('svgTudo');
+  svg.querySelectorAll('.sel').forEach((el) => el.classList.remove('sel'));
+  svg.classList.toggle('foco', id != null);
+  const info = $('info');
+  if (id == null) { info.innerHTML = 'Toque num fio para ver os detalhes.'; return; }
+  const f = D.fios.find((x) => DID + x.id === id);
+  svg.querySelectorAll('.w' + id).forEach((el) => el.classList.add('sel'));
+  const ok = feitos.has(id);
+  info.innerHTML = '<label class="sw2"><input type="checkbox" data-feito="' + id + '"' + (ok ? ' checked' : '') + '> feito</label>' +
+    '<b>Fio ' + f.id + '</b> <span class="cor" style="background:' + CORES[f.cor] + '"></span>' + esc(f.rede) + ' <small>(' + esc(f.cor + ', ~' + f.comp + ' cm') + ')</small>' +
+    '<div class="ptos"><div><small>de</small>' + esc(f.txt[0]) + '<small>' + furo(f.de) + '</small></div><div><small>para</small>' + esc(f.txt[1]) + '<small>' + furo(f.para) + '</small></div></div>';
+  if (focar) { const g = svg.querySelector('.w' + id); if (g) vista.foca(g, 1.25); }
+}
+function buscaDef(txt) {
+  txt = txt.trim();
+  if (!txt) return;
+  if (/^\d+$/.test(txt)) {
+    if (D.fios.some((f) => f.id === +txt)) selDef(DID + +txt, true);
+    else $('info').textContent = 'Não há fio ' + txt + '.';
+    return;
+  }
+  const svg = $('svgTudo'), alvo = txt.toUpperCase();
+  const t = [...svg.querySelectorAll('g > title')].find((el) => el.textContent.split(' ')[0].toUpperCase() === alvo);
+  if (t) { selDef(null); vista.foca(t.parentNode); $('info').textContent = alvo + ' está no centro do desenho.'; }
+  else $('info').textContent = 'Não achei “' + txt + '”.';
+}
+
 // ---------- montagem da página ----------
 let atual = 'tudo', esconder = false;
 function resumo() {
@@ -591,6 +737,7 @@ function resumo() {
   document.querySelectorAll('#tabs button[data-p]').forEach((b) => {
     const p = b.dataset.p;
     if (p === 'mesa') return;
+    if (p === 'def') { b.querySelector('small').textContent = D.fios.filter((f) => feitos.has(DID + f.id)).length + '/' + D.fios.length; return; }
     if (p === 'tudo') { b.querySelector('small').textContent = feitosN + '/' + total; return; }
     const lista = p === 'fora' ? M.fios.filter((f) => f.de.fora || f.para.fora) : M.fios.filter((f) => (!f.de.fora && f.de.placa === +p) || (!f.para.fora && f.para.placa === +p));
     b.querySelector('small').textContent = lista.filter((f) => feitos.has(f.id)).length + '/' + lista.length;
@@ -598,9 +745,9 @@ function resumo() {
 }
 function mostra() {
   const pl = M.placas.find((p) => String(p.num) === atual);
-  $('main').innerHTML = atual === 'tudo' ? secaoTudo() : atual === 'mesa' ? secaoMesa() : pl ? secaoPlaca(pl) : secaoFora();
+  $('main').innerHTML = atual === 'def' ? secaoDef() : atual === 'tudo' ? secaoTudo() : atual === 'mesa' ? secaoMesa() : pl ? secaoPlaca(pl) : secaoFora();
   document.querySelectorAll('#tabs button[data-p]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.p === atual));
-  if (atual === 'tudo') ativaVista();
+  if (atual === 'tudo' || atual === 'def') ativaVista();
   aplicaEsconder();
 }
 function aplicaEsconder() {
@@ -609,10 +756,11 @@ function aplicaEsconder() {
   if (svg) svg.classList.toggle('esc', esconder);
 }
 $('tabs').innerHTML = '<button data-p="tudo">Tudo<small></small></button><button data-p="mesa">Mesa</button>' + M.placas.map((p) => '<button data-p="' + p.num + '" title="' + esc(p.nome) + '">P' + p.num + '<small></small></button>').join('') +
-  '<button data-p="fora">Fora<small></small></button><label class="sw"><input type="checkbox" id="esc"> esconder fios feitos</label>';
+  '<button data-p="fora">Fora<small></small></button><button data-p="def" title="Placa definitiva de 20 × 30 cm">Placa 20×30<small></small></button><label class="sw"><input type="checkbox" id="esc"> esconder fios feitos</label>';
 $('notas').innerHTML = M.notas.map((n) => '<li>' + esc(n) + '</li>').join('') +
   '<li>A protoboard 6 é o gravador das EEPROMs: fica à parte e liga só no computador. O programa dele está em <span class="m">gravador/</span> no repositório.</li>' +
   '<li>Os dois LCDs ficam fora das protoboards, numa base em pé, ligados por jumpers macho-fêmea.</li>' +
+  '<li>A aba Placa 20×30 mostra a montagem definitiva, soldada numa placa padrão, para depois que tudo funcionar nas protoboards.</li>' +
   '<li>Comprimentos são aproximados; deixe uma folga para o fio passar por cima dos chips.</li>';
 $('tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-p]');
@@ -627,7 +775,7 @@ $('main').addEventListener('click', (e) => {
 $('main').addEventListener('submit', (e) => {
   if (e.target.id !== 'busca') return;
   e.preventDefault();
-  busca($('q').value);
+  (atual === 'def' ? buscaDef : busca)($('q').value);
 });
 addEventListener('resize', () => { if (vista && $('svgTudo')) vista.aplica(); });
 $('esc').addEventListener('change', (e) => { esconder = e.target.checked; aplicaEsconder(); });

@@ -18,7 +18,8 @@ A Rev. 9 deste repositório (VGA, 74ACT, PCB) ficou guardada na branch
 | `hardware/kicad/` | Esquema gerado (não edite à mão: mude `projeto.py` e rode `gerar_kicad.py`) |
 | `simulacao/` | Simulador do netlist chip por chip, comparado com o emulador |
 | `lista/` | Lista de compras com preços por loja |
-| `montagem/` | Guia de montagem: posição de cada peça nas protoboards e cada fio (`hardware/montagem.py` gera e confere com o esquema) |
+| `montagem/` | Guia de montagem: arrumação das protoboards na mesa, posição de cada peça e cada fio, inclusive do gravador (`hardware/montagem.py` gera e confere com o esquema) |
+| `gravador/` | Gravador das EEPROMs: programa do Arduino Nano (`gravador.ino`) e `gravar.py`, que manda um `.bin` pelo USB e confere |
 
 ## Como o circuito é testado
 
@@ -78,6 +79,14 @@ no Actions.
   para buscar instruções num chip que está gravando, a espera de uma gravação
   na EEPROM do sistema roda na ponte (banco 0x80 da nova); a de uma gravação
   na nova roda no sistema. Só o software protege os bancos 0–21.
+- **Gravar as EEPROMs**: carregue `gravador/gravador.ino` no Arduino Nano
+  (IDE do Arduino, placa "Arduino Nano"), instale o pyserial
+  (`pip install pyserial`), ponha a EEPROM no ZIF e rode
+  `python gravador/gravar.py COM5 emulador/bins/programa.bin`, trocando a porta
+  e o arquivo. Ele desliga a proteção de escrita da X28C256, grava só os
+  bytes que mudaram e confere tudo no fim. Cada arquivo vai num chip:
+  `programa.bin` → U9, `usuario.bin` → U45, `microcodigo0/1/2.bin` →
+  U12/U13/U14 e `teclado.bin` → U20. Marque cada chip com o nome do arquivo.
 - **IDE**: menu → IDE. A lista mostra os programas do catálogo e "+ Novo"; C
   copia e A apaga. No editor cada linha é uma instrução em mnemônicos
   (`03>LDI   05`); textos seguidos aparecem juntos (`PRT  "Ola!"`). Digitar

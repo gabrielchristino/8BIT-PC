@@ -64,10 +64,11 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok)}
   <div><h3 style="margin:0">Como ler</h3><ul>
     <li>Protoboard de 830 pontos: <b>colunas 1 a 63</b>, da esquerda para a direita; <b>filas a–e</b> em cima e <b>f–j</b> embaixo. Os 5 furos de uma coluna na mesma metade são ligados entre si.</li>
     <li>Um furo se escreve <b>coluna + fila</b>: <span class="m">12d</span> é a coluna 12, fila d. <span class="m">P3 12d</span> é esse furo na protoboard 3.</li>
-    <li>Cada chip atravessa o vão com o <b>chanfro (meia-lua) à esquerda</b>: pino 1 embaixo, na fila f, na coluna onde o chip começa.</li>
+    <li>Cada chip atravessa o vão com o <b>chanfro (meia-lua) à esquerda</b>: pino 1 embaixo, na fila f, na coluna onde o chip começa. As EEPROMs, o soquete ZIF e o Arduino são largos: pinos nas filas <b>d e h</b>.</li>
     <li>Trilhos: “+ de cima” e “− de cima” são as duas faixas da borda de cima; “de baixo”, as da borda de baixo. Siga o sinal impresso na sua protoboard.</li>
   </ul></div>
   <div><h3 style="margin:0">Ordem sugerida</h3><ol>
+    <li>Arrume as protoboards na mesa (aba Mesa) e prenda numa base.</li>
     <li>Fios dos trilhos e da fonte, sem chips. Confira 5 V em todos os trilhos.</li>
     <li>Chips de uma protoboard, cada um com seu capacitor de 100 nF.</li>
     <li>Fios de alimentação dos chips (vermelho e preto).</li>
@@ -111,10 +112,8 @@ function ponto(pt, aqui) {
   return '<span class="m">' + esc(onde) + '</span>' + (o ? '<small>' + esc(o) + '</small>' : '');
 }
 function comp(f) {
-  if (f.de.fora || f.para.fora) return 'conforme a distância';
-  if (f.de.placa !== f.para.placa) return 'longo';
-  const d = Math.abs(f.de.col - f.para.col) * 0.254 + (f.de.trilho || f.para.trilho ? 1.5 : 1) + (f.de.fila && f.para.fila && lado(f.de.fila) !== lado(f.para.fila) ? 1 : 0);
-  return '~' + Math.max(1, Math.round(d)) + ' cm';
+  if (f.de.fora || f.para.fora) return 'jumper';
+  return '~' + f.comp + ' cm';
 }
 
 // ---------- desenho da protoboard ----------
@@ -165,9 +164,11 @@ function desenho(pl, fios) {
   // chips
   for (const ch of pl.chips) {
     const x1 = cx(ch.col) - 6, w = (ch.n / 2 - 1) * S + 12;
-    s += '<g><title>' + esc(ch.ref + ' ' + ch.tipo) + '</title><rect x="' + x1 + '" y="' + (Y.e - 4) + '" width="' + w + '" height="' + (Y.f - Y.e + 8) + '" rx="3" fill="#222"/>';
+    const yt = ch.largo ? Y.d : Y.e, yb = ch.largo ? Y.h : Y.f;
+    const corpo = ch.tipo === 'NANO' ? '#1f5fa8' : ch.tipo === 'ZIF28' ? '#3a7d44' : '#222';
+    s += '<g><title>' + esc(ch.ref + ' ' + ch.tipo) + '</title><rect x="' + x1 + '" y="' + (yt - 4) + '" width="' + w + '" height="' + (yb - yt + 8) + '" rx="3" fill="' + corpo + '"/>';
     s += '<path d="M' + x1 + ' ' + (130 - 5) + 'a5 5 0 0 1 0 10z" fill="#555"/>';
-    s += '<circle cx="' + cx(ch.col) + '" cy="' + (Y.f - 5) + '" r="2" fill="#bbb"/>';
+    s += '<circle cx="' + cx(ch.col) + '" cy="' + (yb - 5) + '" r="2" fill="#bbb"/>';
     s += '<text x="' + (x1 + w / 2) + '" y="128" font-size="10" fill="#fff" text-anchor="middle" font-weight="700">' + esc(ch.ref) + '</text>';
     s += '<text x="' + (x1 + w / 2) + '" y="139" font-size="8.5" fill="#ccc" text-anchor="middle">' + esc(ch.tipo) + '</text></g>';
   }
@@ -221,7 +222,7 @@ function secaoPlaca(pl) {
   s += '<div class="board">' + desenho(pl, meus) + '</div>';
   if (pl.chips.length) {
     s += '<h3>Chips</h3><div class="scroll"><table><thead><tr><th>Chip</th><th>Tipo</th><th>Colunas</th><th>Pino 1</th></tr></thead><tbody>';
-    for (const c of pl.chips) s += '<tr><td class="m">' + c.ref + '</td><td>' + esc(c.tipo) + '</td><td class="m">' + c.col + ' a ' + (c.col + c.n / 2 - 1) + '</td><td class="m">' + c.col + 'f</td></tr>';
+    for (const c of pl.chips) s += '<tr><td class="m">' + c.ref + '</td><td>' + esc(c.tipo) + (c.obs ? '<small>' + esc(c.obs) + '</small>' : '') + '</td><td class="m">' + c.col + ' a ' + (c.col + c.n / 2 - 1) + '</td><td class="m">' + c.col + (c.largo ? 'h' : 'f') + '</td></tr>';
     s += '</tbody></table></div>';
   }
   const pecas = pl.partes;
@@ -244,36 +245,94 @@ function secaoFora() {
   };
   const g = {};
   for (const f of fios) (g[grupo(f)] = g[grupo(f)] || []).push(f);
-  let s = '<section id="pfora"><h2>Fora das protoboards</h2><p class="sub">LCDs, as 38 teclas, as chaves do relógio e a fonte. Fios entre duas teclas ficam no próprio teclado; o primeiro de cada fila ou coluna desce até a protoboard.</p>';
+  let s = '<section id="pfora"><h2>Fora das protoboards</h2><p class="sub">LCDs, as 38 teclas, as chaves do relógio e a fonte. Cada pino de LCD vai com um jumper macho-fêmea direto ao furo indicado. Fios entre duas teclas ficam no próprio teclado; o primeiro de cada fila ou coluna desce até a protoboard.</p>';
   s += tabela(['Fonte', 'LCDs', 'Chaves do relógio', 'Teclado'].map((k) => [k, g[k] || []]), 0);
   return s + '</section>';
 }
 
+// ---------- mesa ----------
+function secaoMesa() {
+  const m = M.mesa, BW = 165, BH = 55, GX = 10, GY = 6, OX = 20, OY = 150;
+  const px = (c) => OX + c * (BW + GX), py = (r) => OY + r * (BH + GY);
+  const W = OX + 3 * (BW + GX) + 230, H = OY + 3 * (BH + GY) + 150;
+  const nome = {};
+  M.placas.forEach((p) => { nome[p.num] = p.nome; });
+  let s = '<section id="pmesa"><h2>Como arrumar na mesa</h2><p class="sub">Grade de 3 × 3 protoboards, todas na mesma posição (coluna 1 à esquerda, trilhos em cima e embaixo), encostadas umas nas outras. O gerador testou as 362.880 arrumações possíveis e escolheu a que deixa os fios mais curtos: os pares de protoboards com mais fios entre si ficam vizinhos, o barramento fica perto dos LCDs e o teclado na frente.</p>';
+  s += '<div class="board"><svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Arrumação das protoboards na mesa">';
+  s += '<rect x="2" y="2" width="' + (W - 4) + '" height="' + (H - 4) + '" rx="12" fill="#2a2520"/>';
+  // LCDs
+  const lx = px(1) + BW / 2;
+  s += '<text x="' + lx + '" y="22" fill="#aaa" font-size="12" text-anchor="middle">atrás: base com os 2 LCDs em pé</text>';
+  for (const [i, t] of [[-1, 'LCD principal'], [1, 'LCD de RAM']]) {
+    const x = lx + i * 108 - 49;
+    s += '<rect x="' + x + '" y="34" width="98" height="60" rx="4" fill="#0d3b66" stroke="#6aa0d8"/><rect x="' + (x + 8) + '" y="46" width="82" height="34" fill="#4f8fd0"/><text x="' + (x + 49) + '" y="108" fill="#ddd" font-size="11" text-anchor="middle">' + t + '</text>';
+  }
+  // ligações entre protoboards
+  const cen = (n) => { const [r, c] = m.pos[n]; return [px(c) + BW / 2, py(r) + BH / 2]; };
+  for (const [a, b, w] of m.pares) {
+    const [x1, y1] = cen(a), [x2, y2] = cen(b);
+    s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#f5d90a" stroke-opacity=".55" stroke-width="' + (1 + w / 3) + '"><title>' + w + ' fios entre P' + a + ' e P' + b + '</title></line>';
+  }
+  for (const [n, [r, c]] of Object.entries(m.pos)) {
+    const x = px(c), y = py(r);
+    s += '<g><rect x="' + x + '" y="' + y + '" width="' + BW + '" height="' + BH + '" rx="5" fill="#e9e6dc" fill-opacity=".93"/>';
+    s += '<line x1="' + (x + 6) + '" x2="' + (x + BW - 6) + '" y1="' + (y + 5) + '" y2="' + (y + 5) + '" stroke="#e5484d" stroke-width="1.5"/><line x1="' + (x + 6) + '" x2="' + (x + BW - 6) + '" y1="' + (y + BH - 5) + '" y2="' + (y + BH - 5) + '" stroke="#3e8ef7" stroke-width="1.5"/>';
+    s += '<text x="' + (x + 8) + '" y="' + (y + 28) + '" font-size="17" font-weight="700" fill="#111">P' + n + '</text>';
+    s += '<text x="' + (x + 8) + '" y="' + (y + 44) + '" font-size="10" fill="#444">' + esc(nome[n].split(/,| e /)[0]) + '</text>';
+    s += '<text x="' + (x + BW - 6) + '" y="' + (y + 16) + '" font-size="8" fill="#777" text-anchor="end">col 63 →</text></g>';
+  }
+  // teclado
+  const ty = py(3) + 22;
+  s += '<rect x="' + (px(0) + 40) + '" y="' + ty + '" width="' + (3 * BW + 2 * GX - 80) + '" height="70" rx="8" fill="#3b3631" stroke="#777"/>';
+  s += '<text x="' + lx + '" y="' + (ty + 40) + '" fill="#ddd" font-size="13" text-anchor="middle">na frente: teclado (38 teclas)</text>';
+  // gravador
+  const gx = px(3) + 20;
+  s += '<rect x="' + gx + '" y="' + py(1) + '" width="190" height="' + BH + '" rx="5" fill="#e9e6dc" fill-opacity=".6" stroke-dasharray="4 3" stroke="#aaa"/>';
+  s += '<text x="' + (gx + 8) + '" y="' + (py(1) + 26) + '" font-size="15" font-weight="700" fill="#111">P10 gravador</text>';
+  s += '<text x="' + (gx + 8) + '" y="' + (py(1) + 42) + '" font-size="10" fill="#333">à parte, ligado só no computador</text>';
+  s += '<text x="' + (W - 12) + '" y="' + (H - 12) + '" font-size="11" fill="#999" text-anchor="end">você senta aqui ↓</text>';
+  s += '</svg></div>';
+  s += '<h3>Passo a passo</h3><ol class="sub" style="padding-left:20px">' +
+    '<li>Separe uma base de uns 55 × 35 cm (MDF, papelão grosso ou acrílico).</li>' +
+    '<li>Encaixe as protoboards na grade acima, todas viradas para o mesmo lado: coluna 1 à esquerda, com os números das colunas legíveis de onde você senta. Elas se encaixam pelas laterais; se não, use a fita dupla face do fundo.</li>' +
+    '<li>A base dos LCDs fica atrás da fileira de cima, com as telas em pé viradas para você. Os LCDs ligam com jumpers macho-fêmea na barra de pinos soldada neles (cada pino vai direto para a protoboard indicada na aba Fora).</li>' +
+    '<li>O teclado fica na frente da fileira de baixo; dele descem 15 fios para a P4.</li>' +
+    '<li>A fonte de 5 V entra pelo borne na P9; os trilhos passam de uma protoboard para a vizinha em zigue-zague (fios das abas, grupo “Alimentação e trilhos”).</li>' +
+    '<li>O gravador (P10) fica à parte e não liga no PC: só o USB do Arduino no computador.</li></ol>';
+  s += '<h3>Fios entre protoboards</h3><div class="scroll"><table><thead><tr><th>Entre</th><th>Fios</th></tr></thead><tbody>' +
+    m.pares.map(([a, b, w]) => '<tr><td>P' + a + ' e P' + b + '</td><td class="m">' + w + '</td></tr>').join('') +
+    m.fora.map(([a, g, w]) => '<tr><td>P' + a + ' e ' + (g === 'lcd' ? 'LCDs' : 'teclado') + '</td><td class="m">' + w + '</td></tr>').join('') +
+    '</tbody></table></div>';
+  return s + '</section>';
+}
+
 // ---------- montagem da página ----------
-let atual = '1', esconder = false;
+let atual = 'mesa', esconder = false;
 function resumo() {
   const total = M.fios.length, feitosN = M.fios.filter((f) => feitos.has(f.id)).length;
-  $('big').innerHTML = [[M.placas.length, 'protoboards'], [M.placas.reduce((a, p) => a + p.chips.length, 0), 'chips'], [total, 'fios'], [feitosN + ' de ' + total, 'fios marcados']].map(([b, t]) => '<div><b>' + b + '</b><span>' + t + '</span></div>').join('');
+  $('big').innerHTML = [[M.placas.length, 'protoboards (9 do PC e o gravador)'], [M.placas.reduce((a, p) => a + p.chips.length, 0), 'chips'], [total, 'fios'], [feitosN + ' de ' + total, 'fios marcados']].map(([b, t]) => '<div><b>' + b + '</b><span>' + t + '</span></div>').join('');
   $('prog').style.width = (100 * feitosN / total) + '%';
   document.querySelectorAll('#tabs button[data-p]').forEach((b) => {
     const p = b.dataset.p;
+    if (p === 'mesa') return;
     const lista = p === 'fora' ? M.fios.filter((f) => f.de.fora || f.para.fora) : M.fios.filter((f) => (!f.de.fora && f.de.placa === +p) || (!f.para.fora && f.para.placa === +p));
     b.querySelector('small').textContent = lista.filter((f) => feitos.has(f.id)).length + '/' + lista.length;
   });
 }
 function mostra() {
   const pl = M.placas.find((p) => String(p.num) === atual);
-  $('main').innerHTML = pl ? secaoPlaca(pl) : secaoFora();
+  $('main').innerHTML = atual === 'mesa' ? secaoMesa() : pl ? secaoPlaca(pl) : secaoFora();
   document.querySelectorAll('#tabs button[data-p]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.p === atual));
   aplicaEsconder();
 }
 function aplicaEsconder() {
   document.querySelectorAll('#main tr[data-id]').forEach((tr) => { tr.hidden = esconder && feitos.has(+tr.dataset.id); });
 }
-$('tabs').innerHTML = M.placas.map((p) => '<button data-p="' + p.num + '" title="' + esc(p.nome) + '">P' + p.num + '<small></small></button>').join('') +
+$('tabs').innerHTML = '<button data-p="mesa">Mesa</button>' + M.placas.map((p) => '<button data-p="' + p.num + '" title="' + esc(p.nome) + '">P' + p.num + '<small></small></button>').join('') +
   '<button data-p="fora">Fora<small></small></button><label class="sw"><input type="checkbox" id="esc"> esconder fios feitos</label>';
 $('notas').innerHTML = M.notas.map((n) => '<li>' + esc(n) + '</li>').join('') +
-  '<li>A protoboard 10 é a do gravador das EEPROMs (Arduino), que não faz parte do PC.</li>' +
+  '<li>A protoboard 10 é o gravador das EEPROMs: fica à parte e liga só no computador. O programa dele está em <span class="m">gravador/</span> no repositório.</li>' +
+  '<li>Os LCDs ficam fora das protoboards, numa base em pé, ligados por jumpers macho-fêmea.</li>' +
   '<li>Comprimentos são aproximados; deixe uma folga para o fio passar por cima dos chips.</li>';
 $('tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-p]');

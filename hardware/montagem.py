@@ -14,25 +14,44 @@ também. Os chips atravessam o vão entre e e f, com o chanfro à esquerda:
 pino 1 embaixo à esquerda (fila f), a numeração segue para a direita e
 volta pela fila e. Cada lado tem dois trilhos, + e −.
 """
+import collections
+import itertools
 import json
 import sys
 from pathlib import Path
 
+import gravador
+
 AQUI = Path(__file__).resolve().parent
 COLUNAS = 63
-ORDEM = ["RELOGIO", "PC_ROM", "CONTROLE", "TECLADO", "REGISTRADORES",
-         "ALU_BAIXA", "ALU_ALTA", "SAIDA_FLAGS", "BARRAMENTO"]
+PC = ["RELOGIO", "PC_ROM", "CONTROLE", "TECLADO", "REGISTRADORES",
+      "ALU_BAIXA", "ALU_ALTA", "SAIDA_FLAGS", "BARRAMENTO"]
+ORDEM = PC + [gravador.PLACA]
 RESERVA = "BARRAMENTO"         # onde vai o que não cabe na própria protoboard
 FORA = {"SW", "SW_SPDT", "LCD2004", "BORNE2"}   # ligados por fios, fora das protoboards
-ENERGIA = {"+5V": "+", "GND": "-"}
+ENERGIA = {"+5V": "+", "GND": "-", gravador.G5: "+", gravador.GG: "-"}
+REDES_ENERGIA = {"+": "+5V", "-": "GND"}
+# Encapsulamentos de 0,6": pinos nas filas d e h (o corpo cobre e, f e g)
+LARGOS = {"X28C256", "ZIF28", "NANO"}
+# Mesa: protoboards em grade 3 x 3 (centros a 17 cm na horizontal e 6 cm na vertical)
+DX, DY = 17.0, 6.0
+LCD_POS = (1, -1.3)          # base dos LCDs: atrás da grade, no meio (em células)
+TECLADO_POS = (1, 3.6)       # teclado: na frente da grade, no meio
 FILAS = {"c": "edcba", "b": "fghij"}            # e e f ficam junto ao vão
 LADO_TXT = {"c": "de cima", "b": "de baixo"}
 
 
 def cor(rede):
-    if rede == "+5V":
+    if rede.startswith("G_") and rede not in ENERGIA:
+        rede = rede[2:]
+        if rede.startswith("A") and rede[1:].isdigit():
+            return "verde"
+        if rede.startswith("D") and rede[1:].isdigit():
+            return "amarelo"
+        return "azul"
+    if ENERGIA.get(rede) == "+":
         return "vermelho"
-    if rede == "GND":
+    if ENERGIA.get(rede) == "-":
         return "preto"
     if rede.startswith("BUS"):
         return "amarelo"
@@ -60,28 +79,40 @@ class Montagem:
         self.redes = {}        # (ref, pino) -> rede
 
     # ---------- furos ----------
-    def no(self, placa, col, lado, rede, ext=False):
+    def no(self, placa, col, lado, rede, ext=False, filas=None):
         k = (placa, col, lado)
         assert k not in self.nos, k
-        self.nos[k] = {"rede": rede, "furos": [], "ext": ext}
+        self.nos[k] = {"rede": rede, "furos": [], "ext": ext, "filas": filas or FILAS[lado]}
         self.livre[placa].discard((col, lado))
         return k
 
-    def furo(self, k, quem, extensao=True):
+    def furo(self, k, quem):
         """Ocupa o próximo furo livre do nó k e devolve o ponto."""
-        while k in self.ext:
-            k = self.ext[k]
-        n = self.nos[k]
-        if extensao and len(n["furos"]) == 4:
-            # sobra um furo: ele recebe um fio para uma meia coluna nova da mesma rede
+        while len(self.nos[k]["furos"]) >= len(self.nos[k]["filas"]):
+            if k in self.ext:
+                k = self.ext[k]
+                continue
+            # cheio: o último fio que chega aqui passa para uma meia coluna nova,
+            # e o furo dele recebe o fio que liga as duas
+            n = self.nos[k]
             placa, col, lado = k
-            e = self.aloca(placa, col, lado)
-            e = self.no(placa, e[0], e[1], n["rede"], ext=True)
-            self.fio(self.furo(k, "extensão", False), self.furo(e, "extensão", False), n["rede"], "extensão")
+            i = max(i for i, q in enumerate(n["furos"]) if q == "fio")
+            alvo = {"placa": placa, "col": col, "fila": n["filas"][i]}
+            fio = next(f for f in self.fios if f["de"] == alvo or f["para"] == alvo)
+            pos = self.aloca(placa, col, lado)
+            assert pos, (placa, "sem meia coluna livre para extensão")
+            e = self.no(placa, pos[0], pos[1], n["rede"], ext=True)
+            novo = self.furo(e, "fio")
+            if fio["de"] == alvo:
+                fio["de"] = novo
+            else:
+                fio["para"] = novo
+            n["furos"][i] = "extensão"
+            self.fio(alvo, self.furo(e, "extensão"), n["rede"], "extensão")
             self.ext[k] = e
-            return self.furo(e, quem)
-        assert len(n["furos"]) < 5, (k, n)
-        fila = FILAS[k[2]][len(n["furos"])]
+            k = e
+        n = self.nos[k]
+        fila = n["filas"][len(n["furos"])]
         n["furos"].append(quem)
         return {"placa": k[0], "col": k[1], "fila": fila}
 
@@ -145,12 +176,13 @@ class Montagem:
                 for pino in p["redes"]:
                     self.pinos[(p["ref"], pino)] = {"fora": p["ref"], "pino": pino}
         self.ligar()
+        self.arruma_mesa()
         self.energia()
 
     colocadas = set()
 
     def so_energia(self, p):
-        return p["peca"] in ("C", "CP") and set(p["redes"].values()) == {"+5V", "GND"}
+        return p["peca"] in ("C", "CP") and all(r in ENERGIA for r in p["redes"].values())
 
     def coloca_chips(self, placa, chips):
         col = 1
@@ -158,14 +190,23 @@ class Montagem:
             t = self.T[p["peca"]]
             n = len(t["pinos"])
             meia = n // 2
-            self.chips[placa].append({"ref": p["ref"], "tipo": p["peca"], "col": col, "n": n, "valor": p["valor"]})
+            largo = p["peca"] in LARGOS
+            obs = {
+                "NANO": f"Sem chanfro: encaixe com o D12 no furo {col}d e o D13 no {col}h (confira as legendas "
+                        f"impressas no Nano); o USB fica para fora, do lado da coluna {col}.",
+                "ZIF28": "Alavanca à esquerda, pino 1 embaixo à esquerda. Se as pernas do ZIF não firmarem na "
+                         "protoboard, encaixe-o sobre um soquete comum de 28 pinos (largo).",
+                "X28C256": "EEPROM larga: pinos nas filas d e h.",
+            }.get(p["peca"], "")
+            self.chips[placa].append({"ref": p["ref"], "tipo": p["peca"], "col": col, "n": n, "valor": p["valor"],
+                                      "largo": largo, "obs": obs})
             for num, nome, _ in t["pinos"]:
                 if num <= meia:
                     c, lado = col + num - 1, "b"
                 else:
                     c, lado = col + n - num, "c"
                 rede = p["redes"].get(str(num))
-                k = self.no(placa, c, lado, rede)
+                k = self.no(placa, c, lado, rede, filas=(("dcba" if lado == "c" else "hij") if largo else None))
                 pt = self.furo(k, self.txt_pino(p["ref"], num))
                 self.pinos[(p["ref"], str(num))] = pt
                 if rede in ENERGIA:
@@ -174,7 +215,7 @@ class Montagem:
             assert col - 2 <= COLUNAS, (placa, "não cabe")
 
     def desacopla(self, placa, caps):
-        chips = self.chips[placa]
+        chips = [c for c in self.chips[placa] if c["tipo"] != "NANO"]
         i = 0
         for p in caps:
             if p["peca"] == "C" and i < len(chips):
@@ -340,11 +381,13 @@ class Montagem:
                     grupos.setdefault(self.por_ref[ref]["placa"], []).append((ref, pino))
             for grupo, lista in grupos.items():
                 lista.sort(key=lambda rp: (rp[0][0], int(''.join(c for c in rp[0] if c.isdigit()) or 0), rp[1]))
-                for a, b in zip(lista, lista[1:]):
-                    self.fio(self.pinos[a], self.pinos[b], rede)
-                if nos:
+                if grupo == "PAINEL":       # teclas: em fila no próprio teclado, uma ponta desce
+                    for a, b in zip(lista, lista[1:]):
+                        self.fio(self.pinos[a], self.pinos[b], rede)
+                    lista = lista[:1]
+                for rp in lista:            # LCDs e chaves: cada pino com o seu jumper
                     alvo = next((k for k in nos if k[0] == grupo), nos[0])
-                    self.fio(self.pinos[lista[0]], self.furo(alvo, "fio"), rede)
+                    self.fio(self.pinos[rp], self.furo(alvo, "fio"), rede)
             assert nos or len(grupos) <= 1, rede
 
     def energia(self):
@@ -357,11 +400,92 @@ class Montagem:
                     self.fio(self.pinos[(p["ref"], pino)], self.trilho(placa, "c", ENERGIA[rede], 1), rede,
                              "fonte" if p["peca"] == "BORNE2" else "alimentação")
         for placa in ORDEM:                     # trilhos de cima e de baixo de cada protoboard
-            for pol, rede in (("+", "+5V"), ("-", "GND")):
+            for pol in "+-":
+                rede = self.rede_energia(placa, pol)
                 self.fio(self.trilho(placa, "c", pol, COLUNAS), self.trilho(placa, "b", pol, COLUNAS), rede, "trilhos")
-        for a, b in zip(ORDEM, ORDEM[1:]):      # de uma protoboard para a seguinte
-            for pol, rede in (("+", "+5V"), ("-", "GND")):
-                self.fio(self.trilho(a, "b", pol, 1), self.trilho(b, "c", pol, 1), rede, "trilhos")
+        # de uma protoboard para a vizinha, em zigue-zague pela grade da mesa
+        cel = {v: k for k, v in self.pos.items()}
+        caminho = [(0, 0), (0, 1), (0, 2), (1, 2), (1, 1), (1, 0), (2, 0), (2, 1), (2, 2)]
+        for (ra, ca), (rb, cb) in zip(caminho, caminho[1:]):
+            a, b = cel[(ra, ca)], cel[(rb, cb)]
+            for pol in "+-":
+                rede = REDES_ENERGIA[pol]
+                if ra == rb:                     # lado a lado: pela ponta, trilhos de cima
+                    ea, eb = (COLUNAS, 1) if cb > ca else (1, COLUNAS)
+                    self.fio(self.trilho(a, "c", pol, ea), self.trilho(b, "c", pol, eb), rede, "trilhos")
+                else:                            # uma em cima da outra: trilho de baixo com o de cima
+                    col = 1 if ca == 0 else COLUNAS
+                    self.fio(self.trilho(a, "b", pol, col), self.trilho(b, "c", pol, col), rede, "trilhos")
+
+    def rede_energia(self, placa, pol):
+        if placa == gravador.PLACA:
+            return gravador.G5 if pol == "+" else gravador.GG
+        return REDES_ENERGIA[pol]
+
+    # ---------- mesa ----------
+    def grupo_fora(self, ref):
+        if ref.startswith("LCD"):
+            return "lcd"
+        if self.por_ref[ref]["placa"] == "PAINEL":
+            return "teclado"
+        return None
+
+    def arruma_mesa(self):
+        """Escolhe a posição de cada protoboard na grade 3 x 3 que deixa os fios
+        entre elas (e até os LCDs e o teclado) mais curtos, testando todas."""
+        idx = {p: i for i, p in enumerate(PC)}
+        pares = collections.Counter()
+        fora = collections.Counter()
+        for f in self.fios:
+            a, b = f["de"], f["para"]
+            if "fora" in a and "fora" in b:
+                continue
+            if "fora" in a or "fora" in b:
+                pt, ext = (b, a) if "fora" in a else (a, b)
+                g = self.grupo_fora(ext["fora"])
+                if g and pt["placa"] in idx:
+                    fora[(idx[pt["placa"]], g)] += 1
+            elif a["placa"] != b["placa"] and a["placa"] in idx and b["placa"] in idx:
+                pares[tuple(sorted((idx[a["placa"]], idx[b["placa"]])))] += 1
+        celulas = [(c, r) for r in range(3) for c in range(3)]
+        ancora = {"lcd": LCD_POS, "teclado": TECLADO_POS}
+        lp = list(pares.items())
+        lf = [((i, g), w) for (i, g), w in fora.items()]
+
+        def dist(p, q):
+            return abs(p[0] - q[0]) * DX + abs(p[1] - q[1]) * DY
+
+        melhor = None
+        for perm in itertools.permutations(range(9)):
+            cel = [celulas[k] for k in perm]
+            custo = sum(w * dist(cel[i], cel[j]) for (i, j), w in lp)
+            custo += sum(w * dist(cel[i], ancora[g]) for (i, g), w in lf)
+            if melhor is None or custo < melhor[0] - 1e-9:
+                melhor = (custo, perm)
+        perm = melhor[1]
+        self.pos = {PC[i]: (celulas[perm[i]][1], celulas[perm[i]][0]) for i in range(9)}   # (linha, coluna)
+        self.mesa = {
+            "pos": {self.num[p]: list(rc) for p, rc in self.pos.items()},
+            "lcd": list(LCD_POS), "teclado": list(TECLADO_POS),
+            "pares": sorted([[self.num[PC[i]], self.num[PC[j]], w] for (i, j), w in pares.items()], key=lambda x: -x[2]),
+            "fora": sorted([[self.num[PC[i]], g, w] for (i, g), w in fora.items()], key=lambda x: -x[2]),
+            "custo": round(melhor[0]),
+        }
+
+    def comprimento(self, f):
+        a, b = f["de"], f["para"]
+        if "fora" in a or "fora" in b:
+            return None
+
+        def xy(pt):
+            r, c = self.pos.get(pt["placa"], (0, 0))
+            if "trilho" in pt:
+                y = {"c+": 0.3, "c-": 0.55, "b-": 4.8, "b+": 5.05}[pt["trilho"]]
+            else:
+                y = (1.25 if pt["fila"] in "abcde" else 3.03) + "abcdefghij".index(pt["fila"]) % 5 * 0.254
+            return c * DX + 0.8 + (pt["col"] - 1) * 0.254, r * DY + y
+        (x1, y1), (x2, y2) = xy(a), xy(b)
+        return max(1, round(abs(x1 - x2) + abs(y1 - y2) + 1))
 
     # ---------- conferência ----------
     def conferir(self):
@@ -430,9 +554,9 @@ class Montagem:
                            "chips": self.chips[p], "partes": self.partes[p]})
         fios = []
         for i, f in enumerate(self.fios, 1):
-            fios.append(dict(f, id=i))
+            fios.append(dict(f, id=i, comp=self.comprimento(f)))
         return {"placas": placas, "fios": fios, "fora": self.fora, "notas": self.notas,
-                "textos": self.textos()}
+                "textos": self.textos(), "mesa": self.mesa}
 
     def textos(self):
         """Quem está em cada furo (para descrever as pontas dos fios)."""
@@ -448,6 +572,11 @@ class Montagem:
 
 def main():
     d = json.loads((AQUI / "projeto.json").read_text(encoding="utf-8"))
+    g = gravador.projeto()
+    d["placas"].update(g["placas"])
+    for k, v in g["tipos"].items():
+        d["tipos"].setdefault(k, v)
+    d["pecas"] += g["pecas"]
     m = Montagem(d)
     m.montar()
     erros = m.conferir()

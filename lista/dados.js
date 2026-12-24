@@ -25,6 +25,7 @@ self.LISTA = {
     ['mult', 'montagem', 'Fonte 5 V 2 A com plugue P4', 1, 21.33, 'o PC consome cerca de 0,6 A'],
     ['mult', 'montagem', 'Adaptador P4 fêmea para borne', 1, 3.06, 'liga a fonte no barramento de alimentação'],
     ['mult', 'montagem', 'Kit 40 jumpers macho-macho 20 cm', 1, 11.07, 'teclado e gravador'],
+    ['mult', 'montagem', 'Kit 40 jumpers macho-fêmea 20 cm', 1, 11.07, 'LCDs: 16 por tela, da barra de pinos à protoboard', true],
     ['mult', 'montagem', 'Barra de pinos macho 1×40', 2, 1.62, 'soldar nos LCDs e no teclado'],
     ['mult', 'montagem', 'Placa padrão ilhada 10×10 cm', 2, 10.80, 'base do teclado (2 lado a lado)'],
     // ---- Passivos (Mult) ----
@@ -52,10 +53,10 @@ self.LISTA = {
     ['proesi', 'gravador', 'Soquete ZIF 28 pinos', 1, 18.51, 'gravador das EEPROMs'],
     // ---- Eletrodex ----
     ['eletrodex', 'chips', 'SN74LS139AN (2 decodificadores 2→4)', 1, 0.87, '4 fases do relógio'],
-    ['eletrodex', 'gravador', 'Arduino Nano', 1, 52.74, 'gravador TommyPROM (5 V); confira se vem cabo USB'],
+    ['eletrodex', 'gravador', 'Arduino Nano', 1, 52.74, 'gravador das EEPROMs (programa em gravador/); confira se vem cabo USB'],
     ['eletrodex', 'montagem', 'Kit 140 jumpers rígidos em U', 1, 28.43, 'ligações curtas entre pinos vizinhos'],
     // ---- Mercado Livre ----
-    ['ml', 'montagem', 'Kit 10 protoboards 830 pontos', 1, 95.00, '8 com chips, 1 de barramento e LCDs, 1 do gravador'],
+    ['ml', 'montagem', 'Kit 10 protoboards 830 pontos', 1, 95.00, '8 com chips, 1 de barramento e LEDs, 1 do gravador'],
     // ---- Outros ----
     ['outros', 'montagem', 'Cabo de rede CAT5e rígido (sólido), 10 m', 1, 25.00, '80 m de fio em 8 cores; não use patch cord, que é flexível', true],
     ['outros', 'teclado', 'Switches (Shopee)', 40, 1.00, '38 teclas + 2 de reserva', true],

@@ -53,7 +53,7 @@ a{color:#ffb3ad}
 </head>
 <body>
 <header class="band"><div class="wrap">
-<h1 id="titulo">O PC 74xx mini sai por cerca de R$ 571, mais o frete</h1>
+<h1 id="titulo">O PC 74xx mini sai por cerca de R$ 562, mais o frete</h1>
 <p class="lead">Tudo para montar o computador mínimo: <span id="nchips">22</span> chips (20 do computador e 2 do gravador), dois LCDs 20×4 (a tela e a RAM), protoboards, fios, capacitores, resistores, fonte, peças do teclado e o gravador das EEPROMs. Preços conferidos em 23/12/2026 (os chips, todos na Mult, em 24/12/2026); os marcados como estimativa ainda não foram conferidos na loja. Na Mult e na Proesi, valor no PIX.</p>
 <div class="big" id="big"></div>
 <div class="bars">
@@ -72,7 +72,7 @@ a{color:#ffb3ad}
     <li><b>RAM:</b> o LCD de RAM liga aqui, 74HC299 (registrador B), 74HC541 (A no barramento) e 74LS156 (linhas do teclado).</li>
     <li><b>ALU:</b> 2 EEPROMs (nibble baixo e alto), 74HCT377 de A e 74HCT377 das flags.</li>
     <li><b>Gravador:</b> Arduino Nano, 2× 74HC595 e o soquete ZIF.</li>
-    <li>Os dois LCDs e o teclado ficam fora das protoboards, ligados por jumpers.</li>
+    <li>Os dois LCDs ficam fora das protoboards, ligados por jumpers macho-fêmea; o teclado e todo o resto usam o cabo de rede rígido.</li>
   </ul></div>
   <div><h3>Fora da conta</h3><ul>
     <li>Frete das lojas, que depende do CEP: calcule no carrinho de cada uma.</li>
@@ -106,7 +106,7 @@ a{color:#ffb3ad}
     [brl(total), 'total, sem frete'],
     [brl(soma(itens.filter((i) => i.loja === 'mult'))), 'na Mult, a maior compra'],
     [chips + ' chips', (chips - noGravador) + ' no PC e ' + noGravador + ' no gravador'],
-    [brl(estTot), 'é estimativa (alguns chips, diodos, switches, cabo e jumpers)'],
+    [brl(estTot), 'é estimativa (diodos, switches, cabo, jumpers e a sonda)'],
   ].map(([b, s]) => '<div><b>' + b + '</b><span>' + s + '</span></div>').join('');
   function bars(el, groups, label) {
     const max = Math.max(...groups.map((g) => g[1]));

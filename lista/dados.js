@@ -1,11 +1,10 @@
 // Lista de compras do PC 74xx mini (com o LCD de RAM). Preços conferidos em 23/12/2026; os chips, todos na Mult, em 24/12/2026 (os marcados com est: estimativa).
-// Mult e Proesi: preço no PIX. Eletrodex: preço do anúncio. Todos os chips na Mult, para juntar o frete.
+// Mult e Proesi: preço no PIX. Todos os chips e o Nano na Mult, para juntar o frete.
 // est: true = estimativa (loja não conferida).
 self.LISTA = {
   lojas: {
     mult: { nome: 'Mult Comercial', site: 'https://www.multcomercial.com.br/' },
     proesi: { nome: 'Proesi', site: 'https://proesi.com.br/', obs: 'pedido mínimo de R$ 50' },
-    eletrodex: { nome: 'Eletrodex', site: 'https://www.eletrodex.net/' },
     ml: { nome: 'Mercado Livre', site: 'https://www.mercadolivre.com.br/10x-protoboard-breadboard-de-830-pontos-furos-arduino-pic/p/MLB2089910974', obs: 'confira o frete' },
     outros: { nome: 'Shopee ou loja de materiais', site: '' },
   },
@@ -23,10 +22,10 @@ self.LISTA = {
     ['mult', 'chips', '74HC299 (registrador universal 3-state)', 1, 2.88, 'registrador B: guarda o byte lido do LCD de RAM; HC ou HCT servem (pull-up na RN2)'],
     ['mult', 'chips', '74HC595 (registrador de deslocamento)', 2, 2.52, 'gravador das EEPROMs'],
     // ---- Montagem (Mult) ----
+    ['mult', 'gravador', 'Arduino Nano V3 com cabo USB', 1, 82.80, 'gravador das EEPROMs (programa em gravador/)'],
     ['mult', 'montagem', 'Fonte 5 V 2 A com plugue P4', 1, 21.33, 'o PC consome cerca de 0,4 A (as duas luzes dos LCDs são a maior parte)'],
     ['mult', 'montagem', 'Adaptador P4 fêmea para borne', 1, 3.06, 'liga a fonte no barramento de alimentação'],
-    ['mult', 'montagem', 'Kit 40 jumpers macho-macho 20 cm', 1, 11.07, 'teclado e gravador'],
-    ['mult', 'montagem', 'Kit 40 jumpers macho-fêmea 20 cm', 1, 11.07, 'LCDs: 16 por tela, da barra de pinos à protoboard', true],
+    ['mult', 'montagem', 'Kit 40 jumpers macho-fêmea 20 cm', 1, 11.07, 'LCDs: 16 por tela, da barra de pinos à protoboard (o resto dos fios é o cabo de rede)', true],
     ['mult', 'montagem', 'Barra de pinos macho 1×40', 2, 1.62, 'soldar nos LCDs e no teclado'],
     ['mult', 'montagem', 'Placa padrão ilhada 10×10 cm', 2, 10.80, 'base do teclado (2 lado a lado)'],
     // ---- Passivos (Mult) ----
@@ -47,13 +46,10 @@ self.LISTA = {
     ['proesi', 'telas', 'LCD 20×4 2004A azul', 1, 65.82, 'a tela'],
     ['proesi', 'telas', 'LCD 20×4 2004A verde', 1, 63.39, 'a RAM: 80 bytes na tela e 64 nas figuras (CGRAM)'],
     ['proesi', 'gravador', 'Soquete ZIF 28 pinos', 1, 18.51, 'gravador das EEPROMs'],
-    // ---- Eletrodex ----
-    ['eletrodex', 'gravador', 'Arduino Nano', 1, 52.74, 'gravador das EEPROMs (programa em gravador/); confira se vem cabo USB'],
-    ['eletrodex', 'montagem', 'Kit 140 jumpers rígidos em U', 1, 28.43, 'ligações curtas entre pinos vizinhos'],
     // ---- Mercado Livre ----
     ['ml', 'montagem', 'Kit 10 protoboards 830 pontos', 1, 95.00, '5 do computador e 1 do gravador; sobram 4 (um kit de 6 também serve)'],
     // ---- Outros ----
-    ['outros', 'montagem', 'Cabo de rede CAT5e rígido (sólido), 5 m', 1, 15.00, '40 m de fio em 8 cores; não use patch cord, que é flexível', true],
+    ['outros', 'montagem', 'Cabo de rede CAT5e rígido (sólido), 5 m', 1, 15.00, '40 m de fio em 8 cores: todas as ligações nas protoboards, o teclado e o gravador; não use patch cord, que é flexível', true],
     ['outros', 'teclado', 'Switches (Shopee)', 40, 1.00, '38 teclas + 2 de reserva', true],
   ],
   reserva: [

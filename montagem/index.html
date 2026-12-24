@@ -655,13 +655,13 @@ function secaoDef() {
       '<circle cx="' + dx(a[0]) + '" cy="' + dy(a[1]) + '" r="2" fill="' + c + '"/><circle cx="' + dx(b[0]) + '" cy="' + dy(b[1]) + '" r="2" fill="' + c + '"/></g>';
   }
   s += fios;
-  // telas presas por cima, com espaçadores (contorno e parafusos)
+  // telas por cima, sobre apoios impressos em 3D (contorno e onde os pés encostam)
   let tel = '';
   for (const l of D.lcds) {
     const [x, y, w, hh] = l.caixa;
     tel += '<rect x="' + dx(x) + '" y="' + dy(y) + '" width="' + w * DS + '" height="' + hh * DS + '" rx="6" fill="#1f5fa8" fill-opacity=".10" stroke="#7fb2ff" stroke-width="2.5" stroke-dasharray="10 6"/>' +
       '<text x="' + dx(x + w / 2) + '" y="' + dy(y + hh / 2) + '" fill="#cfe2ff" font-size="22" font-weight="700" text-anchor="middle" opacity=".8">' + esc(l.ref) + ' (por cima)</text>' +
-      l.furos.map((q) => '<circle cx="' + dx(q[0]) + '" cy="' + dy(q[1]) + '" r="7" fill="#9aa4ad" stroke="#222" stroke-width="1.5"/><circle cx="' + dx(q[0]) + '" cy="' + dy(q[1]) + '" r="2.6" fill="#222"/>').join('');
+      l.apoios.map((q) => '<rect x="' + (dx(q[0]) - 6) + '" y="' + (dy(q[1]) - 6) + '" width="12" height="12" rx="2" fill="#f2c94c" stroke="#222" stroke-width="1.5"/>').join('');
   }
   s += '<g id="telas"><title>Telas presas por cima</title>' + tel + '</g>';
   const chips = D.pecas.filter((p) => p.forma === 'dip');
@@ -672,19 +672,19 @@ function secaoDef() {
     'O resto são ' + D.fios.length + ' fios de cabo de rede, de pino a pino, soldados por baixo (uns ' + Math.round(total / 100) + ' m no total). Cada fio corre só na horizontal e na vertical, pelas ruas entre os furos, e dobra em ângulo reto; fios que dividem a mesma rua vão lado a lado. O desenho é a placa vista de cima, do lado das peças: virada para soldar, a esquerda fica à direita. Arraste, dê zoom e toque num fio para ver as pontas.</p>';
   h += '<div class="zbar"><button type="button" data-z="mais" aria-label="Aproximar">+</button><button type="button" data-z="menos" aria-label="Afastar">−</button><button type="button" data-z="tudo">Ver tudo</button>' +
     '<form id="busca"><input id="q" type="search" placeholder="fio, chip ou peça" aria-label="Procurar fio, chip ou peça" autocomplete="off"><button type="submit">Achar</button></form></div>';
-  h += '<label class="sw2" style="margin-top:12px;display:inline-flex;gap:8px;align-items:center"><input type="checkbox" id="verTelas" checked> mostrar onde as telas ficam</label>';
+  h += '<label class="sw2" style="margin-top:12px;display:inline-flex;gap:8px;align-items:center"><input type="checkbox" id="verTelas" checked> mostrar onde as telas ficam (por cima dos chips)</label>';
   h += '<div class="zbar" id="etapas"><span style="align-self:center">Etapa:</span><button type="button" data-et="0" class="on">Tudo</button>' + D.etapas.map((e, i) => '<button type="button" data-et="' + (i + 1) + '" title="' + esc(e.nome) + '">' + (i + 1) + '</button>').join('') + '</div><style id="estEtapa"></style>';
   h += '<div class="info" id="info">Toque num fio para ver os detalhes.</div>';
   h += '<div class="vista" id="vista"><svg id="svgTudo" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Placa definitiva com chips e fios">' + s + '</svg></div>';
   // ordem de montagem
   h += '<h3>Ordem de montagem</h3><ol class="passos">' +
-    '<li>Antes de soldar qualquer coisa, fure os 8 furos de 3 mm dos parafusos das telas (os círculos cinza, nos pontos da tabela abaixo). As duas telas ficam presas por cima dos chips, com espaçadores de 20 mm, e ligam nas barras de pinos com os jumpers fêmea-fêmea. Os fios já desviam dos parafusos. Para trocar uma EEPROM, solte os 4 parafusos da tela.</li>' +
     '<li>Solde os trilhos: um fio nu (ou o fio do cabo de rede descascado) ao longo de cada linha marcada, da coluna ' + (D.trilho_x[0] + 1) + ' à ' + (D.trilho_x[1] + 1) + ', soldado em todas as ilhas.</li>' +
     '<li>Solde os soquetes, com o chanfro à esquerda, e os capacitores em pé entre os trilhos. Ainda sem os chips.</li>' +
     '<li>Solde as outras peças, as barras de pinos e os fios de alimentação. Ligue a fonte e meça 5 V em cada soquete (pino de cima à esquerda é o +5 V; o de baixo à direita é o GND).</li>' +
     '<li>Faça os fios de sinal, fileira por fileira, marcando cada um. Confira com o multímetro (continuidade) as pontas de cada fio antes de pôr os chips.</li>' +
     '<li>Depois, monte por etapas (abaixo): cada etapa tem as suas peças, os seus fios e um teste. Só passe para a seguinte quando o teste der certo. Os fios foram escolhidos para isso: em cada etapa, o que já está soldado fica ligado entre si, sem depender de peça que ainda falta.</li>' +
     '<li>Teclado: chaves tácteis de 12 × 12 mm, de 4 pernas, que caem direto na furação (5 × 2 furos). As duas pernas de cima são ligadas por dentro, e as duas de baixo também: monte todas com a mesma orientação, pernas de 12,5 mm na horizontal (se ficar girada, a tecla fica sempre apertada). Embaixo de cada chave vai o seu diodo, deitado, com a faixa (catodo) à direita, e um fio curto da perna de baixo à esquerda da chave até o anodo. As capas são opcionais: dá para imprimir em 3D ou usar o botão redondo direto. Dá para soldar o teclado primeiro e testá-lo ainda com as protoboards, com 13 fios provisórios (ROW0–7 e BUS0–4).</li>' +
+    '<li>Por fim, as telas: cada uma fica por cima dos chips, com a sua barra de pinos bem em cima da barra da placa (contorno azul), sobre apoios impressos em 3D. Nada é furado. Os quadradinhos amarelos são pontos livres da placa, perto dos cantos, onde os pés dos apoios podem encostar. A ligação é pelos jumpers fêmea-fêmea, da barra da tela à da placa. Para trocar uma EEPROM que fica embaixo, tire a tela.</li>' +
     '<li>Encaixe os chips aos poucos, na ordem do roteiro de teste das protoboards (hardware/REVISAO.md): U1 e U2; depois U3 a U9; depois U10 a U13; e assim por diante. Com os soquetes, cada etapa testa só o que já está encaixado.</li></ol>';
   // etapas
   h += '<h3>Etapas de montagem e teste</h3><p class="sub">Toque no número da etapa, acima do desenho, para ver só o que entra nela (os fios novos em destaque; o que veio antes, apagado). Para testar, use uma sonda: um LED com resistor de 1 kΩ até o GND, que acende em nível alto. Com 8 sondas na protoboard de teste, dá para ver um byte inteiro.</p><ol class="passos">';
@@ -695,8 +695,9 @@ function secaoDef() {
   });
   h += '</ol>';
   // telas
-  h += '<h3>Furos das telas</h3><div class="scroll"><table><thead><tr><th>Tela</th><th>Parafusos (centro do furo de 3 mm)</th></tr></thead><tbody>' +
-    D.lcds.map((l) => '<tr><td class="m">' + esc(l.ref) + '</td><td>' + l.furos.map((q) => 'coluna ' + (q[0] + 1).toFixed(1).replace('.', ',') + ', linha ' + (q[1] + 1).toFixed(1).replace('.', ',')).join(' · ') + '<small>um quadrado de 93 × 55 mm; meça a partir de um furo da placa</small></td></tr>').join('') + '</tbody></table></div>';
+  const pt = (q) => 'coluna ' + (q[0] + 1).toFixed(1).replace('.', ',') + ', linha ' + (q[1] + 1).toFixed(1).replace('.', ',');
+  h += '<h3>Telas e apoios</h3><p class="sub">Cada LCD tem 98 × 60 mm, com 4 furos de 3 mm nos cantos (93 × 55 mm entre centros) para prender nos apoios. A parte de baixo da tela precisa ficar a pelo menos 15 mm da placa: embaixo dela há chips em soquetes (as EEPROMs no soquete torneado chegam a uns 10 mm) e capacitores de 100 nF em pé; nenhum eletrolítico. A posição do pino 1 da barra da tela (cerca de 10 mm da borda esquerda) muda de um fabricante para outro: confira no seu e, se for diferente, a tela só anda um pouco para o lado.</p><div class="scroll"><table><thead><tr><th>Tela</th><th>Onde fica</th><th>Pés dos apoios (pontos livres)</th></tr></thead><tbody>' +
+  D.lcds.map((l) => '<tr><td class="m">' + esc(l.ref) + '</td><td>canto de cima à esquerda na ' + pt(l.caixa) + '<small>por cima de ' + esc(l.embaixo.filter((r) => r[0] === 'U').join(', ')) + '</small></td><td>' + l.apoios.map(pt).join('<br>') + '</td></tr>').join('') + '</tbody></table></div>';
   // peças
   h += '<h3>Onde vai cada peça</h3><div class="scroll"><table><thead><tr><th>Peça</th><th>O que é</th><th>Posição</th></tr></thead><tbody>';
   const fileira = (id) => D.fileiras.findIndex((f) => f.id === id) + 1;

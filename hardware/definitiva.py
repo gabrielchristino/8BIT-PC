@@ -37,11 +37,11 @@ X0_CHIPS = 9                 # coluna do primeiro capacitor de cada fileira
 TEC_Y = (47, 55, 63, 71)     # linha das pernas de cima de cada fileira de teclas
 TEC_X0, TEC_PASSO = 21, 8
 TEC_DESLOCA = (0, 2, 4, 0)
-# LCD 20x4: placa de 98 × 60 mm com 4 furos de 3 mm a 93 × 55 mm (2,5 mm da borda).
-# Presos por cima dos chips com espaçadores de 20 mm; em furos.
+# LCD 20x4: placa de 98 × 60 mm, com o pino 1 da barra a cerca de 10 mm da borda esquerda
+# e 2,5 mm da de cima (confira no seu). A tela fica por cima, bem em cima da sua barra de
+# pinos na placa, sobre apoios impressos em 3D: nada é furado.
 LCD_LARG, LCD_ALT = 98 / 2.54, 60 / 2.54
-LCD_FURO = 2.5 / 2.54
-RAIO_PARAFUSO = 1.5          # nenhum pino, trilho ou peça a menos disso (em furos) do centro do parafuso
+LCD_PINO1 = (10 / 2.54, 2.5 / 2.54)
 # Etapas de montagem: cada uma é soldada e testada antes da seguinte. Os fios de
 # cada rede são escolhidos de modo que as peças já soldadas fiquem ligadas entre
 # si, sem depender de uma peça de etapa futura.
@@ -181,49 +181,41 @@ class Placa:
         self.telas()
 
     def telas(self):
-        """Acha onde prender os dois LCDs por cima dos chips: os 4 parafusos de cada
-        um precisam cair longe de pinos, trilhos e corpos de peças. O LCD1 fica à
-        esquerda e o LCD2 à direita, o mais perto possível da borda de trás."""
-        furos = [tuple(k) for k in self.ocupado]
-        trilhos = [t["y"] for f in self.fileiras for t in f["trilhos"]]
-        caixas = []
-        for q in self.pecas:
-            if q["forma"] in ("dip", "linha", "desac"):
-                x, y, w, h = q["caixa"]
-                caixas.append((x - 0.7, y - 0.7, x + w + 0.7, y + h + 0.7))
-
-        def ok(px, py):
-            if not (1 <= px <= LARG - 2 and 1 <= py <= ALT - 2):
-                return False
-            if any(abs(py - ty) < 1.3 and X_TRILHO[0] - 1 <= px <= X_TRILHO[1] + 1 for ty in trilhos):
-                return False
-            if any(a <= px <= c and b <= py <= d for a, b, c, d in caixas):
-                return False
-            # fios que ligam os trilhos de uma fileira à seguinte, na ponta esquerda
-            if min(trilhos) - 1.3 <= py <= max(trilhos) + 1.3 and any(abs(px - x) < 1.3 for x in X_LIGA.values()):
-                return False
-            return all((fx - px) ** 2 + (fy - py) ** 2 >= RAIO_PARAFUSO ** 2 for fx, fy in furos)
-
+        """Contorno de cada LCD, com a barra de pinos dele bem em cima da barra da placa,
+        e as peças que ficam embaixo (para a altura dos apoios)."""
         self.lcds = []
-        faixas = {"LCD1": (1, LARG / 2 - LCD_LARG), "LCD2": (LARG / 2, LARG - 1 - LCD_LARG)}
-        for lcd, (xa, xb) in faixas.items():
-            melhor = None
-            alvo_x = next(q for q in self.pecas if q["ref"] == "J_" + lcd)["caixa"][0]
-            for iy in range(0, 2 * 20):
-                y = iy / 2
-                for ix in range(int(2 * xa), int(2 * xb) + 1):
-                    x = ix / 2
-                    cantos = [(x + dx, y + dy) for dx in (LCD_FURO, LCD_LARG - LCD_FURO)
-                              for dy in (LCD_FURO, LCD_ALT - LCD_FURO)]
-                    if all(ok(*c) for c in cantos):
-                        custo = 3 * y + abs(x + 6 - alvo_x)
-                        if melhor is None or custo < melhor[0]:
-                            melhor = (custo, x, y, cantos)
-            if melhor is None:
-                raise SystemExit(f"não achei lugar para os parafusos do {lcd}")
-            _, x, y, cantos = melhor
+        for lcd in ("LCD1", "LCD2"):
+            j = next(q for q in self.pecas if q["ref"] == "J_" + lcd)
+            x, y = j["caixa"][0] - LCD_PINO1[0], j["caixa"][1] - LCD_PINO1[1]
+            embaixo = [q["ref"] for q in self.pecas if q["forma"] in ("dip", "desac", "linha")
+                       and x < q["caixa"][0] + q["caixa"][2] and q["caixa"][0] < x + LCD_LARG
+                       and y < q["caixa"][1] + q["caixa"][3] and q["caixa"][1] < y + LCD_ALT]
             self.lcds.append({"ref": lcd, "caixa": [round(x, 2), round(y, 2), round(LCD_LARG, 2), round(LCD_ALT, 2)],
-                              "furos": [[round(a, 2), round(b, 2)] for a, b in cantos]})
+                              "embaixo": embaixo, "apoios": self.apoios(x, y)})
+
+    def apoios(self, x, y):
+        """Para cada canto da tela, o ponto livre mais perto (dentro do contorno) onde o pé de
+        um apoio pode encostar na placa: longe de pinos, de trilhos e do corpo das peças."""
+        trilhos = [t["y"] for f in self.fileiras for t in f["trilhos"]]
+        caixas = [(q["caixa"][0] - 0.6, q["caixa"][1] - 0.6, q["caixa"][0] + q["caixa"][2] + 0.6,
+                   q["caixa"][1] + q["caixa"][3] + 0.6) for q in self.pecas if q["forma"] in ("dip", "linha", "desac")]
+        furos = list(self.ocupado)
+
+        def livre(px, py):
+            return (all(abs(py - t) >= 1 for t in trilhos)
+                    and not any(a <= px <= c and b <= py <= d for a, b, c, d in caixas)
+                    and all((fx - px) ** 2 + (fy - py) ** 2 >= 1.2 ** 2 for fx, fy in furos))
+
+        pts = []
+        m = 2.5 / 2.54
+        for cx, cy in ((x + m, y + m), (x + LCD_LARG - m, y + m), (x + m, y + LCD_ALT - m), (x + LCD_LARG - m, y + LCD_ALT - m)):
+            cand = [(abs(px - cx) + abs(py - cy), px, py)
+                    for px in [x + 0.5 + i / 2 for i in range(int(2 * LCD_LARG) - 1)]
+                    for py in [y + 0.5 + k / 2 for k in range(int(2 * LCD_ALT) - 1)]
+                    if livre(px, py)]
+            _, px, py = min(cand)
+            pts.append([round(px, 2), round(py, 2)])
+        return pts
 
     def larg(self, c):
         return len(self.tipos[c["peca"]]["pinos"]) // 2
@@ -486,7 +478,7 @@ class Placa:
             ruas.setdefault(chave, []).append((lo, hi, f))
             return f
 
-        zonas = [tuple(c) for l in getattr(self, "lcds", []) for c in l["furos"]]
+        zonas = []   # pontos que os fios precisam evitar (nenhum por enquanto)
 
         def perto(p, q):
             """Quantos parafusos o trecho reto p–q (horizontal ou vertical) passa perto demais."""

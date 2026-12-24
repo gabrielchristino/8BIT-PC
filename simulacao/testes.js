@@ -1,4 +1,4 @@
-// Testes do netlist: simula o esquema chip por chip e compara com o emulador.
+// Testes do netlist do PC 74xx mini: simula o esquema chip por chip e compara com o emulador.
 // Uso: node testes.js [netlist.json]   (padrão: ../hardware/projeto.json)
 'use strict';
 const fs = require('fs');
@@ -55,22 +55,36 @@ PC.KEYS.forEach((linha, pr) => linha.forEach((k, pc) => {
   if (!k) return;
   [[1, 0, 0], [2, 1, 0], [3, 0, 1], [4, 1, 1]].forEach(([i, shift, fn]) => {
     const code = typeof k[i] === 'string' ? k[i].charCodeAt(0) : k[i];
-    if (!(code in TECLA)) TECLA[code] = { ref: 'K' + pr + pc, shift, fn };
+    if (!(code in TECLA)) TECLA[code] = { ref: 'K' + pr + pc, linha: pr * 2 + (pc >= 5 ? 1 : 0), shift, fn };
   });
 }));
+const KEY = PC.BY_NAME.KEY.op;
+// Roda instruções e conta as leituras do teclado (KEY) na linha pedida
+function varre(s, linha, vezes, limite = 400000) {
+  for (let n = 0, k = 0; n < limite; n++) {
+    const a = s.valor('RA', 8);
+    s.instrucao();
+    if (s.valor('IR', 8) === KEY && (a & 7) === linha && ++k >= vezes) return true;
+  }
+  return false;
+}
+// Um dedo de verdade: segura até o programa ler a linha da tecla 3 vezes,
+// solta e espera três varreduras (a linha 7 é a última; o programa só aceita
+// a próxima tecla depois de duas varreduras inteiras sem nenhuma)
 function tecla(s, ch) {
   const code = typeof ch === 'string' ? ch.charCodeAt(0) : ch;
   const t = TECLA[code];
   if (!t) throw new Error('tecla sem posição: ' + ch);
-  if (t.shift) s.apertar('K_SHIFT', true);
-  if (t.fn) s.apertar('K_FN', true);
+  if (t.shift) s.apertar('K30', true);
+  if (t.fn) s.apertar('K31', true);
   s.apertar(t.ref, true);
-  s.ciclos(700);                     // a varredura passa pela tecla em até 256 ciclos
+  varre(s, t.linha, 3);
   s.apertar(t.ref, false);
-  if (t.shift) s.apertar('K_SHIFT', false);
-  if (t.fn) s.apertar('K_FN', false);
-  s.ciclos(4000);
+  if (t.shift) s.apertar('K30', false);
+  if (t.fn) s.apertar('K31', false);
+  varre(s, 7, 3);
 }
+const ocioso = (s) => varre(s, 7, 3);
 
 const inicio = Date.now();
 
@@ -78,21 +92,19 @@ const inicio = Date.now();
 console.log('Partida: instrução por instrução contra o emulador');
 {
   const s = nova(false), m = emulador();
-  const N = 1200;
+  const N = 1500;
   let diverge = null;
   for (let i = 0; i < N && !diverge; i++) {
     const ok = s.instrucao();
     m.runInstruction();
-    // IN sem tecla: o emulador lê 0, o hardware lê o código da posição onde a varredura está
-    if (PC.ISA[m.IR].m === 'IN') m.A = s.estado().A;
-    const a = s.estado(), b = { bank: m.bank, PC: m.PC, A: m.A, B: m.B, C: m.C, Z: m.Z };
+    const a = s.estado(), b = { bank: m.bank, PC: m.PC, A: m.A, MAR: m.MAR, C: m.C, Z: m.Z };
     if (!ok || JSON.stringify(a) !== JSON.stringify(b)) diverge = { i, sim: a, emu: b, ok };
   }
-  confere(!diverge, N + ' instruções iguais (banco, PC, A, B, C, Z)' + (diverge ? ': ' + JSON.stringify(diverge) : ''));
+  confere(!diverge, N + ' instruções iguais (banco, PC, A, ponteiro, C, Z)' + (diverge ? ': ' + JSON.stringify(diverge) : ''));
   const t1 = tela(s.lcd(1)), t2 = tela(m.lcd1);
   console.log('  | ' + t1.join('\n  | '));
-  confere(t1.join('|') === t2.join('|'), 'LCD principal igual ao do emulador');
-  confere(t1[0].includes('PC DE PORTAS'), 'menu aparece');
+  confere(t1.join('|') === t2.join('|'), 'LCD igual ao do emulador');
+  confere(t1[0].includes('PC 74XX MINI'), 'menu aparece');
   confere(problemas(s).length === 0, 'sem conflitos nem avisos: ' + problemas(s).slice(0, 5).join('; '));
 }
 
@@ -100,7 +112,7 @@ console.log('Partida: instrução por instrução contra o emulador');
 console.log('Calculadora pelas teclas da matriz');
 {
   const s = nova(false);
-  s.ciclos(7000);
+  ocioso(s);
   tecla(s, '1');
   for (const ch of '12+30=') tecla(s, ch);
   let t = tela(s.lcd(1));
@@ -113,79 +125,67 @@ console.log('Calculadora pelas teclas da matriz');
 }
 
 // ---------- 3. Ligar com lixo nos registradores ----------
-console.log('Partida com registradores, banco e flip-flops aleatórios');
+console.log('Partida com registradores, banco, RAM e flip-flops aleatórios');
 for (let k = 1; k <= 3; k++) {
   const s = nova(true);
-  s.ciclos(7000);
+  ocioso(s);
   const t = tela(s.lcd(1));
-  confere(t[0].includes('PC DE PORTAS') && t[3].includes('3 Desenho'), 'tentativa ' + k + ': menu aparece');
+  confere(t[0].includes('PC 74XX MINI') && t[3].includes('3 Desenho'), 'tentativa ' + k + ': menu aparece');
 }
 
-// ---------- 4. IDE: digitar um programa em mnemônicos e gravar na EEPROM nova ----------
+// ---------- 4. IDE: digitar um programa em mnemônicos e gravar na EEPROM ----------
 console.log('IDE pelas teclas da matriz, gravando nas duas EEPROMs');
 {
-  const net = (s, n) => s.val[s.netId.get(n)];
-  // roda até o programa esperar tecla (JNK) sem nenhuma pronta
-  function ocioso(s) {
-    for (let i = 0; i < 400000; i++) {
-      s.instrucao();
-      if (PC.ISA[s.valor('IR', 8)].m === 'JNK' && !net(s, 'KEY_READY')) { s.ciclos(300); return true; }
-    }
-    return false;
-  }
-  function aperta(s, ch) { tecla(s, ch); ocioso(s); }
-  const ocioso2 = ocioso, aperta2 = aperta;
   const s = nova(false);
   ocioso(s);
-  aperta(s, '6');
-  for (let i = 0; i < 5; i++) aperta(s, PC.K.DOWN);
-  aperta(s, PC.K.ENTER);
-  for (const ch of 'Ok') aperta(s, ch);
-  aperta(s, PC.K.ENTER);
+  tecla(s, '6');
+  for (let i = 0; i < 5; i++) tecla(s, PC.K.DOWN);
+  tecla(s, PC.K.ENTER);
+  for (const ch of 'Ok') tecla(s, ch);
+  tecla(s, PC.K.ENTER);
   for (const l of ['cmd1 80', 'prt "OK"', 'hlt']) {
-    aperta(s, PC.K.ENTER);
-    for (const ch of l) aperta(s, ch);
-    aperta(s, PC.K.ENTER);
+    tecla(s, PC.K.ENTER);
+    for (const ch of l) tecla(s, ch);
+    tecla(s, PC.K.ENTER);
   }
   const OK = [PC.BY_NAME.CMD1.op, 0x80, PC.BY_NAME.PRT.op, 0x4F, PC.BY_NAME.PRT.op, 0x4B, PC.BY_NAME.HLT.op];
   const L = asm.symbols.LIVRE, CAT = asm.symbols.CATALOGO;
-  const u9 = s.parts.find((p) => p.ref === 'U9').st.mem;
-  const gravado = Array.from(u9.slice(L * 256 + 3, L * 256 + 3 + OK.length));
+  const sis = s.parts.find((p) => p.ref === 'U12').st.mem;
+  const gravado = Array.from(sis.slice(L * 256 + 3, L * 256 + 3 + OK.length));
   console.log('  | ' + tela(s.lcd(1)).join('\n  | '));
-  confere(gravado.join() === OK.join(), 'U9 (banco ' + L.toString(16) + ', EEPROM do sistema): bytes gravados ' + gravado.map((v) => v.toString(16).padStart(2, '0')).join(' '));
-  confere(u9[CAT * 256 + 16 + 16 * 5] === L, 'catálogo (U9) ganhou o programa');
-  tecla(s, 0x81);                      // F1 = Fn + Shift + Q; o programa termina em HLT
-  s.ciclos(3000);
+  confere(gravado.join() === OK.join(), 'U12 (banco ' + L.toString(16) + ', EEPROM do sistema): bytes gravados ' + gravado.map((v) => v.toString(16).padStart(2, '0')).join(' '));
+  confere(sis[CAT * 256 + 16 + 16 * 5] === L, 'catálogo (U12) ganhou o programa');
+  tecla(s, 0x81);                      // F1 = Fn + Q; o programa termina em HLT
+  for (let i = 0; i < 3000; i++) s.instrucao();
   confere(tela(s.lcd(1))[0].startsWith('OK'), 'F1 roda o programa e mostra OK');
   confere(problemas(s).length === 0, 'sem conflitos nem avisos: ' + problemas(s).slice(0, 5).join('; '));
 
-  // sistema cheio: a cópia vai para a EEPROM nova (U45)
+  // sistema cheio: a cópia vai para a EEPROM nova (U13)
   const s2 = nova(false);
-  const m9 = s2.parts.find((p) => p.ref === 'U9').st.mem, m45 = s2.parts.find((p) => p.ref === 'U45').st.mem;
-  for (let b = L; b < 0x80; b++) m9[b * 256 + 3] = PC.BY_NAME.HLT.op;
-  ocioso2(s2);
-  aperta2(s2, '6');
-  for (let i = 0; i < 3; i++) aperta2(s2, PC.K.DOWN);     // Pontos (139 bytes)
-  aperta2(s2, 'c');
-  aperta2(s2, 'P');
-  aperta2(s2, PC.K.ENTER);
+  const m12 = s2.parts.find((p) => p.ref === 'U12').st.mem, m13 = s2.parts.find((p) => p.ref === 'U13').st.mem;
+  for (let b = L; b < 0x80; b++) m12[b * 256 + 3] = PC.BY_NAME.HLT.op;
+  ocioso(s2);
+  tecla(s2, '6');
+  for (let i = 0; i < 3; i++) tecla(s2, PC.K.DOWN);     // Pontos
+  tecla(s2, 'c');
+  tecla(s2, 'P');
+  tecla(s2, PC.K.ENTER);
   const p0 = (asm.symbols.pontos & 0xFF00) - 0x8000;
-  confere(Array.from(m45.slice(0x0800, 0x0900)).join() === Array.from(m45.slice(p0, p0 + 256)).join(), 'U45: cópia dos Pontos no banco 88');
+  confere(Array.from(m13.slice(0x0800, 0x0900)).join() === Array.from(m13.slice(p0, p0 + 256)).join(), 'U13: cópia dos Pontos no banco 88');
   confere(problemas(s2).length === 0, 'sem conflitos nem avisos: ' + problemas(s2).slice(0, 5).join('; '));
 }
 
 // ---------- 5. Controle negativo: um fio trocado tem de ser percebido ----------
-console.log('Controle negativo: BUS0 e BUS1 trocados na saída do primeiro 74HC253');
+console.log('Controle negativo: BUS0 e BUS1 trocados na saída do 74HC541 (A → barramento)');
 {
   const ruim = JSON.parse(JSON.stringify(netlist));
-  const u = ruim.pecas.find((p) => p.ref === 'U40');
-  [u.redes['7'], u.redes['9']] = [u.redes['9'], u.redes['7']];
+  const u = ruim.pecas.find((p) => p.ref === 'U17');
+  [u.redes['18'], u.redes['17']] = [u.redes['17'], u.redes['18']];
   const s = new Sim(ruim, conteudo, { freq: 10000 }), m = emulador();
   s.ligar();
   let diverge = -1;
   for (let i = 0; i < 1200 && diverge < 0; i++) {
     s.instrucao(); m.runInstruction();
-    if (PC.ISA[m.IR].m === 'IN') m.A = s.estado().A;
     const a = s.estado();
     if (a.A !== m.A || a.PC !== m.PC || a.bank !== m.bank || a.C !== m.C || a.Z !== m.Z) diverge = i;
   }

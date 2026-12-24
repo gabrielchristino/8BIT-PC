@@ -37,33 +37,50 @@ function nova(freq) {
   m.reset();
   return m;
 }
-// Espera o programa pedir tecla (preso em JNK) e entrega a tecla
+// Roda até o programa estar parado esperando tecla (duas varreduras sem tecla)
+function ocioso(m, limite) {
+  limite = limite || 5000000;
+  m.idleScans = 0;
+  for (let n = 0; n < limite && !m.halted; n++) {
+    m.clock();
+    if (m.idleScans >= 2 && !m.keyBusy()) return true;
+  }
+  return m.halted;
+}
+// Aperta uma tecla (o programa precisa ler a linha dela) e espera o processamento
 function tecla(m, code, limite) {
-  limite = limite || 2000000;
-  let n = 0;
-  while (n < limite && m.keyReady) { m.clock(); n++; }
+  limite = limite || 5000000;
   m.pressKey(typeof code === 'string' ? code.charCodeAt(0) : code);
-  while (n < limite && m.keyReady) { m.clock(); n++; }
-  m.run(4000); // deixa terminar o processamento
+  let n = 0;
+  while (n < limite && m.keyBusy() && !m.halted) { m.clock(); n++; }
+  ocioso(m, limite);
 }
 function digita(m, texto) { for (const ch of texto) tecla(m, ch); }
 function avisos(m) { return m.warnings.map((w) => w.msg + (w.count > 1 ? ' (x' + w.count + ')' : '')); }
 
-// ---------- Microcódigo ----------
-console.log('Microcódigo');
+// ---------- ALU e microcódigo ----------
+console.log('ALU e microcódigo');
+const alu = PC.buildAlu();
+let difs = 0;
+for (let op = 0; op < 16; op++) for (let a = 0; a < 256; a++) for (let b = 0; b < 256; b += 3) for (let c = 0; c < 2; c++) for (let z = 0; z < 2; z++) {
+  const r = PC.aluRoms(alu, op, a, b, c, z), f = PC.aluFunc(op, a, b, c, z);
+  if (r.y !== f.y || r.c !== f.c || r.z !== f.z) difs++;
+}
+confere(difs === 0, 'as duas EEPROMs da ALU fazem as 16 operações certas');
 const mc = PC.buildMicrocode();
-confere(mc.roms.length === 3 && mc.roms[0].length === 32768, '3 EEPROMs de 32 KB');
-confere(PC.ISA.length <= 256, PC.ISA.length + ' instruções');
-const maxPassos = Math.max(...PC.ISA.map((i) => 1 + (typeof i.steps === 'function' ? Math.max(i.steps({ C: 0, Z: 0, K: 0 }).length, i.steps({ C: 1, Z: 1, K: 1 }).length) : i.steps.length)));
+confere(mc.roms.length === 2 && mc.roms[0].length === 32768, '2 EEPROMs de microcódigo de 32 KB');
+const ins = PC.ISA.filter(Boolean);
+confere(ins.length <= PC.NOPS, ins.length + ' instruções nos opcodes 0x00-0x' + (PC.NOPS - 1).toString(16));
+const maxPassos = Math.max(...ins.map((i) => 1 + (typeof i.steps === 'function' ? Math.max(i.steps({ C: 0, Z: 0 }).length, i.steps({ C: 1, Z: 1 }).length) : i.steps.length)));
 confere(maxPassos <= 8, 'no máximo ' + maxPassos + ' passos por instrução');
 
 // ---------- Partida e menu ----------
 console.log('Partida e menu (10 kHz)');
 let m = nova();
-m.run(6000);
+ocioso(m);
 let t = tela(m.lcd1);
 console.log('  | ' + t.join('\n  | '));
-confere(t[0].includes('PC DE PORTAS') && t[3].includes('3 Desenho'), 'menu aparece');
+confere(t[0].includes('PC 74XX MINI') && t[3].includes('3 Desenho'), 'menu aparece');
 confere(m.warnings.length === 0, 'sem avisos de hardware: ' + avisos(m).join('; '));
 
 // ---------- Calculadora ----------
@@ -88,7 +105,7 @@ digita(m, '3+4*2=');
 confere(tela(m.lcd1)[1].startsWith('= 14'), '3+4*2 = 14 (da esquerda para a direita)');
 confere(m.warnings.length === 0, 'sem avisos: ' + avisos(m).join('; '));
 tecla(m, 0x1B);
-confere(tela(m.lcd1)[0].includes('PC DE PORTAS'), 'Esc volta ao menu');
+confere(tela(m.lcd1)[0].includes('PC 74XX MINI'), 'Esc volta ao menu');
 
 // ---------- Notas ----------
 console.log('Bloco de notas');
@@ -107,8 +124,8 @@ digita(m, '0123456789abcdefghijKLM');
 t = tela(m.lcd1);
 confere(t[2] === '0123456789abcdefghij' && t[3].startsWith('KLM'), 'passa da linha 3 para a 4 [' + t[2] + '|' + t[3] + ']');
 tecla(m, 0x81); // F1 salva
-t = tela(m.lcd2);
-confere(t[0].startsWith('Ola, mund') && t[1].startsWith('linha dois') && t[3].startsWith('KLM'), 'F1 copia o texto para a tela de RAM');
+const R0 = 64, txt = (i, n) => String.fromCharCode(...m.ram.slice(R0 + i, R0 + i + n));
+confere(txt(0, 9) === 'Ola, mund' && txt(40, 10) === 'linha dois' && txt(60, 3) === 'KLM', 'F1 copia o texto para a RAM');
 tecla(m, 0x0C); // limpa
 confere(tela(m.lcd1)[0].trim() === '', 'Fn+apagar limpa a tela');
 tecla(m, 0x82); // F2 carrega
@@ -119,7 +136,6 @@ tecla(m, 0x1B);
 // ---------- Desenho ----------
 console.log('Desenho');
 tecla(m, '3');
-m.run(20000);
 tecla(m, ' '); // pinta (10,8)
 tecla(m, 0x1D); tecla(m, ' '); // (11,8)
 tecla(m, 0x1E); tecla(m, ' '); // (11,7)
@@ -127,53 +143,43 @@ tecla(m, 0x1D); tecla(m, 0x1D); tecla(m, 0x1E); // afasta o cursor (que pisca) p
 m.run(30000);
 // ponto (10,8): figura 4 + 10/5 = 6, linha 0, bit 4 - 0 = 4
 const fig6 = m.lcd1.cgram[6 * 8 + 0], fig2 = m.lcd1.cgram[2 * 8 + 7];
-confere((fig6 & 0x18) === 0x18, 'pontos (10,8) e (11,8) acesos no LCD principal');
+confere((fig6 & 0x18) === 0x18, 'pontos (10,8) e (11,8) acesos');
 confere((fig2 & 0x08) === 0x08, 'ponto (11,7) aceso');
-confere(m.lcd2.cgram[6 * 8] === m.lcd1.cgram[6 * 8], 'cópia igual na CGRAM da RAM');
+const COPIA = asm.symbols.COPIA;
+confere(m.ram[COPIA + 6 * 8] === m.lcd1.cgram[6 * 8] && m.ram[COPIA + 2 * 8 + 7] === m.lcd1.cgram[2 * 8 + 7], 'cópia igual na RAM');
 confere(m.warnings.length === 0, 'sem avisos: ' + avisos(m).join('; '));
 tecla(m, 0x1B);
 
 // ---------- Pontos ----------
 console.log('Pontos aleatórios');
-tecla(m, '4');
-m.run(50000);
-confere(tela(m.lcd2)[0] === '####################', 'tela de RAM cheia de figuras');
-const antes = Array.from(m.lcd2.cgram).join(',');
-m.run(5000);
-confere(Array.from(m.lcd2.cgram).join(',') !== antes, 'pontos mudando');
+m.pressKey('4'.charCodeAt(0));
+m.run(200000);
+confere(tela(m.lcd1)[1].includes('########'), 'figuras na tela [' + tela(m.lcd1)[1] + ']');
+const antes = Array.from(m.lcd1.cgram).join(',');
+m.run(20000);
+confere(Array.from(m.lcd1.cgram).join(',') !== antes, 'pontos mudando');
 confere(m.warnings.length === 0, 'sem avisos: ' + avisos(m).join('; '));
 tecla(m, 0x1B);
+confere(tela(m.lcd1)[0].includes('PC 74XX MINI'), 'Esc volta ao menu');
 
 // ---------- Teste da RAM ----------
 console.log('Teste da RAM');
 tecla(m, '5');
-m.run(40000);
 confere(tela(m.lcd1)[1].startsWith('RAM OK!'), 'memória boa → RAM OK! [' + tela(m.lcd1)[1] + ']');
 confere(m.warnings.length === 0, 'sem avisos: ' + avisos(m).join('; '));
+tecla(m, 0x1B);
+confere(tela(m.lcd1)[0].includes('PC 74XX MINI'), 'depois do teste, Esc volta ao menu');
 // Agora com um bit da RAM "quebrado"
 m = nova();
-m.run(3000);
-const lcd = m.lcd2, orig = lcd.write.bind(lcd);
-lcd.write = (rs, v, tt, turbo) => orig(rs, (rs && !lcd.cg && lcd.ac === 0x45) ? v ^ 4 : v, tt, turbo);
+ocioso(m);
+m.ramFault = { addr: 0x97, mask: 4 };
 tecla(m, '5');
-m.run(40000);
 confere(tela(m.lcd1)[1].startsWith('RAM COM FALHA'), 'bit quebrado → RAM COM FALHA');
 
 // ---------- IDE: programas escritos com mnemônicos e gravados pelo próprio PC ----------
 console.log('IDE');
 const h2 = (v) => v.toString(16).toUpperCase().padStart(2, '0');
-// Roda até o programa parar num laço de espera de tecla (JNK) sem tecla pendente
-function ocioso(mm, limite) {
-  limite = limite || 5000000;
-  for (let i = 0; i < limite; i++) {
-    mm.clock();
-    const ins = PC.ISA[mm.rom[(mm.bank << 8) | mm.PC]];
-    if (mm.halted) return true;
-    if (mm.step === 0 && ins && ins.m === 'JNK' && !mm.keyReady) { mm.run(300); return true; }
-  }
-  return false;
-}
-function aperta(mm, k) { ocioso(mm); mm.pressKey(typeof k === 'string' ? k.charCodeAt(0) : k); ocioso(mm); }
+function aperta(mm, k) { tecla(mm, k); }
 function escreve(mm, texto) { for (const ch of texto) aperta(mm, ch); }
 function linha(mm, texto) { aperta(mm, PC.K.ENTER); escreve(mm, texto); aperta(mm, PC.K.ENTER); }
 const CAT = asm.symbols.CATALOGO * 256, LIVRE = asm.symbols.LIVRE;
@@ -214,7 +220,7 @@ const nomeNoCatalogo = (rom, i) => String.fromCharCode(...rom.slice(CAT + 16 + 1
   confere(tela(m.lcd1)[3].endsWith('?'), 'mnemônico desconhecido: "?" e continua digitando');
   aperta(m, PC.K.ESC);
   aperta(m, 0x81);
-  m.run(3000);
+  m.run(30000);
   confere(m.halted && tela(m.lcd1)[0].startsWith('Ola!'), 'F1 roda o programa  [' + tela(m.lcd1)[0] + ']');
 
   // saltos: inserir e apagar linhas corrige os endereços
@@ -288,7 +294,7 @@ const nomeNoCatalogo = (rom, i) => String.fromCharCode(...rom.slice(CAT + 16 + 1
 console.log('Velocidade do relógio');
 [1000, 25000, 40000].forEach((f) => {
   const mm = nova(f);
-  mm.run(3000);
+  ocioso(mm);
   tecla(mm, '1');
   digita(mm, '9*9=');
   const ok = tela(mm.lcd1)[1].startsWith('= 81');

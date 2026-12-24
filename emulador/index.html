@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Emulador do PC 74xx</title>
-<meta name="claude:search" content="Emulador de um computador de 8 bits feito com chips 74xx em protoboard, com dois displays de caracteres 20x4: um como tela e outro como memória RAM. Roda o microcódigo, mostra barramento, registradores e sinais de controle, e tem teclado QWERTY, editor de assembly e referência das instruções. Parecido com o computador de 8 bits de Ben Eater.">
+<title>Emulador do PC 74xx mini</title>
+<meta name="claude:search" content="Emulador de um computador de 8 bits mínimo feito com 22 chips 74xx em protoboard: ALU e microcódigo em EEPROMs, RAM 62256, display de caracteres 20x4 e teclado QWERTY lido por software. Roda o microcódigo, mostra barramento, registradores, RAM e sinais de controle, e tem editor de assembly e referência das instruções.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -25,6 +25,10 @@ header p{color:var(--dim);margin:8px 0 0;max-width:70ch}
 .lcd{border-radius:10px;padding:14px;background:#0c0d0f;box-shadow:inset 0 0 0 3px #2b2f34}
 .lcd span{display:block;font-size:13px;color:var(--dim);margin-bottom:6px}
 .lcd canvas{width:100%;height:auto;display:block;border-radius:4px}
+.ram{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:1px;font:11px/1.5 ui-monospace,Consolas,monospace;color:var(--dim);text-align:center}
+.ram i{font-style:normal;border-radius:2px}
+.ram i.p{background:#3a4a7a;color:var(--ink)}
+.ram i.s{color:#6c737b}
 .kb{display:grid;gap:6px;margin-top:16px}
 .kr{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
 .kb button{height:44px;padding:0 2px;font:600 14px Inter,sans-serif;border-radius:7px;border:1px solid #3d444c;background:#2c3137;color:var(--ink);cursor:pointer;position:relative}
@@ -78,17 +82,17 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
 </head>
 <body>
 <header class="band"><div class="wrap">
-<h1>PC 74xx: emulador</h1>
-<p>Simula ciclo a ciclo o computador de 8 bits com o microcódigo das 3 EEPROMs, os dois LCDs HD44780 (com os tempos reais de cada comando) e o teclado. Os avisos mostram o que daria errado no hardware de verdade.</p>
+<h1>PC 74xx mini: emulador</h1>
+<p>Simula ciclo a ciclo o computador de 8 bits de 22 chips: microcódigo em 2 EEPROMs, ALU em outras 2, RAM 62256, o LCD HD44780 (com os tempos reais de cada comando) e o teclado lido por software. Os avisos mostram o que daria errado no hardware de verdade.</p>
 <div class="bench">
   <div class="card">
     <div class="screens">
       <div class="lcd"><span>LCD principal (tela)</span><canvas id="lcd1"></canvas></div>
-      <div class="lcd"><span>LCD de RAM (80 bytes da DDRAM + 64 da CGRAM)</span><canvas id="lcd2"></canvas></div>
+      <div class="lcd"><span>RAM (256 bytes; em destaque, o ponteiro; cinza, o rascunho 0xFF)</span><div class="ram" id="ram"></div></div>
     </div>
     <button id="foco" class="foco" hidden></button>
     <div class="kb" id="kb"></div>
-    <p class="note">Também dá para usar o teclado do computador quando o editor não está em foco: setas, Enter, Esc, Backspace, F1 a F10 e Delete (limpar).</p>
+    <p class="note">Também dá para usar o teclado do computador quando o editor não está em foco: setas, Enter, Esc, Backspace, F1 a F10 e Delete (limpar). Cada tecla fica apertada até o programa varrer a linha dela algumas vezes, como um dedo de verdade.</p>
     <p class="note">Menu: setas e Enter, ou o número do item. A IDE (último item) cria e altera programas em mnemônicos, gravados nas duas EEPROMs: digite uma linha e Enter para gravá-la antes do cursor (<code>ldi 05</code>, <code>prt "Oi"</code>, <code>ljmp 81:03</code>), Delete apaga a linha, → entra no banco de um LJMP, F1 roda e Esc volta. Na lista da IDE, C copia e A apaga. Reiniciar mantém o que foi gravado; "Montar e reiniciar" grava as EEPROMs de novo com o código do editor.</p>
   </div>
   <div class="card">
@@ -123,12 +127,12 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
     <textarea id="src" spellcheck="false" aria-label="Código assembly"></textarea>
     <ul id="errs"></ul>
     <div class="banks" id="banks"></div>
-    <p class="note">Para gravar as EEPROMs: <code>node gerar-bins.js</code> na pasta do emulador gera programa.bin, microcodigo0..2.bin e teclado.bin para o TommyPROM.</p>
+    <p class="note">Para gravar as EEPROMs: <code>node gerar-bins.js</code> na pasta do emulador gera programa.bin, usuario.bin, microcodigo0..1.bin e alu_baixa/alta.bin para o gravador.</p>
   </div>
   <div class="card">
     <h2>Instruções</h2>
     <div class="scroll"><table><thead><tr><th>Op</th><th>Instrução</th><th>Faz</th><th>Pulsos</th></tr></thead><tbody id="isa"></tbody></table></div>
-    <p class="note">m = célula da RAM (r(n), cg(n)), n = número, a = endereço no banco, b = banco. CALL usa o B; ALU com número também troca o B.</p>
+    <p class="note">m = célula da RAM (r(n), cg(n)), n = número, a = endereço no banco, b = banco. O nibble baixo do opcode é a operação da ALU (e RS/RW do LCD). LJMP e CALL usam a célula 0xFF e o ponteiro da RAM. Macros: ESPERA e TECLA (teclado), PRINT, FCALL/FRET, LE, GRAVA, DELAY, CLS1.</p>
   </div>
 </div></section>
 <script src="core.js"></script>

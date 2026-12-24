@@ -24,19 +24,21 @@ import gravador
 
 AQUI = Path(__file__).resolve().parent
 COLUNAS = 63
-PC = ["RELOGIO", "PC_ROM", "CONTROLE", "TECLADO", "REGISTRADORES",
-      "ALU_BAIXA", "ALU_ALTA", "SAIDA_FLAGS", "BARRAMENTO"]
+PC = ["RELOGIO", "CONTROLE", "PC_ROM", "RAM", "ALU"]
 ORDEM = PC + [gravador.PLACA]
-RESERVA = "BARRAMENTO"         # onde vai o que não cabe na própria protoboard
+RESERVA = "PC_ROM"             # onde vai o que não cabe na própria protoboard
 FORA = {"SW", "SW_SPDT", "LCD2004", "BORNE2"}   # ligados por fios, fora das protoboards
 ENERGIA = {"+5V": "+", "GND": "-", gravador.G5: "+", gravador.GG: "-"}
 REDES_ENERGIA = {"+": "+5V", "-": "GND"}
 # Encapsulamentos de 0,6": pinos nas filas d e h (o corpo cobre e, f e g)
 LARGOS = {"X28C256", "ZIF28", "NANO"}
-# Mesa: protoboards em grade 3 x 3 (centros a 17 cm na horizontal e 6 cm na vertical)
+# Mesa: protoboards em duas fileiras, 3 atrás e 2 na frente (centros a 17 cm na
+# horizontal e 6 cm na vertical). A fonte entra na primeira e passa de uma
+# para a vizinha em zigue-zague: (0,0) (0,1) (0,2) (1,2) (1,1).
 DX, DY = 17.0, 6.0
-LCD_POS = (1, -1.3)          # base dos LCDs: atrás da grade, no meio (em células)
-TECLADO_POS = (1, 3.6)       # teclado: na frente da grade, no meio
+CAMINHO = [(0, 0), (0, 1), (0, 2), (1, 2), (1, 1)]   # (linha, coluna)
+LCD_POS = (1, -1.3)          # base do LCD: atrás da grade, no meio (em células)
+TECLADO_POS = (1, 2.6)       # teclado: na frente da grade, no meio
 FILAS = {"c": "edcba", "b": "fghij"}            # e e f ficam junto ao vão
 LADO_TXT = {"c": "de cima", "b": "de baixo"}
 
@@ -55,9 +57,9 @@ def cor(rede):
         return "preto"
     if rede.startswith("BUS"):
         return "amarelo"
-    if rede.startswith(("ROW", "COL", "KEY", "SHIFT", "FN_", "HIT")):
+    if rede.startswith(("ROW", "KD")):
         return "laranja"
-    if rede.startswith(("PC", "IR", "RA", "RB")) and rede[-1].isdigit():
+    if rede.startswith(("PC", "IR", "RA", "MAR", "BANK", "Y")) and rede[-1].isdigit():
         return "verde"
     return "azul"
 
@@ -144,6 +146,9 @@ class Montagem:
         nome = next((n for num, n, _ in t["pinos"] if str(num) == str(pino)), str(pino)).replace("~", "/")
         if p["peca"] == "SW" and p["placa"] == "PAINEL":
             return f"tecla {p['valor']} ({ref}), terminal {pino}"
+        if p["peca"] == "DIODO":
+            tecla = self.por_ref["K" + ref[1:]]["valor"]
+            return f"diodo da tecla {tecla} ({ref}), " + ("catodo (lado da faixa)" if str(pino) == "1" else "anodo")
         if t["colunas"] or p["peca"] == "LCD2004":
             return f"{ref} pino {pino} ({nome})"
         return f"{ref} {p['valor']}, perna {pino}"
@@ -386,6 +391,8 @@ class Montagem:
                         self.fio(self.pinos[a], self.pinos[b], rede)
                     lista = lista[:1]
                 for rp in lista:            # LCDs e chaves: cada pino com o seu jumper
+                    if not nos:             # tecla com o seu diodo: fica toda no teclado
+                        continue
                     alvo = next((k for k in nos if k[0] == grupo), nos[0])
                     self.fio(self.pinos[rp], self.furo(alvo, "fio"), rede)
             assert nos or len(grupos) <= 1, rede
@@ -405,8 +412,7 @@ class Montagem:
                 self.fio(self.trilho(placa, "c", pol, COLUNAS), self.trilho(placa, "b", pol, COLUNAS), rede, "trilhos")
         # de uma protoboard para a vizinha, em zigue-zague pela grade da mesa
         cel = {v: k for k, v in self.pos.items()}
-        caminho = [(0, 0), (0, 1), (0, 2), (1, 2), (1, 1), (1, 0), (2, 0), (2, 1), (2, 2)]
-        for (ra, ca), (rb, cb) in zip(caminho, caminho[1:]):
+        for (ra, ca), (rb, cb) in zip(CAMINHO, CAMINHO[1:]):
             a, b = cel[(ra, ca)], cel[(rb, cb)]
             for pol in "+-":
                 rede = REDES_ENERGIA[pol]
@@ -414,7 +420,7 @@ class Montagem:
                     ea, eb = (COLUNAS, 1) if cb > ca else (1, COLUNAS)
                     self.fio(self.trilho(a, "c", pol, ea), self.trilho(b, "c", pol, eb), rede, "trilhos")
                 else:                            # uma em cima da outra: trilho de baixo com o de cima
-                    col = 1 if ca == 0 else COLUNAS
+                    col = 1 if ca == 0 else COLUNAS   # (CAMINHO desce pela coluna da direita)
                     self.fio(self.trilho(a, "b", pol, col), self.trilho(b, "c", pol, col), rede, "trilhos")
 
     def rede_energia(self, placa, pol):
@@ -431,7 +437,7 @@ class Montagem:
         return None
 
     def arruma_mesa(self):
-        """Escolhe a posição de cada protoboard na grade 3 x 3 que deixa os fios
+        """Escolhe a posição de cada protoboard nas duas fileiras que deixa os fios
         entre elas (e até os LCDs e o teclado) mais curtos, testando todas."""
         idx = {p: i for i, p in enumerate(PC)}
         pares = collections.Counter()
@@ -447,7 +453,7 @@ class Montagem:
                     fora[(idx[pt["placa"]], g)] += 1
             elif a["placa"] != b["placa"] and a["placa"] in idx and b["placa"] in idx:
                 pares[tuple(sorted((idx[a["placa"]], idx[b["placa"]])))] += 1
-        celulas = [(c, r) for r in range(3) for c in range(3)]
+        celulas = [(c, r) for r, c in CAMINHO]
         ancora = {"lcd": LCD_POS, "teclado": TECLADO_POS}
         lp = list(pares.items())
         lf = [((i, g), w) for (i, g), w in fora.items()]
@@ -456,14 +462,14 @@ class Montagem:
             return abs(p[0] - q[0]) * DX + abs(p[1] - q[1]) * DY
 
         melhor = None
-        for perm in itertools.permutations(range(9)):
+        for perm in itertools.permutations(range(len(PC))):
             cel = [celulas[k] for k in perm]
             custo = sum(w * dist(cel[i], cel[j]) for (i, j), w in lp)
             custo += sum(w * dist(cel[i], ancora[g]) for (i, g), w in lf)
             if melhor is None or custo < melhor[0] - 1e-9:
                 melhor = (custo, perm)
         perm = melhor[1]
-        self.pos = {PC[i]: (celulas[perm[i]][1], celulas[perm[i]][0]) for i in range(9)}   # (linha, coluna)
+        self.pos = {PC[i]: (celulas[perm[i]][1], celulas[perm[i]][0]) for i in range(len(PC))}   # (linha, coluna)
         self.mesa = {
             "pos": {self.num[p]: list(rc) for p, rc in self.pos.items()},
             "lcd": list(LCD_POS), "teclado": list(TECLADO_POS),

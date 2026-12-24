@@ -162,3 +162,28 @@ peca("LED", _p((1, "K", PA), (2, "A", PA)), "", "D", "", colunas=0)
 peca("SW", _p((1, "1", PA), (2, "2", PA)), "", "SW", "", colunas=0)
 peca("SW_SPDT", _p((1, "A", PA), (2, "C", PA), (3, "B", PA)), "", "SW", "", colunas=0)
 peca("BORNE2", _p((1, "+", PA), (2, "-", PA)), "", "J", "", colunas=0)
+
+# Peças do PC 74xx mini
+peca("74HC14", _p(
+    (1, "1A", I), (2, "1Y", O), (3, "2A", I), (4, "2Y", O), (5, "3A", I), (6, "3Y", O),
+    (7, "GND", PW), (8, "4Y", O), (9, "4A", I), (10, "5Y", O), (11, "5A", I),
+    (12, "6Y", O), (13, "6A", I), (14, "VCC", PW)), "HC", "U", "DIP14",
+    descricao="6 inversores Schmitt-trigger")
+
+peca("74HC138", _p(
+    (1, "A", I), (2, "B", I), (3, "C", I), (4, "~G2A", I), (5, "~G2B", I), (6, "G1", I),
+    (7, "Y7", O), (8, "GND", PW), (9, "Y6", O), (10, "Y5", O), (11, "Y4", O), (12, "Y3", O),
+    (13, "Y2", O), (14, "Y1", O), (15, "Y0", O), (16, "VCC", PW)),
+    "HC", "U", "DIP16", descricao="decodificador 3→8")
+
+peca("74HC541", _p(
+    (1, "~OE1", I), *((2 + i, f"A{i}", I) for i in range(8)), (10, "GND", PW),
+    *((18 - i, f"Y{i}", T) for i in range(8)), (19, "~OE2", I), (20, "VCC", PW)),
+    "HC", "U", "DIP20", descricao="8 buffers 3-state")
+
+# A 62256 tem a mesma pinagem da X28C256 (o pino 1 é A14 nas duas)
+peca("62256", tuple(sorted(
+    [(n, f"A{b}", I) for n, b in _A.items()] + [(n, f"IO{b}", T) for n, b in _D.items()]
+    + [(14, "GND", PW), (20, "~CE", I), (22, "~OE", I), (27, "~WE", I), (28, "VCC", PW)])),
+    "TTL_IN", "U", "DIP28", descricao="RAM estática 32K x 8")
+peca("DIODO", _p((1, "K", PA), (2, "A", PA)), "", "D", "", colunas=0, descricao="diodo Schottky")

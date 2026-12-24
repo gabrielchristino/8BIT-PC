@@ -1,8 +1,8 @@
-// Simulador do netlist do PC 74xx, chip por chip.
+// Simulador do netlist do PC 74xx mini, chip por chip.
 // Lê o netlist (o exportado pelo KiCad e normalizado pelo verificador, ou o
 // hardware/projeto.json) e simula cada CI pelo seu comportamento lógico:
 // portas, flip-flops, contadores, EEPROMs com o conteúdo gerado pelo emulador
-// e os dois LCDs com o mesmo modelo HD44780 do emulador.
+// a RAM 62256 e o LCD com o mesmo modelo HD44780 do emulador.
 //
 // Modelo de tempo: atraso zero, em ondas (delta cycles). Numa onda, todas as
 // peças afetadas leem as redes como estavam no começo da onda e só depois as
@@ -63,6 +63,8 @@ class Sim {
       part.pinTipo[num] = tipo;
       part.pin[nome] = num;
     }
+    // O diodo das teclas: o catodo em nível baixo (dirigido por alguém) puxa o anodo
+    if (p.peca === 'DIODO') { part.pinTipo[part.pin.A] = 'open_collector'; part.pinTipo[part.pin.K] = 'input'; }
     const m = MODELOS[p.peca];
     if (m) {
       part.eval = m.eval;
@@ -80,6 +82,9 @@ class Sim {
     const n = (nome) => p.net[p.pin[nome]];
     if (p.tipo === 'R') { ligar(n('1'), n('2')); ligar(n('2'), n('1')); }
     if (p.tipo === 'R_NET9') for (let i = 0; i < 8; i++) ligar(n('R' + i), n('COM'));
+    // Linha do teclado solta: com uma tecla apertada, o resistor do barramento a
+    // puxa para cima pelo diodo. Sem tecla, o valor dela não importa.
+    if (p.tipo === 'DIODO' && n('K') >= 0 && this.pull[n('K')] < 0) this.pull[n('K')] = 1;
   }
 
   // ---- leitura e escrita pelas peças ----
@@ -185,7 +190,7 @@ class Sim {
   valor(prefixo, n) { let x = 0; for (let i = 0; i < n; i++) x |= this.val[this.netId.get(prefixo + i)] << i; return x; }
   get passo() { return this.valor('STEP', 3); }
   estado() {
-    return { bank: this.valor('BANK', 8), PC: this.valor('PC', 8), A: this.valor('RA', 8), B: this.valor('RB', 8),
+    return { bank: this.valor('BANK', 8), PC: this.valor('PC', 8), A: this.valor('RA', 8), MAR: this.valor('MAR', 8),
       C: this.val[this.netId.get('FLAG_C')], Z: this.val[this.netId.get('FLAG_Z')] };
   }
   lcd(n) { return this.parts.find((p) => p.ref === 'LCD' + n).st.lcd; }
@@ -223,6 +228,36 @@ function portas(fn, n = 4) {
 }
 const MODELOS = {
   '74HC132': portas((a, b) => (a & b ? 0 : 1)),
+  DIODO: {
+    eval(s, p) {
+      s.out(p, 'A', s.v(p, 'K') ? null : 0);
+    },
+  },
+  '74HC14': { eval(s, p) { for (let g = 1; g <= 6; g++) s.out(p, g + 'Y', 1 - s.v(p, g + 'A')); } },
+  '74HC138': {
+    eval(s, p) {
+      const sel = s.v(p, 'A') | (s.v(p, 'B') << 1) | (s.v(p, 'C') << 2);
+      const en = s.v(p, 'G1') && !s.v(p, '~G2A') && !s.v(p, '~G2B');
+      for (let k = 0; k < 8; k++) s.out(p, 'Y' + k, en && sel === k ? 0 : 1);
+    },
+  },
+  '74HC541': {
+    eval(s, p) {
+      const en = !s.v(p, '~OE1') && !s.v(p, '~OE2');
+      for (let i = 0; i < 8; i++) s.out(p, 'Y' + i, en ? s.v(p, 'A' + i) : null);
+    },
+  },
+  62256: {
+    init(p, s, conteudo) { p.st.mem = (conteudo && conteudo[p.ref]) || Uint8Array.from({ length: 32768 }, () => rnd(s, 256)); },
+    eval(s, p) {
+      const ce = !s.v(p, '~CE'), we = !s.v(p, '~WE'), antes = p.last.WE;
+      p.last.WE = we;
+      // grava na subida de /WE (fim do pulso), com o dado e o endereço do momento
+      if (ce && antes && !we) p.st.mem[s.bus(p, 'A', 15)] = s.bus(p, 'IO', 8);
+      const en = ce && !we && !s.v(p, '~OE'), d = p.st.mem[s.bus(p, 'A', 15)];
+      for (let i = 0; i < 8; i++) s.out(p, 'IO' + i, en ? (d >> i) & 1 : null);
+    },
+  },
   '74HC386': portas((a, b) => a ^ b),
   '74HCT05': { eval(s, p) { for (let g = 1; g <= 6; g++) s.out(p, g + 'Y', s.v(p, g + 'A') ? 0 : null); } },
   '74HC393': {
@@ -370,8 +405,8 @@ const MODELOS = {
 
 // Conteúdo das EEPROMs a partir do emulador
 function conteudoPadrao(rom) {
-  const mc = PC.buildMicrocode();
-  return { U9: rom.slice(0, 32768), U45: rom.slice(32768), U12: mc.roms[0], U13: mc.roms[1], U14: mc.roms[2], U20: PC.buildKeyboardRom() };
+  const mc = PC.buildMicrocode(), alu = PC.buildAlu();
+  return { U12: rom.slice(0, 32768), U13: rom.slice(32768), U6: mc.roms[0], U7: mc.roms[1], U19: alu.lo, U20: alu.hi };
 }
 
 module.exports = { Sim, MODELOS, conteudoPadrao };

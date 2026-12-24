@@ -81,7 +81,7 @@ def verificar(dados, sinais):
     for p in pecas:
         t = tipos[p["peca"]]
         info = {str(n): (nm, tp) for n, nm, tp in t["pinos"]}
-        if p["peca"] == "X28C256" and p["redes"]["22"] == GND:   # /OE no GND: saída sempre ligada
+        if p["peca"] in ("X28C256", "62256") and p["redes"]["22"] == GND:   # /OE no GND: saída sempre ligada
             info = {n: (nm, "output" if tp == "tri_state" else tp) for n, (nm, tp) in info.items()}
         for num, rede in p["redes"].items():
             if rede is None:
@@ -126,7 +126,7 @@ def verificar(dados, sinais):
             erros.append(f"rede {rede}: entradas sem ninguém dirigindo")
         sobe = pull(rede, VCC)
         if any(m[3] == "open_collector" for m in ms) and not sobe:
-            so_teclas = all(m[5] in ("SW",) or m[3] == "open_collector" for m in ms)
+            so_teclas = all(m[5] in ("SW", "DIODO") or m[3] == "open_collector" for m in ms)
             if not so_teclas:
                 erros.append(f"rede {rede}: coletor aberto sem resistor de pull-up")
         if tem_driver and not saidas and entradas and not sobe and not pull(rede, GND):
@@ -141,26 +141,23 @@ def verificar(dados, sinais):
             notas.append(f"rede {rede}: saída LS em entrada HC, com pull-up")
 
     # Barramento: quem dirige e com qual habilitação
-    enable = {"X28C256": "~OE", "74HCT574": "~OE", "74HC253": None, "74LS241": None, "LCD2004": "E"}
+    enable = {"X28C256": "~OE", "62256": "~OE", "74HCT574": "~OE", "74HC541": "~OE1", "LCD2004": "E"}
     for i in range(8):
         drivers = [m for m in membros[f"BUS{i}"] if m[3] in ("tri_state", "bidirectional")]
         if i == 0:
             for ref, num, nm, tp, fam, tipo in drivers:
                 p = next(x for x in pecas if x["ref"] == ref)
                 por_nome = {nm2: str(n) for n, nm2, _ in tipos[tipo]["pinos"]}
-                if tipo == "74HC253":
-                    en = p["redes"][por_nome[nm[0] + "~OE"]]
-                elif tipo == "74LS241":
-                    en = p["redes"][por_nome["1~G" if nm.startswith("1") else "2G"]]
-                else:
-                    en = p["redes"][por_nome[enable[tipo]]]
+                if tipo == "SW":
+                    continue
+                en = p["redes"][por_nome[enable[tipo]]]
                 notas.append(f"BUS0 dirigido por {ref} ({tipo}) quando {en} ativo")
         if not pull(f"BUS{i}", VCC):
             erros.append(f"BUS{i} sem pull-up")
 
     # Microcódigo: os pinos das EEPROMs batem com o emulador
     if sinais:
-        for n, ref in enumerate(("U12", "U13", "U14")):
+        for n, ref in enumerate(("U6", "U7")):
             p = next(x for x in pecas if x["ref"] == ref)
             por_nome = {nm: str(k) for k, nm, _ in tipos["X28C256"]["pinos"]}
             for b in range(8):
@@ -172,7 +169,7 @@ def verificar(dados, sinais):
                 real = p["redes"][por_nome[f"A{a}"]]
                 if real != rede:
                     erros.append(f"{ref} A{a}: rede {real!r}, o microcódigo espera {rede!r}")
-        notas.append("pinos das 3 EEPROMs de microcódigo conferidos com o emulador")
+        notas.append("pinos das 2 EEPROMs de microcódigo conferidos com o emulador")
 
     # Protoboards: colunas, desacoplamento e capacitor de reserva
     por_placa = defaultdict(list)
@@ -212,18 +209,18 @@ def controles(esperado, sinais):
     def ref(d, r):
         return next(p for p in d["pecas"] if p["ref"] == r)
 
-    caso("sem o pull-up de AUTO (LS279 → HC132)",
-         lambda d: d["pecas"].remove(ref(d, "R6")), "AUTO")
+    caso("sem os pull-ups do barramento",
+         lambda d: d["pecas"].remove(ref(d, "RN1")), "BUS3 sem pull-up")
     caso("sem um capacitor de desacoplamento",
          lambda d: d["pecas"].remove(ref(d, "C1")), "capacitores de desacoplamento")
-    caso("bits SU e CIN trocados na EEPROM",
-         lambda d: ref(d, "U13")["redes"].update({"18": "CIN", "19": "SU"}), "U13 IO6")
+    caso("bits P1 e P2 trocados na EEPROM",
+         lambda d: ref(d, "U7")["redes"].update({"18": "P2", "19": "P1"}), "U7 IO6")
     caso("rede com nome digitado errado",
          lambda d: ref(d, "U21")["redes"].update({"11": "RCLX"}), "RCLX")
     caso("duas saídas comuns na mesma rede",
-         lambda d: ref(d, "U1")["redes"].update({"6": "CLK"}), "saídas em conflito")
+         lambda d: ref(d, "U1")["redes"].update({"8": "RESET_N"}), "saídas em conflito")
     caso("entrada desligada",
-         lambda d: ref(d, "U5")["redes"].update({"7": None}), "entrada desligada")
+         lambda d: ref(d, "U5")["redes"].update({"11": None}), "entrada desligada")
     erros.clear(); avisos.clear(); notas.clear()
     for nome, ok in casos:
         (notas if ok else erros).append(f"controle negativo — {nome}: " + ("detectado" if ok else "NÃO detectado"))
@@ -250,7 +247,7 @@ def main():
     verificar(dados, sinais)
     erros.extend(guardados[0]); notas.extend(guardados[1])
     (saida / "netlist.json").write_text(json.dumps(dados, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    texto = ["# Verificação do PC 74xx", ""]
+    texto = ["# Verificação do PC 74xx mini", ""]
     texto += [f"ERRO   {e}" for e in erros] + [f"AVISO  {a}" for a in avisos] + [f"ok     {n}" for n in notas]
     texto += ["", f"{len(erros)} erro(s), {len(avisos)} aviso(s)"]
     (saida / "verificacao.txt").write_text("\n".join(texto) + "\n", encoding="utf-8")

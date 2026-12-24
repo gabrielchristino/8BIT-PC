@@ -1,8 +1,12 @@
 ; =====================================================================
-;  PC de portas lógicas — programas da EEPROM
+;  PC 74xx mini — programas da EEPROM
 ;  Cada banco tem 256 bytes. LJMP troca de banco; JMP e CALL ficam no banco.
-;  Memória de dados = LCD de RAM: r(n) é a célula n (0..79, na ordem da tela),
-;  cg(n) é o byte n da CGRAM (0..63). pos(linha, coluna) posiciona o cursor.
+;  RAM (62256, 256 bytes pelo ponteiro de 8 bits): cg(n) é a célula n
+;  (0..63, variáveis do sistema), r(n) é a célula 64 + n (0..79, dados dos
+;  programas). A célula 0xFF é rascunho do LJMP e do CALL, que também mexem
+;  no ponteiro. pos(linha, coluna) posiciona o cursor do LCD.
+;  O teclado é lido por software: ESPERA (A ← próxima tecla) e TECLA
+;  (A ← tecla ou 0) chamam as rotinas do banco 19.
 ;
 ;  EEPROM do sistema (bancos 0x00-0x7F): partida, menu, IDE e o catálogo
 ;  nos primeiros bancos; os outros ficam para programas.
@@ -13,7 +17,7 @@
 ;  de partida.
 ; =====================================================================
 
-; ---- memória do sistema: CGRAM do LCD de RAM (cg(63) é das Notas) ----
+; ---- memória do sistema: células 0-63 da RAM (cg(63) é das Notas) ----
 ROM_TB  = cg(0)         ; LE / GRAVA: banco,
 ROM_TA  = cg(1)         ; byte
 ROM_TR  = cg(2)         ; e banco de volta (três células seguidas)
@@ -57,23 +61,31 @@ P_GRAVA = cg(43)        ; 0 = só conta os bytes, 1 = grava
 P_N     = cg(44)        ; letras digitadas
 L_BANCO = cg(45)
 E_PRIM  = cg(46)        ; letra que abriu a linha digitada (0 = abriu com Enter)
+KRB     = cg(47)        ; volta de ESPERA e TECLA: banco
+KRA     = cg(48)        ; e endereço
+K_COD   = cg(49)        ; teclado: tecla achada na varredura (linha × 5 + coluna)
+K_MOD   = cg(50)        ; Shift (+40) e Fn (+80)
+K_SOLTA = cg(51)        ; varreduras seguidas sem tecla (2 = pode aceitar outra)
+K_R     = cg(52)        ; linha sendo lida
+K_T     = cg(53)        ; colunas da linha / resultado
+K_ESP   = cg(54)        ; 1 = ESPERA (repete até ter tecla), 0 = TECLA
+K_TB    = cg(55)        ; leitura da tabela: banco,
+K_TA    = cg(56)        ; byte
+K_TR    = cg(57)        ; e banco de volta
 
 CATALOGO = cat_ini >> 8 ; banco do catálogo: 15 entradas de 16 bytes a partir do byte 16
-LIVRE   = CATALOGO + 1  ; primeiro banco do sistema livre para programas
+LIVRE   = (tab_teclas >> 8) + 1  ; primeiro banco do sistema livre para programas
                         ; (banco do programa ou 0xFF, e 15 letras do nome)
-TIPOS_OFS = 64
+TIPOS_OFS = 80
 
 ; ================= Banco 0: partida =================
 .bank 0
 partida:
-    IN                  ; apaga uma "tecla pronta" que o flip-flop tenha ligado com lixo
-    DELAY 255           ; espera os LCDs ligarem (mais de 15 ms)
+    DELAY 255           ; espera o LCD ligar (mais de 15 ms)
     CMD1 0x38           ; 8 bits, 2 linhas, fonte 5x8
-    CMD2 0x38
     CMD1 0x06           ; cursor avança, a tela não desliza
-    CMD2 0x06
-    CMD2 0x0C           ; LCD de RAM ligado, sem cursor
-    CLS2
+    LDI 2               ; teclado: aceita a primeira tecla
+    STA K_SOLTA
 menu:
     LDI 0
     STA L_MODO
@@ -114,7 +126,7 @@ li_desenha:
     LDA L_MODO
     CPI 0
     JNZ li_t2
-    PRINT " == PC DE PORTAS == "
+    PRINT " == PC 74XX MINI == "
     LJMP li_t3
 li_t2:
     PRINT "IDE  C copia A apaga"
@@ -256,8 +268,7 @@ brancos:
 ; ================= Banco 2: teclas da lista =================
 .bank 2
 li_tecla:
-    JNK li_tecla
-    IN
+    ESPERA
     STA T4
     CPI 0x1B
     JNZ lt1
@@ -315,8 +326,7 @@ lt_ide:                 ; IDE: C copia, A apaga (só programas do catálogo)
     CALL slot_de2
     STA T1
     LDA T4
-    NDI 0xDF            ; maiúscula
-    NOT
+    ANI 0xDF            ; maiúscula
     CPI 'C'
     JNZ lt_i2
     LJMP copia
@@ -341,9 +351,10 @@ lt_prog:
     CPI 0
     JNZ lt_edita
     LDA L_BANCO         ; roda: byte 3 do banco do programa
-    TAB
+    STA T0
     LDI VECTOR
-    JBA
+    STA T1
+    JBM T0
 lt_edita:
     LDA L_BANCO
     STA E_BANCO
@@ -418,8 +429,7 @@ nv_cheio:
     CLS1
     PRINT "Sem espaco"
 nv_ck:
-    JNK nv_ck
-    IN
+    ESPERA
     LJMP lista
 nv_b_ok:
     LDA ROM_TB
@@ -432,8 +442,7 @@ nv_b_ok:
     LDI 0
     STA T0              ; letras digitadas
 nv_k:
-    JNK nv_k
-    IN
+    ESPERA
     CPI 0x1B
     JNZ nv_k1
     LJMP lista
@@ -481,10 +490,7 @@ ed_linha:
     ADI E_R0
     STA T4
     LDA E_P
-    TAB
-    LDA T4
-    PTR
-    TBA
+    PTRM T4
     STN
     LDA E_LIN
     CALL pos_lin4
@@ -576,8 +582,7 @@ hex2:
     ROL
     ROL
     ROL
-    NDI 0x0F
-    NOT
+    ANI 0x0F
     CPI 10
     JC hx1
     ADI '0'
@@ -585,8 +590,7 @@ hex2:
 hx1: ADI 55
 hx2: OUT
     LDA T5
-    NDI 0x0F
-    NOT
+    ANI 0x0F
     CPI 10
     JC hx3
     ADI '0'
@@ -699,8 +703,7 @@ hex2b:
     ROL
     ROL
     ROL
-    NDI 0x0F
-    NOT
+    ANI 0x0F
     CPI 10
     JC hb1
     ADI '0'
@@ -708,8 +711,7 @@ hex2b:
 hb1: ADI 55
 hb2: OUT
     LDA T5
-    NDI 0x0F
-    NOT
+    ANI 0x0F
     CPI 10
     JC hb3
     ADI '0'
@@ -786,8 +788,7 @@ hex2c:
     ROL
     ROL
     ROL
-    NDI 0x0F
-    NOT
+    ANI 0x0F
     CPI 10
     JC hc1
     ADI '0'
@@ -795,8 +796,7 @@ hex2c:
 hc1: ADI 55
 hc2: OUT
     LDA T5
-    NDI 0x0F
-    NOT
+    ANI 0x0F
     CPI 10
     JC hc3
     ADI '0'
@@ -810,17 +810,17 @@ hc4: OUT
 ; linha, → entra no banco de um LJMP, F1 roda, Esc volta à lista.
 .bank 7
 ed_tecla:
-    JNK ed_tecla
-    IN
+    ESPERA
     CPI 0x1B
     JNZ et1
     LJMP ide
 et1: CPI 0x81           ; F1
     JNZ et2
     LDA E_BANCO
-    TAB
+    STA T0
     LDI VECTOR
-    JBA
+    STA T1
+    JBM T0
 et2: CPI 0x1F           ; ↓
     JNZ et3
     LDA E_CUR
@@ -917,8 +917,7 @@ en_ach:
     JNC en_k
     JMP en_k3
 en_k:
-    JNK en_k
-    IN
+    ESPERA
     CPI 0x1B
     JNZ en_k1
     LJMP ed_desenha
@@ -1019,10 +1018,7 @@ mt_m:
 mt_ml:                  ; mnemônico: até 5 letras
     LDA T1
     CALL maiusc
-    TAB
-    LDA T2
-    PTR
-    TBA
+    PTRM T2
     STN
     LDA T2
     ADI 1
@@ -1494,8 +1490,7 @@ apaga:                  ; L_BANCO = banco, T1 = entrada do catálogo
     CLS1
     PRINT "Apagar? Enter: sim"
 ap_k:
-    JNK ap_k
-    IN
+    ESPERA
     CPI 0x0D
     JZ ap_sim
     LJMP lista
@@ -1864,6 +1859,122 @@ grava_s17:
 g17_f:
     RETM RL1
 
+; ================= Banco 19: teclado =================
+; Varre as 8 linhas da matriz. Uma tecla vale quando aparece depois de pelo
+; menos 2 varreduras sem nenhuma (isso também filtra o repique da chave).
+; Segurar não repete. Shift e Fn ficam na linha 6 (colunas 0 e 1).
+; ESPERA e TECLA (macros) guardam a volta em KRB/KRA e saltam para cá.
+.bank 19
+tc_espera:
+    LDI 1
+    JMP tc_ini
+tc_tecla:
+    LDI 0
+tc_ini:
+    STA K_ESP
+tc_v:
+    LDI 0xFF
+    STA K_COD
+    LDI 0
+    STA K_MOD
+    STA K_R
+tv_lin:
+    LDA K_R
+    KEY                 ; colunas da linha K_R (0 = apertada)
+    XRI 0xFF            ; agora 1 = apertada
+    STA K_T
+    LDA K_R
+    CPI 6
+    JNZ tv_n
+    LDA K_T             ; linha 6: Shift (+40) e Fn (+80)
+    ANI 1
+    JZ tv_s
+    LDI 40
+    STA K_MOD
+tv_s: LDA K_T
+    ANI 2
+    JZ tv_f
+    LDA K_MOD
+    ADI 80
+    STA K_MOD
+tv_f: LDA K_T
+    ANI 0x1C            ; o resto da linha: Esc e Espaço
+    STA K_T
+tv_n:
+    LDA K_COD
+    CPI 0xFF
+    JNZ tv_prox         ; já achou uma tecla nesta varredura
+    LDA K_T
+    ANI 0x1F
+    JZ tv_prox
+    STA K_T
+    LDA K_R             ; código = linha × 5 + coluna
+    ASL
+    ASL
+    ADD K_R
+    STA K_COD
+tv_col: LDA K_T
+    SHR
+    STA K_T
+    JC tv_prox
+    LDA K_COD
+    ADI 1
+    STA K_COD
+    JMP tv_col
+tv_prox:
+    LDA K_R
+    ADI 1
+    STA K_R
+    CPI 8
+    JNZ tv_lin
+    LDA K_COD           ; fim da varredura
+    CPI 0xFF
+    JNZ tv_tem
+    LDA K_SOLTA         ; nenhuma tecla: conta até 2
+    CPI 2
+    JC tv_nada
+    ADI 1
+    STA K_SOLTA
+    JMP tv_nada
+tv_tem:
+    LDA K_SOLTA
+    CPI 2
+    JNC tv_nada         ; ainda é a mesma (ou repique)
+    LDI 0
+    STA K_SOLTA
+    LDA K_COD           ; traduz pela tabela
+    ADD K_MOD
+    ADI tab_teclas & 255
+    STA K_TA
+    LDI bank(tab_teclas)
+    STA K_TB
+    LDI bank(tv_lido)
+    STA K_TR
+    PTRI K_TB
+    LER
+tv_lido:
+    JMP tv_fim
+tv_nada:
+    LDI 0
+tv_fim:
+    STA K_T
+    LDA K_ESP
+    CPI 0
+    JZ tv_volta
+    LDA K_T
+    CPI 0
+    JZ tc_v
+tv_volta:
+    LDA K_T
+    JBM KRB
+
+; ================= Banco 23: tabela do teclado =================
+; Código ASCII por tecla: linha × 5 + coluna, + 40 com Shift, + 80 com Fn.
+.bank 23
+.org 16
+tab_teclas:
+    .teclas
+
 ; ================= Bancos 20 e 21: tabelas de nomes e tipos =================
 .bank 20
 nomes1:
@@ -1871,7 +1982,7 @@ nomes1:
 .bank 21
 nomes2:
     .nomes 50, NOPS
-.org 64
+.org 80                 ; = TIPOS_OFS
 tipos:
     .tipos
 
@@ -1902,22 +2013,16 @@ grava:
     JC gr_nova
     LDI 0x80            ; EEPROM do sistema: a espera roda no banco 0x80
     STA ROM_TR
-    LDA ROM_V
-    TAB
-    LDI ROM_TB
-    PTR
-    TBA
+    LDA ROM_V           ; LDA mexe no ponteiro: o ponteiro vem depois
+    PTRI ROM_TB
     GRV                 ; volta no banco 0x80, no mesmo endereço de gr_volta
 gr_volta:
     FRET
 gr_nova:                ; EEPROM nova: a espera roda aqui mesmo
     LDI bank(gr_nova)
     STA ROM_TR
-    LDA ROM_V
-    TAB
-    LDI ROM_TB
-    PTR
-    TBA
+    LDA ROM_V           ; LDA mexe no ponteiro: o ponteiro vem depois
+    PTRI ROM_TB
     GRV
 gr_le:
     LDI ROM_TB
@@ -1943,14 +2048,13 @@ ponte:
 ; =====================================================================
 ; ================= Banco 0x83: bloco de notas =================
 ; O texto fica na memória do próprio LCD principal (80 letras).
-; F1 salva na RAM (LCD de RAM), F2 carrega de volta, Fn+apagar limpa.
+; F1 salva na RAM, F2 carrega de volta, Fn+apagar limpa.
 .bank 0x83
 notas:
     CMD1 0x0E           ; tela ligada com cursor
     CLS1
 n_tecla:
-    JNK n_tecla
-    IN
+    ESPERA
     CPI 0x1B            ; Esc
     JNZ n1
     LJMP menu
@@ -2040,13 +2144,13 @@ ae3: RET
 n_salva:                ; copia as 80 letras para a RAM
     STAT1
     STA cg(63)          ; guarda a posição do cursor
-    LDI 0x80            ; os dois LCDs usam a mesma ordem de memória
+    LDI 0x80            ; lê na ordem da memória do LCD
     OUTC
-    PTR
+    PTRI r(0)
 s1: IN1
     STN
-    STAT2
-    CPI 0x00            ; 80 bytes depois, o endereço volta a 0
+    STAT1
+    CPI 0x00            ; 80 letras depois, o cursor volta a 0
     JNZ s1
 n_volta:
     LDA cg(63)
@@ -2059,10 +2163,10 @@ n_carrega:              ; copia a RAM de volta para a tela
     STA cg(63)
     LDI 0x80
     OUTC
-    PTR
+    PTRI r(0)
 c1: LDN
     OUT
-    STAT2
+    STAT1
     CPI 0x00
     JNZ c1
     JMP n_volta
@@ -2093,8 +2197,7 @@ c_lp: PRT ' '           ; apaga a linha 1
     JNZ c_lp
     CMD1 pos(0,0)
 c_tecla:
-    JNK c_tecla
-    IN
+    ESPERA
     CPI 0x1B
     JNZ c_k1
     LJMP menu
@@ -2159,17 +2262,21 @@ DY = r(1)
 MSK = r(2)
 ADR = r(3)
 DT = r(4)
+COPIA = r(8)            ; cópia das 64 linhas das figuras
 desenho:
     LJMP d7_inicio      ; a preparação fica no banco 0x85
 d_espera:               ; pisca o ponto do cursor enquanto espera
     CALL d_troca
-    DELAY 255
+    DELAY 100
     CALL d_troca
-    JK d_tecla
-    DELAY 255
-    JNK d_espera
+    TECLA
+    CPI 0
+    JNZ d_tecla
+    DELAY 100
+    TECLA
+    CPI 0
+    JZ d_espera
 d_tecla:
-    IN
     CPI 0x1B
     JNZ d1
     LJMP menu
@@ -2258,56 +2365,76 @@ dt6: ADD ADR            ; + linha dentro da figura
     ADI 0x40            ; comando "endereço da CGRAM"
     STA ADR
     OUTC
-    IN1                 ; lê a linha da figura no LCD principal
+    IN1                 ; lê a linha da figura no LCD
     XOR MSK             ; inverte o ponto
-    TAB
+    STA DT
     LDA ADR
     OUTC
-    TBA
+    LDA DT
     OUT                 ; grava de volta
-    LDA ADR
-    PTR
-    TBA
-    STN                 ; e a mesma linha na cópia da RAM
+    LDA ADR             ; e a mesma linha na cópia da RAM: COPIA + linha
+    ANI 0x3F
+    ADI COPIA
+    STA ADR
+    LDA DT              ; LDA mexe no ponteiro: PTRM vem depois
+    PTRM ADR
+    STN
     RET
 
-; ================= Banco 0x86: pontos aleatórios na RAM =================
+; ================= Banco 0x86: pontos aleatórios =================
+; Sorteia sem parar os pontos das 8 figuras da CGRAM do LCD.
 .bank 0x86
+PSEED = r(0)
+PCNT = r(1)
 pontos:
     CMD1 0x0C
     CLS1
-    CMD1 pos(0,0)
     PRINT "Pontos aleatorios"
-    CMD1 pos(1,0)
-    PRINT "na CGRAM da RAM"
+    CMD1 pos(1,6)
+    PRT 0
+    PRT 1
+    PRT 2
+    PRT 3
+    PRT 4
+    PRT 5
+    PRT 6
+    PRT 7
+    CMD1 pos(2,6)
+    PRT 4
+    PRT 5
+    PRT 6
+    PRT 7
+    PRT 0
+    PRT 1
+    PRT 2
+    PRT 3
     CMD1 pos(3,0)
     PRINT "Esc volta"
-    LDI 0x80            ; enche a tela de RAM com as figuras 0..7
-    PTR
-p0: LDI 0
-p1: STN
-    ADI 1
-    CPI 8
-    JNZ p1
-    STAT2
-    CPI 0
-    JNZ p0
-    LDI 0x40            ; e sorteia os pontos das figuras sem parar
-    PTR
     LDI 1
-p2: ASL
+    STA PSEED
+p_lp:
+    CMD1 0x40           ; escreve nas figuras, a partir do byte 0
+    LDI 64
+    STA PCNT
+p2: LDA PSEED
+    ASL
     JNC p3
     XRI 0x1D
-p3: STN
-    JNK p2
-    IN
-    CPI 0x1B
+p3: STA PSEED
+    OUT
+    LDA PCNT
+    SUI 1
+    STA PCNT
     JNZ p2
+    TECLA
+    CPI 0x1B
+    JNZ p_lp
     LJMP menu
 
-; ================= Banco 0x87: teste da RAM (144 bytes) =================
-; Grava uma sequência pseudoaleatória nos 80 bytes da DDRAM e nos 64 da
-; CGRAM do LCD de RAM, depois confere. Serve para testar o hardware real.
+; ================= Banco 0x87: teste da RAM (255 bytes) =================
+; Grava uma sequência pseudoaleatória nas células 0 a 254 da RAM, depois
+; confere. Serve para testar o hardware real. Apaga as variáveis do sistema,
+; por isso termina voltando ao menu do zero.
 .bank 0x87
 SEED = 0x2B
 teste:
@@ -2317,57 +2444,25 @@ teste:
     PRINT "Teste da RAM"
     CMD1 pos(1,0)
     PRINT "gravando"
-    LDI 0x80
-    PTR
+    PTRI 0
     LDI SEED
 w1: STN
     ASL
     JNC w2
     XRI 0x1D
-w2: CPI lfsr(SEED,80)
+w2: CPI lfsr(SEED,255)
     JNZ w1
-    TAB
-    LDI 0x40
-    PTR
-    TBA
-w3: STN
-    ASL
-    JNC w4
-    XRI 0x1D
-w4: CPI lfsr(SEED,144)
-    JNZ w3
     CMD1 pos(1,0)
     PRINT "conferindo"
-    LDI 0x80
-    PTR
+    PTRI 0
     LDI SEED
-    TAB                 ; B = valor esperado
-v1: LDN
-    CPB
+v1: CPN
     JNZ falha
-    TBA
     ASL
     JNC v2
     XRI 0x1D
-v2: CPI lfsr(SEED,80)
-    JZ v3
-    TAB
-    JMP v1
-v3: TAB
-    LDI 0x40
-    PTR
-    TBA
-v4: LDN
-    CPB
-    JNZ falha
-    TBA
-    ASL
-    JNC v5
-    XRI 0x1D
-v5: CPI lfsr(SEED,144)
-    JZ ok
-    TAB
-    JMP v4
+v2: CPI lfsr(SEED,255)
+    JNZ v1
 ok: CMD1 pos(1,0)
     PRINT "RAM OK!   "
     JMP fim
@@ -2377,8 +2472,7 @@ falha:
 fim:
     CMD1 pos(3,0)
     PRINT "Esc volta"
-f1: JNK f1
-    IN
+f1: ESPERA
     CPI 0x1B
     JNZ f1
     LJMP menu
@@ -2506,24 +2600,11 @@ d_lp1: PRT 0
     STAT1
     CPI 0
     JNZ d_lp1
-    LDI 0x40            ; e a cópia no LCD de RAM
-    PTR
+    PTRI COPIA          ; e a cópia na RAM
+    LDI 64
 d_lp2: STNI 0
-    STAT2
-    CPI 0
+    SUI 1
     JNZ d_lp2
-    LDI r(16)           ; mostra a cópia na tela de RAM
-    PTR
-    STNI 0
-    STNI 1
-    STNI 2
-    STNI 3
-    LDI r(36)
-    PTR
-    STNI 4
-    STNI 5
-    STNI 6
-    STNI 7
     CMD1 pos(0,7)
     PRT '|'
     PRT 0

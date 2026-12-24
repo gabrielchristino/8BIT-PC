@@ -571,7 +571,7 @@
       this.bank = r(256);
       this.romBusy = [0, 0]; this.C = r(2); this.Z = r(2);
       this.step = 0; this.halted = false; this.bus = 0; this.ctrl = 0; this.drivers = '';
-      this.cycles = 0; this.instructions = 0; this.time = 0; this.instrPC = 0; this.bips = 0;
+      this.cycles = 0; this.instructions = 0; this.time = 0; this.instrPC = 0; this.bips = 0; this.bipT = -1; this.bipP = 0;
       this.kbd = new Uint8Array(8);    // 1 = tecla apertada (linha, bit da coluna)
       this.keyQueue = []; this.keyNow = null; this.idleScans = 0;
       this.ramFault = null;   // testes: {addr, mask} inverte bits ao gravar nessa célula (addr = r(n) ou cg(n))
@@ -656,7 +656,7 @@
       }
       if (c & S.BI) this.B = bus;
       if (c & S.LI) this.L = this.PC;
-      if (c & S.BZ) this.bips++;
+      if (c & S.BZ) { this.bips++; this.bipP = this.time - this.bipT; this.bipT = this.time; }   // intervalo entre cliques: o tom
       if (c & S.WR) {
         const chip = this.bank >> 7;
         if (t < this.romBusy[chip]) this.warn('Gravação na EEPROM ' + (chip ? 'nova' : 'do sistema') + ' antes de terminar a anterior');

@@ -21,6 +21,17 @@ self.LISTA = {
     ['mult', 'chips', '74HC541 (8 buffers 3-state)', 1, 3.24, 'A no barramento; HC ou HCT servem (pull-up na RN2)'],
     ['mult', 'chips', '74HC299 (registrador universal 3-state)', 1, 2.88, 'registrador B: guarda o byte lido do LCD de RAM; HC ou HCT servem (pull-up na RN2)'],
     ['mult', 'chips', '74HC595 (registrador de deslocamento)', 2, 2.52, 'gravador das EEPROMs'],
+    // ---- Reserva (Mult): 1 EEPROM e 1 de cada chip lógico ----
+    ['mult', 'reserva', 'X28C256P-15', 1, 8.10, 'reserva'],
+    ['mult', 'reserva', '74HCT377', 1, 1.62, 'reserva'],
+    ['mult', 'reserva', '74HC161', 1, 1.08, 'reserva'],
+    ['mult', 'reserva', '74HCT138', 1, 4.05, 'reserva'],
+    ['mult', 'reserva', '74HCT74', 1, 3.24, 'reserva'],
+    ['mult', 'reserva', '74HC541', 1, 3.24, 'reserva'],
+    ['mult', 'reserva', '74HC299', 1, 2.88, 'reserva'],
+    ['mult', 'reserva', '74HCT574', 1, 3.15, 'reserva'],
+    ['mult', 'reserva', '74HC14', 1, 3.60, 'reserva'],
+    ['mult', 'reserva', '74LS156', 1, 1.98, 'reserva'],
     // ---- Montagem (Mult) ----
     ['mult', 'gravador', 'Arduino Nano V3 com cabo USB', 1, 82.80, 'gravador das EEPROMs (programa em gravador/)'],
     ['mult', 'montagem', 'Fonte 5 V 2 A com plugue P4', 1, 21.33, 'o PC consome cerca de 0,4 A (as duas luzes dos LCDs são a maior parte)'],
@@ -51,8 +62,5 @@ self.LISTA = {
     // ---- Outros ----
     ['outros', 'montagem', 'Cabo de rede CAT5e rígido (sólido), 5 m', 1, 15.00, '40 m de fio em 8 cores: todas as ligações nas protoboards, o teclado e o gravador; não use patch cord, que é flexível', true],
     ['outros', 'teclado', 'Switches (Shopee)', 40, 1.00, '38 teclas + 2 de reserva', true],
-  ],
-  reserva: [
-    ['X28C256P-15 (Mult)', 1, 8.10], ['74HCT377 (Mult)', 1, 1.62], ['74HC161 (Mult)', 1, 1.08],
   ],
 };

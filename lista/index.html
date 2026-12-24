@@ -53,7 +53,7 @@ a{color:#ffb3ad}
 </head>
 <body>
 <header class="band"><div class="wrap">
-<h1 id="titulo">O PC 74xx mini sai por cerca de R$ 562, mais o frete</h1>
+<h1 id="titulo">O PC 74xx mini sai por cerca de R$ 595, mais o frete</h1>
 <p class="lead">Tudo para montar o computador mínimo: <span id="nchips">22</span> chips (20 do computador e 2 do gravador), dois LCDs 20×4 (a tela e a RAM), protoboards, fios, capacitores, resistores, fonte, peças do teclado e o gravador das EEPROMs. Preços conferidos em 23/12/2026 (os chips, todos na Mult, em 24/12/2026); os marcados como estimativa ainda não foram conferidos na loja. Na Mult e na Proesi, valor no PIX.</p>
 <div class="big" id="big"></div>
 <div class="bars">
@@ -79,7 +79,7 @@ a{color:#ffb3ad}
     <li>Teclas (keycaps) para os switches, se quiser.</li>
     <li>Ferramentas: ferro de solda (para a barra de pinos dos LCDs e o teclado), alicate de corte e desencapador.</li>
   </ul></div>
-  <div><h3>Reserva sugerida</h3><p class="lead" id="res" style="margin-top:10px"></p></div>
+  <div><h3>Reserva</h3><p class="lead" id="res" style="margin-top:10px"></p></div>
   <div><h3>Para economizar</h3><ul>
     <li>O Arduino Nano sai por R$ 20 a R$ 30 na Shopee, junto com os switches.</li>
     <li>Se você já tiver protoboards, o kit de 10 pode ficar menor.</li>
@@ -93,7 +93,7 @@ a{color:#ffb3ad}
   const $ = (id) => document.getElementById(id);
   const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  const CAT = { chips: 'Chips', montagem: 'Protoboards, fios e fonte', passivos: 'Capacitores, resistores, diodos e botões', telas: 'Telas', gravador: 'Gravador das EEPROMs', teclado: 'Teclado' };
+  const CAT = { chips: 'Chips', montagem: 'Protoboards, fios e fonte', passivos: 'Capacitores, resistores, diodos e botões', telas: 'Telas', gravador: 'Gravador das EEPROMs', teclado: 'Teclado', reserva: 'Reserva (já somada ao total)' };
   const itens = L.itens.map(([loja, cat, nome, q, p, obs, est]) => ({ loja, cat, nome, q, p, obs, est: !!est, t: q * p }));
   const soma = (a) => a.reduce((s, i) => s + i.t, 0);
   const total = soma(itens);
@@ -142,9 +142,10 @@ a{color:#ffb3ad}
     setTimeout(() => { b.textContent = 'Copiar lista'; }, 2000);
   });
 
-  const r = L.reserva.reduce((s, [, q, p]) => s + q * p, 0);
-  $('res').textContent = 'Mais ' + brl(r) + ': ' + L.reserva.map(([n]) => n).join(', ') +
-    '. São os chips que você mais usa e a EEPROM, para não parar a montagem se um queimar ou vier com defeito.';
+  const res = itens.filter((i) => i.cat === 'reserva');
+  $('res').textContent = 'Já na lista da Mult (' + brl(soma(res)) + '): uma EEPROM e um de cada chip lógico (' +
+    res.filter((i) => !/X28/.test(i.nome)).map((i) => i.nome).join(', ') +
+    '), para não parar a montagem se um queimar com um fio trocado ou vier com defeito.';
 }
 </script>
 </body>

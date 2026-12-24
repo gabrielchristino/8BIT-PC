@@ -66,6 +66,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok)}
     <li>Um furo se escreve <b>coluna + fila</b>: <span class="m">12d</span> é a coluna 12, fila d. <span class="m">P3 12d</span> é esse furo na protoboard 3.</li>
     <li>Cada chip atravessa o vão com o <b>chanfro (meia-lua) à esquerda</b>: pino 1 embaixo, na fila f, na coluna onde o chip começa. As EEPROMs, o soquete ZIF e o Arduino são largos: pinos nas filas <b>d e h</b>.</li>
     <li>Trilhos: “+ de cima” e “− de cima” são as duas faixas da borda de cima; “de baixo”, as da borda de baixo. Siga o sinal impresso na sua protoboard.</li>
+    <li>No desenho, cada fio tem uma <b>bolinha cheia</b> em cada furo onde encaixa. Um toco curto terminando numa <b>bolinha vazada</b> é um fio que vai para outra protoboard ou para fora (LCD, teclado, fonte): passe o dedo ou o mouse sobre ele, ou veja a lista abaixo.</li>
   </ul></div>
   <div><h3 style="margin:0">Ordem sugerida</h3><ol>
     <li>Arrume as protoboards na mesa (aba Mesa) e prenda numa base.</li>
@@ -193,8 +194,14 @@ function desenho(pl, fios) {
         '<circle cx="' + a1 + '" cy="' + b1 + '" r="2.6" fill="' + cor + '"/><circle cx="' + a2 + '" cy="' + b2 + '" r="2.6" fill="' + cor + '"/></g>';
     } else {
       const pt = den ? f.de : f.para, outro = den ? f.para : f.de;
+      // fio que vai para outra protoboard ou para fora: ponta no furo e um toco
+      // inclinado que termina no espaço entre os furos, com uma seta vazada
       const [a, b] = xy(pt), up = b < 124 ? -1 : 1;
-      s += '<g class="' + cls + '"><title>' + esc(f.rede + ' → ' + (outro.fora ? outro.fora : 'P' + outro.placa)) + '</title><line x1="' + a + '" y1="' + b + '" x2="' + a + '" y2="' + (b + up * 9) + '" stroke="' + cor + '" stroke-width="2.2"/><circle cx="' + a + '" cy="' + (b + up * 10) + '" r="2.5" fill="' + cor + '"/></g>';
+      const ex = a + 6, ey = b + up * 6;
+      s += '<g class="' + cls + '"><title>' + esc(f.rede + ' → ' + (outro.fora ? outro.fora : 'P' + outro.placa)) + '</title>' +
+        '<line x1="' + a + '" y1="' + b + '" x2="' + ex + '" y2="' + ey + '" stroke="' + cor + '" stroke-width="2.2"/>' +
+        '<circle cx="' + a + '" cy="' + b + '" r="2.6" fill="' + cor + '"/>' +
+        '<circle cx="' + ex + '" cy="' + ey + '" r="2.2" fill="#e9e6dc" stroke="' + cor + '" stroke-width="1.4"/></g>';
     }
   }
   return s + '</svg>';

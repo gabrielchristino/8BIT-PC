@@ -53,7 +53,7 @@ a{color:#ffb3ad}
 </head>
 <body>
 <header class="band"><div class="wrap">
-<h1 id="titulo">O PC 74xx mini sai por cerca de R$ 595, mais o frete</h1>
+<h1 id="titulo">O PC 74xx mini sai por cerca de R$ 682, mais o frete</h1>
 <p class="lead">Tudo para montar o computador mínimo: <span id="nchips">22</span> chips (20 do computador e 2 do gravador), dois LCDs 20×4 (a tela e a RAM), protoboards, fios, capacitores, resistores, fonte, peças do teclado e o gravador das EEPROMs. Preços conferidos em 23/12/2026 (os chips, todos na Mult, em 24/12/2026); os marcados como estimativa ainda não foram conferidos na loja. Na Mult e na Proesi, valor no PIX.</p>
 <div class="big" id="big"></div>
 <div class="bars">
@@ -93,7 +93,7 @@ a{color:#ffb3ad}
   const $ = (id) => document.getElementById(id);
   const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  const CAT = { chips: 'Chips', montagem: 'Protoboards, fios e fonte', passivos: 'Capacitores, resistores, diodos e botões', telas: 'Telas', gravador: 'Gravador das EEPROMs', teclado: 'Teclado', reserva: 'Reserva (já somada ao total)' };
+  const CAT = { chips: 'Chips', montagem: 'Protoboards, fios e fonte', passivos: 'Capacitores, resistores, diodos e botões', telas: 'Telas', gravador: 'Gravador das EEPROMs', teclado: 'Teclado', definitiva: 'Montagem definitiva', reserva: 'Reserva (já somada ao total)' };
   const itens = L.itens.map(([loja, cat, nome, q, p, obs, est]) => ({ loja, cat, nome, q, p, obs, est: !!est, t: q * p }));
   const soma = (a) => a.reduce((s, i) => s + i.t, 0);
   const total = soma(itens);

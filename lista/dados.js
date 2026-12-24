@@ -38,7 +38,8 @@ self.LISTA = {
     ['mult', 'montagem', 'Adaptador P4 fêmea para borne', 1, 3.06, 'liga a fonte no barramento de alimentação'],
     ['mult', 'montagem', 'Kit 40 jumpers macho-fêmea 20 cm', 1, 11.07, 'LCDs: 16 por tela, da barra de pinos à protoboard (o resto dos fios é o cabo de rede)', true],
     ['mult', 'montagem', 'Barra de pinos macho 1×40', 2, 1.62, 'soldar nos LCDs e no teclado'],
-    ['mult', 'montagem', 'Placa padrão ilhada 10×10 cm', 2, 10.80, 'base do teclado (2 lado a lado)'],
+    ['mult', 'montagem', 'Placa padrão ilhada 10×30 cm', 1, 41.31, 'base do teclado: as 4 fileiras de 10 teclas (19 × 8 cm) numa placa só (a de 10×10 está em falta)'],
+    ['mult', 'definitiva', 'Placa padrão ilhada 20×30 cm', 1, 67.50, 'para soldar o PC numa placa só, depois que ele funcionar nas protoboards'],
     // ---- Passivos (Mult) ----
     ['mult', 'passivos', 'Capacitor cerâmico 100 nF', 30, 0.23, 'um ao lado de cada chip, mais o passo e o gravador'],
     ['mult', 'passivos', 'Capacitor eletrolítico 100 µF 16 V', 7, 0.25, 'um por protoboard'],

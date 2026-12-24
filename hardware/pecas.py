@@ -162,6 +162,7 @@ peca("LED", _p((1, "K", PA), (2, "A", PA)), "", "D", "", colunas=0)
 peca("SW", _p((1, "1", PA), (2, "2", PA)), "", "SW", "", colunas=0)
 peca("SW_SPDT", _p((1, "A", PA), (2, "C", PA), (3, "B", PA)), "", "SW", "", colunas=0)
 peca("BORNE2", _p((1, "+", PA), (2, "-", PA)), "", "J", "", colunas=0)
+peca("BUZZER", _p((1, "+", PA), (2, "-", PA)), "", "BZ", "", colunas=0, descricao="disco piezo (buzzer passivo)")
 
 # Peças do PC 74xx mini
 peca("74HC14", _p(

@@ -56,7 +56,8 @@ self.LISTA = {
     ['mult', 'passivos', 'Chave táctil 6×6 mm', 4, 0.27, 'passo e reset (e 2 de reserva)'],
     ['mult', 'passivos', 'Chave deslizante', 2, 1.35, 'liga/desliga e relógio automático/passo'],
     ['mult', 'passivos', 'Kit 32 LEDs difusos 5 mm (4 cores)', 1, 10.80, 'sondas de teste: 8 LEDs na protoboard de teste mostram um byte inteiro (o barramento, o PC, uma saída)'],
-    ['mult', 'passivos', 'Resistor 1 kΩ 1/4 W', 10, 0.10, 'um por LED de teste', true],
+    ['mult', 'passivos', 'Resistor 1 kΩ 1/4 W', 11, 0.10, 'um por LED de teste e um no buzzer (R7)', true],
+    ['mult', 'passivos', 'Transdutor disco de piezo 20 mm com fios soldados (03-170)', 1, 1.44, 'o buzzer: colado na placa com fita dupla face; a instrução BIP faz um clique, e num laço vira um tom'],
     ['mult', 'passivos', 'Diodo Schottky BAT43', 40, 0.25, 'um por tecla (38 e 2 de reserva): evita curto no barramento e teclas fantasmas', true],
     ['mult', 'teclado', 'Chave táctil 12×12×8,5 mm, 4 terminais (KFC-A06)', 40, 0.81, '38 teclas + 2 de reserva; cai direto na furação da placa definitiva. Capas: opcionais, impressas em 3D (a Mult não vende)'],
     // ---- Proesi ----

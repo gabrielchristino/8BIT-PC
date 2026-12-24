@@ -104,6 +104,11 @@ partida:
     STNI 7
     LDI 2               ; teclado: aceita a primeira tecla
     STA K_SOLTA
+    LDI 80              ; bipe de partida: 80 cliques, um a cada 6 passos
+pa_bip:
+    BIP
+    SUI 1
+    JNZ pa_bip
 menu:
     LDI 0
     STA L_MODO
@@ -1958,6 +1963,7 @@ tv_tem:
     LDA K_SOLTA
     CPI 2
     JNC tv_nada         ; ainda é a mesma (ou repique)
+    BIP                 ; um clique a cada tecla nova
     LDI 0
     STA K_SOLTA
     LDA K_COD           ; traduz pela tabela

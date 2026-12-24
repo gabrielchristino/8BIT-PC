@@ -65,17 +65,23 @@ ETAPAS = [
     ("RAM, registradores e ALU", ["J_LCD2", "RV3", "R6", "U14", "U15", "U16", "U17", "U18", "U19", "U20"],
      "Encaixe o resto dos chips e ligue o LCD de RAM. Em \"auto\", aperte reset: aparece o menu e, no LCD "
      "de RAM, os 8 caracteres das variáveis do sistema no fim da linha 4."),
-    ("Teclado", [],
-     "Solde as chaves e os diodos. No menu, as setas movem a seleção. Rode o Teste da RAM e a Calculadora."),
+    ("Teclado e som", ["BZ1", "R7"],
+     "Solde as chaves, os diodos, o R7 e os fios do disco piezo (cole o disco com fita dupla face). Aperte reset: o buzzer dá um bipe curto, e cada tecla "
+     "nova dá um clique. No menu, as setas movem a seleção. Rode o Teste da RAM e a Calculadora."),
 ]
 PESO_RUA = 3                 # quanto pesa dividir uma rua com outro fio (em furos de fio)
 PESO_FILEIRA = 150           # custo de usar mais uma fileira (em furos de fio)
 SOQUETE = {14: "MAC14", 16: "MAC16", 20: "MAC20", 28: "CPT28 largo"}
 # Peças de dois ou mais terminais em linha: distância entre pinos (em furos)
-PASSO = {"R": 4, "C": 2, "CP": 1, "R_POT": 1, "R_NET9": 1, "SW": 3, "SW_SPDT": 1, "BORNE2": 2}
+PASSO = {"R": 4, "C": 2, "CP": 1, "R_POT": 1, "R_NET9": 1, "SW": 3, "SW_SPDT": 1, "BORNE2": 2, "BUZZER": 3}
 ORDEM_PINOS = {"R": ["1", "2"], "C": ["1", "2"], "CP": ["+", "-"], "R_POT": ["1", "W", "3"],
                "R_NET9": ["COM"] + [f"R{i}" for i in range(8)], "SW": ["1", "2"],
-               "SW_SPDT": ["A", "C", "B"], "BORNE2": ["+", "-"]}
+               "SW_SPDT": ["A", "C", "B"], "BORNE2": ["+", "-"], "BUZZER": ["+", "-"]}
+# Disco piezo de 20 mm com fios, colado na sobra à direita do teclado; os fios
+# vão a dois furos logo abaixo dele, e o resistor fica embaixo
+BUZZER_XY = (106, 56)
+BUZZER_DISCO = (110, 50)
+R_BUZZER_XY = (106, 58)
 
 
 class Placa:
@@ -151,7 +157,8 @@ class Placa:
         pecas = [p for p in self.d["pecas"] if p["placa"] != "PAINEL"]
         desac = [p for p in pecas if p["peca"] in ("C", "CP") and set(p["redes"].values()) == {VCC, GND}]
         chips = [p for p in pecas if p["peca"] in self.dips()]
-        outras = [p for p in pecas if p not in desac and p not in chips and p["peca"] != "LCD2004"]
+        ja = {q["ref"] for q in self.pecas}
+        outras = [p for p in pecas if p not in desac and p not in chips and p["peca"] != "LCD2004" and p["ref"] not in ja]
         self.conectores()
         fixos = {}
         for q in self.pecas:
@@ -392,6 +399,9 @@ class Placa:
                 metades.setdefault(dd["redes"]["1"], []).append((x, y + 4))
             for rede, pts in metades.items():
                 self.barras.append({"rede": rede, "pontos": sorted(pts)})
+        self.linha(por_ref["BZ1"], *BUZZER_XY, "TEC", forma="buzzer")
+        self.pecas[-1]["disco"] = list(BUZZER_DISCO)
+        self.linha(por_ref["R7"], *R_BUZZER_XY, "TEC")
 
     # ---------- fios ----------
     def ligar(self):

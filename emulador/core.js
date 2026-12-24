@@ -19,7 +19,7 @@
 
   // ---------------------------------------------------------------------
   // Sinais de controle (nomes lógicos). As 2 EEPROMs de microcódigo
-  // entregam 16 bits; os pulsos E, E2, WR, LI e KO saem codificados em 3 bits
+  // entregam 16 bits; os pulsos E, E2, WR, LI, KO e BZ saem codificados em 3 bits
   // (P0-P2) e um 74HCT138 os separa na fase S1.
   // ---------------------------------------------------------------------
   const SIGNALS = [
@@ -41,10 +41,11 @@
     ['KO', 'Pulso do teclado: linha escolhida pelos 3 bits baixos de A → colunas no barramento'],
     ['RS2', 'RS do LCD de RAM (0 = comando/ponteiro, 1 = dado)'],
     ['RW2', 'RW do LCD de RAM (1 = leitura)'],
+    ['BZ', 'Pulso do buzzer (um clique)'],
   ];
   const S = {};
   SIGNALS.forEach(([n], i) => { S[n] = 1 << i; });
-  const PULSES = ['E', 'E2', 'WR', 'LI', 'KO'];   // códigos 1 a 5 no 74HCT138
+  const PULSES = ['E', 'E2', 'WR', 'LI', 'KO', 'BZ'];   // códigos 1 a 6 no 74HCT138
 
   function sig(list) {
     return list.split(/\s+/).filter(Boolean).reduce((acc, n) => {
@@ -202,6 +203,7 @@
   I(0x21, 'RET', [], ['LO J SR'], 'Volta da sub-rotina');
   I(0x22, 'PTR', [], ['AO ' + C2 + ' SR'], 'Ponteiro da RAM ← A (A é um comando: 0x80|endereço ou 0x40|endereço)');
   I(0x23, 'STN', [], ['AO ' + DW + ' SR'], 'RAM[ponteiro] ← A; ponteiro avança');
+  I(0x25, 'BIP', [], ['BZ SR'], 'Um clique no buzzer; repetido num laço, vira um tom');
   I(0x24, 'GRV', [], ['LI', DR + ' BK', DR + ' BI', 'BO J', 'AO WR', DR + ' BK', 'LO J SR'],
     'EEPROM[RAM[p]:RAM[p+1]] ← A; volta para o banco RAM[p+2] (usa B)');
   I(0x26, 'CPN', [], [DR + ' BI', 'BO AI SR'], 'Compara A com RAM[ponteiro] (só flags); ponteiro avança');
@@ -569,7 +571,7 @@
       this.bank = r(256);
       this.romBusy = [0, 0]; this.C = r(2); this.Z = r(2);
       this.step = 0; this.halted = false; this.bus = 0; this.ctrl = 0; this.drivers = '';
-      this.cycles = 0; this.instructions = 0; this.time = 0; this.instrPC = 0;
+      this.cycles = 0; this.instructions = 0; this.time = 0; this.instrPC = 0; this.bips = 0;
       this.kbd = new Uint8Array(8);    // 1 = tecla apertada (linha, bit da coluna)
       this.keyQueue = []; this.keyNow = null; this.idleScans = 0;
       this.ramFault = null;   // testes: {addr, mask} inverte bits ao gravar nessa célula (addr = r(n) ou cg(n))
@@ -654,6 +656,7 @@
       }
       if (c & S.BI) this.B = bus;
       if (c & S.LI) this.L = this.PC;
+      if (c & S.BZ) this.bips++;
       if (c & S.WR) {
         const chip = this.bank >> 7;
         if (t < this.romBusy[chip]) this.warn('Gravação na EEPROM ' + (chip ? 'nova' : 'do sistema') + ' antes de terminar a anterior');

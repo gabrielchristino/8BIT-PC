@@ -112,6 +112,7 @@ console.log('Partida: instrução por instrução contra o emulador');
   const cg1 = VARS.map((i) => s.lcd(2).cgram[i]).join(), cg2 = VARS.map((i) => m.lcd2.cgram[i]).join();
   confere(cg1 === cg2, 'variáveis do sistema na CGRAM (lista e teclado) iguais às do emulador [' + cg1 + ']');
   confere(t1[0].includes('PC 74XX MINI'), 'menu aparece');
+  confere((s.bips || 0) === m.bips && m.bips === 80, 'bipe de partida: ' + (s.bips || 0) + ' pulsos no Y6 do 74HCT138, como no emulador (' + m.bips + ')');
   confere(problemas(s).length === 0, 'sem conflitos nem avisos: ' + problemas(s).slice(0, 5).join('; '));
 }
 
@@ -121,7 +122,9 @@ console.log('Calculadora pelas teclas da matriz');
   const s = nova(false);
   ocioso(s);
   tecla(s, '1');
+  const b0 = s.bips || 0;
   for (const ch of '12+30=') tecla(s, ch);
+  confere(s.bips - b0 === 6, 'um clique por tecla [' + (s.bips - b0) + ' em 6 teclas]');
   let t = tela(s.lcd(1));
   console.log('  | ' + t.join('\n  | '));
   confere(t[1].startsWith('= 42'), '12+30 = 42  [' + t[1] + ']');

@@ -134,11 +134,15 @@ def construir():
         "2D": "QA", "2CLK": "CLK", "2~PRE": VCC, "2~CLR": "RESET_N", "2Q": "QB", "2~Q": "QB_N",
     })
     # Pulsos só na fase S1 (QA = 1, QB = 0): código P2 P1 P0 = 1 E, 2 E do LCD de RAM,
-    # 3 /WE da EEPROM, 4 L, 5 teclado
+    # 3 /WE da EEPROM, 4 L, 5 teclado, 6 buzzer
     chip("U3", "74HCT138", pl, **{
         "A": "P0", "B": "P1", "C": "P2", "G1": "QA", "~G2A": "QB", "~G2B": GND,
-        "Y0": None, "Y1": "E_N", "Y2": "E2_N", "Y3": "RWE_N", "Y4": "LCLK", "Y5": "KO_N", "Y6": None, "Y7": None,
+        "Y0": None, "Y1": "E_N", "Y2": "E2_N", "Y3": "RWE_N", "Y4": "LCLK", "Y5": "KO_N", "Y6": "BZ_N", "Y7": None,
     })
+    # Disco piezo (buzzer passivo): cada BIP é um pulso no Y6 (um clique); num
+    # laço vira um tom. O resistor limita a corrente de carga do piezo na saída do 138.
+    d.add("BZ1", "BUZZER", pl, "disco piezo 20 mm", **{"+": VCC, "-": "BZ_R"})
+    d.add("R7", "R", pl, "1k", **{"1": "BZ_R", "2": "BZ_N"})
     chip("U4", "74HC161", pl, **{
         "~CLR": "RESET_N", "CLK": "QB_N", "A": GND, "B": GND, "C": GND, "D": GND,
         "ENP": VCC, "ENT": VCC, "~LOAD": "SR_N",

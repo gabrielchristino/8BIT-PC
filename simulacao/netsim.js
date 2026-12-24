@@ -185,6 +185,12 @@ class Sim {
     this.forced[net] = this.forced[net] === 1 ? 0 : 1;
     this.aplicarRedes([net]);
     this.assentar();
+    // conta os cliques do buzzer: descidas do Y6 do 74HCT138
+    const bz = this.netId.get('BZ_N');
+    if (bz !== undefined) {
+      if (this.bzAntes === 1 && this.val[bz] === 0) this.bips = (this.bips || 0) + 1;
+      this.bzAntes = this.val[bz];
+    }
   }
 
   valor(prefixo, n) { let x = 0; for (let i = 0; i < n; i++) x |= this.val[this.netId.get(prefixo + i)] << i; return x; }

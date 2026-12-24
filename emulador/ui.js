@@ -206,6 +206,40 @@
     updateWarns();
   }
 
+  // ---------- Som do buzzer ----------
+  // Cada BIP é um clique (um pulso no Y6 do 74HCT138). Num quadro com vários
+  // cliques, o tom tem a frequência deles no tempo do emulador; um clique só
+  // vira um estalo curto. Em turbo o tempo não é real, então fica mudo.
+  let audio = null, osc = null, vol = null, bipsAntes = 0, tempoAntes = 0;
+  function ligaSom() {
+    if (audio) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audio = new AC();
+    osc = audio.createOscillator();
+    osc.type = 'square';
+    vol = audio.createGain();
+    vol.gain.value = 0;
+    osc.connect(vol).connect(audio.destination);
+    osc.start();
+  }
+  function som() {
+    const db = m.bips - bipsAntes, dt = m.time - tempoAntes;
+    bipsAntes = m.bips; tempoAntes = m.time;
+    if (!audio || !$('som').checked) return;
+    const agora = audio.currentTime;
+    if (!running || m.turbo || db <= 0 || dt <= 0) { vol.gain.setTargetAtTime(0, agora, 0.01); return; }
+    if (db === 1) {
+      osc.frequency.setValueAtTime(2000, agora);
+      vol.gain.setValueAtTime(0.12, agora);
+      vol.gain.setTargetAtTime(0, agora + 0.004, 0.004);
+      return;
+    }
+    osc.frequency.setTargetAtTime(Math.min(12000, Math.max(20, db / dt)), agora, 0.005);
+    vol.gain.setTargetAtTime(0.06, agora, 0.005);
+  }
+  $('som').onchange = () => { if ($('som').checked) { ligaSom(); if (audio) audio.resume(); } else if (vol) vol.gain.value = 0; };
+
   // ---------- Execução ----------
   function frame(now) {
     if (!running) return;
@@ -223,11 +257,12 @@
     }
     if (m.halted) stop();
     measure(now);
+    som();
     render();
     if (running) requestAnimationFrame(frame);
   }
   function start() { if (running || m.halted) return; running = true; lastFrame = 0; credit = 0; $('run').textContent = 'Pausar'; requestAnimationFrame(frame); }
-  function stop() { running = false; $('run').textContent = 'Rodar'; render(); }
+  function stop() { running = false; $('run').textContent = 'Rodar'; som(); render(); }
   $('run').onclick = () => (running ? stop() : start());
   $('stepc').onclick = () => { stop(); m.clock(); render(); };
   $('stepi').onclick = () => { stop(); m.runInstruction(); render(); };

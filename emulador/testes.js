@@ -87,10 +87,17 @@ confere(m.warnings.length === 0, 'sem avisos de hardware: ' + avisos(m).join('; 
   const l4 = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => m.ramAt(0xE0 + i));
   confere(l4.join(',') === '0,1,2,3,4,5,6,7', 'LCD de RAM mostra a CGRAM (caracteres 0-7) no fim da linha 4 [' + l4 + ']');
 }
+confere(m.bips === 80, 'bipe de partida: 80 cliques no buzzer [' + m.bips + ']');
+
+// ---------- Buzzer ----------
+{
+  const b0 = m.bips;
+  tecla(m, '1');
+  confere(m.bips === b0 + 1, 'cada tecla nova dá um clique [' + (m.bips - b0) + ']');
+}
 
 // ---------- Calculadora ----------
 console.log('Calculadora');
-tecla(m, '1');
 digita(m, '12+30=');
 t = tela(m.lcd1);
 confere(t[1].startsWith('= 42'), '12+30 = 42  [' + t[1] + ']');

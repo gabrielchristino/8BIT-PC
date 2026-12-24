@@ -858,6 +858,22 @@
     ]
    ]
   },
+  "BUZZER": {
+   "familia": "",
+   "colunas": 0,
+   "pinos": [
+    [
+     1,
+     "+",
+     "passive"
+    ],
+    [
+     2,
+     "-",
+     "passive"
+    ]
+   ]
+  },
   "C": {
    "familia": "",
    "colunas": 0,
@@ -1455,7 +1471,7 @@
     "6": "QA",
     "7": null,
     "8": "GND",
-    "9": null,
+    "9": "BZ_N",
     "10": "KO_N",
     "11": "LCLK",
     "12": "RWE_N",
@@ -1473,6 +1489,26 @@
    "redes": {
     "1": "+5V",
     "2": "GND"
+   }
+  },
+  {
+   "ref": "BZ1",
+   "peca": "BUZZER",
+   "placa": "RELOGIO",
+   "valor": "disco piezo 20 mm",
+   "redes": {
+    "1": "+5V",
+    "2": "BZ_R"
+   }
+  },
+  {
+   "ref": "R7",
+   "peca": "R",
+   "placa": "RELOGIO",
+   "valor": "1k",
+   "redes": {
+    "1": "BZ_R",
+    "2": "BZ_N"
    }
   },
   {

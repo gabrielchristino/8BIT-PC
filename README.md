@@ -4,7 +4,8 @@ Computador de 8 bits com 20 CIs soldados numa placa padrão de 20 × 30 cm, com
 o teclado na mesma placa (o gravador das EEPROMs fica numa protoboard).
 Tem dois LCDs 20x4 HD44780: um é a tela e o outro é a RAM (80 bytes na tela
 e 64 nas figuras, a CGRAM), então dá para ver os programas guardando dados.
-Tem também um teclado QWERTY de 38 teclas lido pelo próprio programa e
+Tem também um teclado QWERTY de 38 teclas lido pelo próprio programa, um
+buzzer e
 programas em duas EEPROMs 28C256,
 divididos em bancos de 256 bytes. A ALU e o microcódigo também ficam em
 EEPROMs. A IDE do menu cria e altera os programas em mnemônicos, e o próprio
@@ -60,6 +61,8 @@ nada instalado no PC:
    e compara com o emulador:
    - 1500 instruções iguais na partida (banco, PC, A, C, Z) e o LCD de RAM
      igual ao do emulador;
+   - os pulsos do buzzer no Y6 do 74HCT138: o bipe de partida e um clique por
+     tecla, iguais aos do emulador;
    - contas da calculadora digitadas pela matriz de teclas, com os diodos, e o
      teste dos 144 bytes do LCD de RAM;
    - partida com lixo nos registradores, na RAM e no banco;
@@ -128,6 +131,12 @@ KiCad só rodam no Actions.
   outro chip escrevesse nele. A rotina `tc_tecla` varre as 8 linhas, só
   aceita uma tecla nova depois de duas varreduras sem nenhuma (filtro de
   repique) e traduz pela tabela de 160 bytes (Shift e Fn são teclas da matriz).
+- **Buzzer**: um disco piezo entre o +5 V e a saída livre Y6 do 74HCT138, com
+  1 kΩ em série. `BIP` dá um pulso de um quarto de passo, que é um clique. Num
+  laço (`BIP`, `SUI 1`, `JNZ`) são 6 passos por clique: a 8 mil passos/s, cerca
+  de 1,4 kHz, e o potenciômetro do relógio muda o tom. A partida dá um bipe de
+  80 cliques, e cada tecla nova dá um clique. Na página do emulador, marque
+  "Som do buzzer" para ouvir.
 - **Reset**: zera fases, passo e PC. O banco não tem reset, então os 3
   primeiros bytes de todos os bancos saltam para `partida`.
 - **Gravar as EEPROMs**: carregue `gravador/gravador.ino` no Arduino Nano,

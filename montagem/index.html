@@ -648,17 +648,10 @@ function secaoDef() {
   let fios = '';
   for (const f of D.fios) {
     const id = DID + f.id, c = f.porque === 'barra' ? '#d6d6d6' : CORES[f.cor], [a, b] = [f.de, f.para];
-    const cima = f.camada === 'cima';
-    let extra = '';
-    if (cima) for (const [p, v] of [[a, f.passagens[0]], [b, f.passagens[1]]]) {
-      extra += '<line x1="' + dx(p[0]) + '" y1="' + dy(p[1]) + '" x2="' + dx(v[0]) + '" y2="' + dy(v[1]) + '" stroke="#bbb" stroke-width="2.5" stroke-dasharray="2 1.5"/>' +
-        '<circle cx="' + dx(v[0]) + '" cy="' + dy(v[1]) + '" r="3.4" fill="none" stroke="' + c + '" stroke-width="1.6"/>';
-    }
     const ln = 'fill="none" stroke-linejoin="round" points="' + (f.caminho || [a, b]).map((q) => dx(q[0]) + ',' + dy(q[1])).join(' ') + '"';
-    fios += '<g class="w' + id + (feitos.has(id) ? ' ok' : '') + '" data-f="' + id + '" data-e="' + f.etapa + '" data-c="' + f.camada + '"><title>' + esc('Fio ' + f.id + ' · ' + f.rede) + '</title>' +
-      (cima ? '<polyline ' + ln + ' stroke="#111" stroke-width="4" opacity=".7"/><polyline ' + ln + ' stroke="' + c + '" stroke-width="2.4" stroke-linecap="round"/>'
-        : f.porque === 'barra' ? '<polyline ' + ln + ' stroke="#d6d6d6" stroke-width="2.6"/>'
-        : '<polyline ' + ln + ' stroke="#f2efe6" stroke-width="3" opacity=".3"/><polyline ' + ln + ' stroke="' + c + '" stroke-width="1.5" stroke-dasharray="5 2.5" stroke-linecap="round"/>') + extra +
+    fios += '<g class="w' + id + (feitos.has(id) ? ' ok' : '') + '" data-f="' + id + '" data-e="' + f.etapa + '"><title>' + esc('Fio ' + f.id + ' · ' + f.rede) + '</title>' +
+      (f.porque === 'barra' ? '<polyline ' + ln + ' stroke="#d6d6d6" stroke-width="2.6"/>'
+        : '<polyline ' + ln + ' stroke="#f2efe6" stroke-width="3" opacity=".45"/><polyline ' + ln + ' stroke="' + c + '" stroke-width="1.6" stroke-linecap="round"/>') +
       '<circle cx="' + dx(a[0]) + '" cy="' + dy(a[1]) + '" r="2" fill="' + c + '"/><circle cx="' + dx(b[0]) + '" cy="' + dy(b[1]) + '" r="2" fill="' + c + '"/></g>';
   }
   s += fios;
@@ -674,19 +667,18 @@ function secaoDef() {
   const chips = D.pecas.filter((p) => p.forma === 'dip');
   const total = D.fios.reduce((a, f) => a + f.comp, 0);
   let h = '<section id="pdef"><h2>Placa definitiva (20 × 30 cm)</h2><p class="sub">Para quando o PC já funcionar nas protoboards. Placa padrão ilhada deitada, com os LCDs atrás (em cima) e o teclado embaixo, na mesma placa. ' +
-    'Aqui os chips não seguem as protoboards: o gerador testou milhares de arranjos e escolheu o que deixa os fios mais curtos. Cada fileira de chips tem dois trilhos de fio nu por cima: GND (preto) e +5 V (vermelho), ligados aos da fileira seguinte na ponta esquerda. ' +
+    'Aqui os chips não seguem as protoboards: o gerador testou milhares de arranjos e escolheu o que deixa os fios mais curtos. Cada fileira de chips tem dois trilhos de fio nu por baixo, soldados ao longo das ilhas: GND (preto) e +5 V (vermelho), ligados aos da fileira seguinte na ponta esquerda. ' +
     'Os capacitores de 100 nF ficam em pé entre os dois trilhos, no vão antes de cada chip. Os chips vão em soquetes, com o chanfro à esquerda. ' +
-    'O resto são ' + D.fios.length + ' fios de cabo de rede, de pino a pino, soldados por baixo (uns ' + Math.round(total / 100) + ' m no total). Cada fio corre só na horizontal e na vertical, pelas ruas entre os furos, e dobra em ângulo reto; fios que dividem a mesma rua vão lado a lado. São duas camadas: os fios tracejados vão por baixo, de pino a pino; os cheios, com contorno escuro, vão por cima, entre as peças, e descem num furo livre ao lado de cada pino (a bolinha vazada), onde, por baixo, são soldados no pino vizinho com uma ponte de solda. O desenho é a placa vista de cima, do lado das peças: virada para soldar, a esquerda fica à direita. Arraste, dê zoom e toque num fio para ver as pontas.</p>';
+    'O resto são ' + D.fios.length + ' fios de cabo de rede, de pino a pino, soldados por baixo (uns ' + Math.round(total / 100) + ' m no total). Cada fio corre só na horizontal e na vertical, pelas ruas entre os furos, e dobra em ângulo reto; fios que dividem a mesma rua vão lado a lado. Todos os fios vão por baixo da placa: em cima ficam só as peças. O desenho é a placa vista de cima, do lado das peças: virada para soldar, a esquerda fica à direita. Arraste, dê zoom e toque num fio para ver as pontas.</p>';
   h += '<div class="zbar"><button type="button" data-z="mais" aria-label="Aproximar">+</button><button type="button" data-z="menos" aria-label="Afastar">−</button><button type="button" data-z="tudo">Ver tudo</button>' +
     '<form id="busca"><input id="q" type="search" placeholder="fio, chip ou peça" aria-label="Procurar fio, chip ou peça" autocomplete="off"><button type="submit">Achar</button></form></div>';
   h += '<label class="sw2" style="margin-top:12px;display:inline-flex;gap:8px;align-items:center"><input type="checkbox" id="verTelas" checked> mostrar onde as telas ficam (por cima dos chips)</label>';
-  h += '<div class="zbar" id="camadas"><span style="align-self:center">Fios:</span><button type="button" data-cam="" class="on">Todos</button><button type="button" data-cam="cima">Por cima</button><button type="button" data-cam="baixo">Por baixo</button></div><style id="estCamada"></style>';
   h += '<div class="zbar" id="etapas"><span style="align-self:center">Etapa:</span><button type="button" data-et="0" class="on">Tudo</button>' + D.etapas.map((e, i) => '<button type="button" data-et="' + (i + 1) + '" title="' + esc(e.nome) + '">' + (i + 1) + '</button>').join('') + '</div><style id="estEtapa"></style>';
   h += '<div class="info" id="info">Toque num fio para ver os detalhes.</div>';
   h += '<div class="vista" id="vista"><svg id="svgTudo" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Placa definitiva com chips e fios">' + s + '</svg></div>';
   // ordem de montagem
   h += '<h3>Ordem de montagem</h3><ol class="passos">' +
-    '<li>Solde os trilhos: um fio nu (ou o fio do cabo de rede descascado) ao longo de cada linha marcada, da coluna ' + (D.trilho_x[0] + 1) + ' à ' + (D.trilho_x[1] + 1) + ', soldado em todas as ilhas.</li>' +
+    '<li>Solde os trilhos por baixo da placa: um fio nu (ou o fio do cabo de rede descascado) deitado sobre as ilhas de cada linha marcada, da coluna ' + (D.trilho_x[0] + 1) + ' à ' + (D.trilho_x[1] + 1) + ', soldado em todas as ilhas.</li>' +
     '<li>Solde os soquetes, com o chanfro à esquerda, e os capacitores em pé entre os trilhos. Ainda sem os chips.</li>' +
     '<li>Solde as outras peças, as barras de pinos e os fios de alimentação. Ligue a fonte e meça 5 V em cada soquete (pino de cima à esquerda é o +5 V; o de baixo à direita é o GND).</li>' +
     '<li>Faça os fios de sinal, fileira por fileira, marcando cada um. Confira com o multímetro (continuidade) as pontas de cada fio antes de pôr os chips.</li>' +
@@ -745,16 +737,11 @@ function secaoDef() {
       const id = DID + f.id, ok = feitos.has(id);
       h += '<tr data-id="' + id + '"' + (ok ? ' class="feito"' : '') + '><td><input type="checkbox" aria-label="Fio ' + f.id + ' feito"' + (ok ? ' checked' : '') + '></td>' +
         '<td class="m">' + f.id + '</td><td>' + esc(f.txt[0]) + '<small>' + furo(f.de) + '</small></td><td>' + esc(f.txt[1]) + '<small>' + furo(f.para) + '</small></td>' +
-        '<td><span class="cor" style="background:' + CORES[f.cor] + '"></span>' + esc(f.rede) + '<small>' + esc(f.cor + ', ~' + f.comp + ' cm · ' + (f.porque === 'barra' ? 'perna de diodo' : f.camada === 'cima' ? 'por cima' : 'por baixo')) + '</small></td></tr>';
+        '<td><span class="cor" style="background:' + CORES[f.cor] + '"></span>' + esc(f.rede) + '<small>' + esc(f.cor + ', ~' + f.comp + ' cm' + (f.porque === 'barra' ? ' · perna de diodo' : '')) + '</small></td></tr>';
     }
   }
   h += '</tbody></table></div>';
   return h + '</section>';
-}
-function camTxt(f) {
-  if (f.porque === 'barra') return 'por baixo: pernas dos diodos emendadas (barra da linha)';
-  if (f.camada !== 'cima') return 'por baixo, de pino a pino';
-  return 'por cima; desce na ' + furo(f.passagens[0]) + ' e na ' + furo(f.passagens[1]) + ', e cada ponta é soldada por baixo no pino ao lado';
 }
 function selDef(id, focar) {
   const svg = $('svgTudo');
@@ -767,7 +754,7 @@ function selDef(id, focar) {
   const ok = feitos.has(id);
   info.innerHTML = '<label class="sw2"><input type="checkbox" data-feito="' + id + '"' + (ok ? ' checked' : '') + '> feito</label>' +
     '<b>Fio ' + f.id + '</b> <span class="cor" style="background:' + CORES[f.cor] + '"></span>' + esc(f.rede) + ' <small>(' + esc(f.cor + ', ~' + f.comp + ' cm') + ')</small>' +
-    '<div><small>' + esc(camTxt(f)) + '</small></div>' +
+    (f.porque === 'barra' ? '<div><small>pernas dos diodos emendadas (barra da linha)</small></div>' : '') +
     '<div class="ptos"><div><small>de</small>' + esc(f.txt[0]) + '<small>' + furo(f.de) + '</small></div><div><small>para</small>' + esc(f.txt[1]) + '<small>' + furo(f.para) + '</small></div></div>';
   if (focar) { const g = svg.querySelector('.w' + id); if (g) vista.foca(g, 1.25); }
 }
@@ -828,12 +815,6 @@ $('tabs').addEventListener('click', (e) => {
 $('main').addEventListener('click', (e) => {
   const z = e.target.closest('button[data-z]');
   if (z && vista) vista[z.dataset.z]();
-  const cb = e.target.closest('button[data-cam]');
-  if (cb) {
-    document.querySelectorAll('#camadas button').forEach((b) => b.classList.toggle('on', b === cb));
-    const k = cb.dataset.cam;
-    $('estCamada').textContent = k ? '#svgTudo [data-c]:not([data-c="' + k + '"]){display:none}' : '';
-  }
   const et = e.target.closest('button[data-et]');
   if (et) {
     const n = +et.dataset.et;

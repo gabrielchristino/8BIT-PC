@@ -2,7 +2,7 @@
 // Lê o netlist (o exportado pelo KiCad e normalizado pelo verificador, ou o
 // hardware/projeto.json) e simula cada CI pelo seu comportamento lógico:
 // portas, flip-flops, contadores, EEPROMs com o conteúdo gerado pelo emulador
-// a RAM 62256 e o LCD com o mesmo modelo HD44780 do emulador.
+// e os dois LCDs (a tela e a RAM) com o mesmo modelo HD44780 do emulador.
 //
 // Modelo de tempo: atraso zero, em ondas (delta cycles). Numa onda, todas as
 // peças afetadas leem as redes como estavam no começo da onda e só depois as
@@ -188,9 +188,9 @@ class Sim {
   }
 
   valor(prefixo, n) { let x = 0; for (let i = 0; i < n; i++) x |= this.val[this.netId.get(prefixo + i)] << i; return x; }
-  get passo() { return this.valor('STEP', 3); }
+  get passo() { return this.valor('STEP', 4); }
   estado() {
-    return { bank: this.valor('BANK', 8), PC: this.valor('PC', 8), A: this.valor('RA', 8), MAR: this.valor('MAR', 8),
+    return { bank: this.valor('BANK', 8), PC: this.valor('PC', 8), A: this.valor('RA', 8),
       C: this.val[this.netId.get('FLAG_C')], Z: this.val[this.netId.get('FLAG_Z')] };
   }
   lcd(n) { return this.parts.find((p) => p.ref === 'LCD' + n).st.lcd; }
@@ -319,6 +319,17 @@ const MODELOS = {
       for (let i = 0; i < 8; i++) s.out(p, 'Q' + i, (p.st.q >> i) & 1);
     },
   },
+  // S1 = S0 = 1 carrega os I/O na subida de CP (saídas desligadas); 00 guarda
+  '74HC299': {
+    init(p, s) { p.st.q = rnd(s, 256); },
+    eval(s, p) {
+      const s0 = s.v(p, 'S0'), s1 = s.v(p, 'S1');
+      if (s.rising(p, 'CP') && s0 && s1) p.st.q = s.bus(p, 'IO', 8);
+      if (!s.v(p, '~MR')) p.st.q = 0;
+      const en = !s.v(p, '~OE1') && !s.v(p, '~OE2') && !(s0 && s1);
+      for (let i = 0; i < 8; i++) s.out(p, 'IO' + i, en ? (p.st.q >> i) & 1 : null);
+    },
+  },
   '74HCT574': {
     init(p, s) { p.st.q = rnd(s, 256); },
     eval(s, p) {
@@ -406,7 +417,7 @@ const MODELOS = {
 // Conteúdo das EEPROMs a partir do emulador
 function conteudoPadrao(rom) {
   const mc = PC.buildMicrocode(), alu = PC.buildAlu();
-  return { U12: rom.slice(0, 32768), U13: rom.slice(32768), U6: mc.roms[0], U7: mc.roms[1], U19: alu.lo, U20: alu.hi };
+  return { U12: rom.slice(0, 32768), U13: rom.slice(32768), U6: mc.roms[0], U7: mc.roms[1], U17: alu.lo, U18: alu.hi };
 }
 
 module.exports = { Sim, MODELOS, conteudoPadrao };

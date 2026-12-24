@@ -7,40 +7,44 @@
 //    barramento e devolvem o resultado direto ao registrador A, com as flags;
 //  - a operação da ALU e os pinos RS e RW do LCD vêm direto dos 4 bits baixos
 //    do registrador de instrução, por isso os opcodes ficam em linhas de 16;
-//  - a RAM é uma 62256 com um ponteiro de 8 bits (MAR) que conta sozinho;
+//  - a RAM é o segundo LCD (80 bytes da DDRAM + 64 da CGRAM); o ponteiro é o
+//    contador de endereço dele, e um endereço de RAM é o próprio comando que o
+//    posiciona (0x80 | DDRAM ou 0x40 | CGRAM);
+//  - o registrador B (74HCT574) guarda um byte lido do LCD de RAM para saltos
+//    e ponteiros, porque o LCD solta o barramento antes de o PC carregar;
 //  - o teclado é lido por software: A escolhe a linha, as colunas vêm no
-//    barramento; o banco é carregado direto do barramento;
-//  - a célula 0xFF da RAM é rascunho do LJMP e do CALL.
+//    barramento; o banco é carregado direto do barramento.
 (function (root) {
   'use strict';
 
   // ---------------------------------------------------------------------
   // Sinais de controle (nomes lógicos). As 2 EEPROMs de microcódigo
-  // entregam 16 bits; os pulsos E, MW, WR e LI saem codificados em 3 bits
+  // entregam 16 bits; os pulsos E, E2, WR, LI e KO saem codificados em 3 bits
   // (P0-P2) e um 74HC138 os separa na fase S1.
   // ---------------------------------------------------------------------
   const SIGNALS = [
     ['RO', 'EEPROM de programa → barramento'],
-    ['MO', 'RAM → barramento'],
     ['AO', 'Registrador A → barramento'],
-    ['KO', 'Teclado → barramento (linha escolhida pelos 3 bits baixos de A)'],
     ['LO', 'Registrador de retorno L → barramento'],
+    ['BO', 'Registrador B → barramento'],
     ['AI', 'ALU → registrador A e flags'],
     ['II', 'Barramento → registrador de instrução'],
     ['J', 'Barramento → contador de programa (salto)'],
-    ['MI', 'Barramento → ponteiro da RAM (MAR)'],
     ['BK', 'Barramento → banco'],
+    ['BI', 'Barramento → registrador B (no fim de S1)'],
     ['CE', 'Contador de programa + 1'],
-    ['MC', 'Ponteiro da RAM + 1'],
     ['SR', 'Fim da instrução (zera o passo)'],
-    ['E', 'Pulso de enable do LCD (RS = IR0, RW = IR1)'],
-    ['MW', 'Pulso de gravação na RAM'],
+    ['E', 'Pulso de enable do LCD da tela (RS = IR0, RW = IR1)'],
+    ['E2', 'Pulso de enable do LCD de RAM (RS = RS2, RW = RW2)'],
     ['WR', 'Pulso de gravação na EEPROM de programa'],
     ['LI', 'Contador de programa → registrador L'],
+    ['KO', 'Pulso do teclado: linha escolhida pelos 3 bits baixos de A → colunas no barramento'],
+    ['RS2', 'RS do LCD de RAM (0 = comando/ponteiro, 1 = dado)'],
+    ['RW2', 'RW do LCD de RAM (1 = leitura)'],
   ];
   const S = {};
   SIGNALS.forEach(([n], i) => { S[n] = 1 << i; });
-  const PULSES = ['E', 'MW', 'WR', 'LI'];   // código 1, 2, 3 e 4 no 74HC138
+  const PULSES = ['E', 'E2', 'WR', 'LI', 'KO'];   // códigos 1 a 5 no 74HC138
 
   function sig(list) {
     return list.split(/\s+/).filter(Boolean).reduce((acc, n) => {
@@ -149,7 +153,8 @@
   // ---------------------------------------------------------------------
   const FETCH = 'RO II CE';
   const VECTOR = 3; // bytes reservados no começo de cada banco para o vetor de partida
-  const SCRATCH = 0xFF; // célula da RAM usada pelo LJMP e pelo CALL
+  // LCD de RAM: comando (posiciona o ponteiro), gravação e leitura de dado
+  const C2 = 'E2', DW = 'E2 RS2', DR = 'E2 RS2 RW2';
   const NOPS = 0x40;
   const ISA = new Array(NOPS);
   const BY_NAME = {};
@@ -173,47 +178,48 @@
   jc(0x0A, 'JNC', (f) => !f.C, 'Salta se C = 0 (depois de CPI: A < n)');
   jc(0x0B, 'JZ', (f) => f.Z, 'Salta se Z = 1 (resultado zero / iguais)');
   jc(0x0C, 'JNZ', (f) => !f.Z, 'Salta se Z = 0');
-  I(0x0D, 'PTRI', ['n'], ['RO MI', 'CE SR'], 'Ponteiro da RAM ← n');
+  I(0x0D, 'PTRI', ['n'], ['RO ' + C2 + ' CE SR'], 'Ponteiro da RAM ← n (também serve de comando ao LCD de RAM)');
   I(0x0E, 'LDI', ['n'], ['RO AI CE SR'], 'A ← n');
-  I(0x0F, 'STNI', ['n'], ['RO MW CE MC SR'], 'RAM[ponteiro] ← n; ponteiro avança');
-  // Linha 1: RAM
-  aluRow(0x10, ['ADD', 'ADC', 'SUB', 'SBC', 'XOR', 'AND', 'CMP', null, null, 'OR'], ['m'], ['RO MI', 'MO AI CE SR'],
+  I(0x0F, 'STAT2', [], [C2 + ' RW2 AI SR'], 'A ← ocupado (bit 7) e posição do ponteiro do LCD de RAM');
+  // Linha 1: RAM (m é o comando que posiciona o ponteiro: r(n) ou cg(n))
+  aluRow(0x10, ['ADD', 'ADC', 'SUB', 'SBC', 'XOR', 'AND', 'CMP', null, null, 'OR'], ['m'], ['RO ' + C2 + ' CE', DR + ' AI SR'],
     ['ADD', 'ADC', 'SUB', 'SBC', 'XOR', 'AND', 'CMP', null, null, 'OR']);
-  I(0x17, 'STA', ['m'], ['RO MI', 'AO MW CE SR'], 'RAM[m] ← A');
-  I(0x18, 'SVL', ['m'], ['RO MI', 'LO MW CE SR'], 'RAM[m] ← L (para aninhar chamadas)');
-  I(0x1A, 'PTRM', ['m'], ['RO MI', 'MO MI CE SR'], 'Ponteiro da RAM ← RAM[m]');
-  I(0x1B, 'RETM', ['m'], ['RO MI', 'MO J SR'], 'Volta para o endereço guardado em RAM[m]');
-  I(0x1C, 'JBM', ['m'], ['RO MI', 'MO BK MC', 'MO J SR'], 'Salta para o banco RAM[m], endereço RAM[m+1]');
-  I(0x1E, 'LDA', ['m'], ['RO MI', 'MO AI CE SR'], 'A ← RAM[m]');
-  // Programas gravados pelo próprio PC: quatro... três células seguidas da RAM,
-  // a partir do ponteiro: banco, byte e banco de volta. Continua logo depois.
+  I(0x17, 'STA', ['m'], ['RO ' + C2 + ' CE', 'AO ' + DW + ' SR'], 'RAM[m] ← A');
+  I(0x18, 'SVL', ['m'], ['RO ' + C2 + ' CE', 'LO ' + DW + ' SR'], 'RAM[m] ← L (para aninhar chamadas)');
+  I(0x1A, 'PTRM', ['m'], ['RO ' + C2 + ' CE', DR + ' BI', 'BO ' + C2 + ' SR'], 'Ponteiro da RAM ← RAM[m] (usa B; A fica)');
+  I(0x1B, 'RETM', ['m'], ['RO ' + C2, DR + ' BI', 'BO J SR'], 'Volta para o endereço guardado em RAM[m] (usa B)');
+  I(0x1C, 'JBM', ['m'], ['RO ' + C2, DR + ' BK', DR + ' BI', 'BO J SR'], 'Salta para o banco RAM[m], endereço RAM[m+1] (usa B)');
+  I(0x1D, 'STNI', ['n'], ['RO ' + DW + ' CE SR'], 'RAM[ponteiro] ← n; ponteiro avança');
+  I(0x1E, 'LDA', ['m'], ['RO ' + C2 + ' CE', DR + ' AI SR'], 'A ← RAM[m]');
+  // Programas gravados pelo próprio PC: três células seguidas da RAM, a
+  // partir do ponteiro: banco, byte e banco de volta. Continua logo depois.
   // Depois de gravar, a EEPROM fica uns 10 ms sem poder ser lida: quem grava
   // num chip espera rodando no outro (veja a IDE em programas.asm).
-  I(0x1F, 'LER', [], ['LI', 'MO BK MC', 'MO J MC', 'RO AI', 'MO BK', 'LO J SR'],
-    'A ← EEPROM[RAM[p]:RAM[p+1]]; volta para o banco RAM[p+2]');
+  I(0x1F, 'LER', [], ['LI', DR + ' BK', DR + ' BI', 'BO J', 'RO AI', DR + ' BK', 'LO J SR'],
+    'A ← EEPROM[RAM[p]:RAM[p+1]]; volta para o banco RAM[p+2] (usa B)');
   // Linha 2: sem operando
   I(0x20, 'NOP', [], ['SR'], 'Não faz nada');
   I(0x21, 'RET', [], ['LO J SR'], 'Volta da sub-rotina');
-  I(0x22, 'PTR', [], ['AO MI SR'], 'Ponteiro da RAM ← A');
-  I(0x23, 'STN', [], ['AO MW MC SR'], 'RAM[ponteiro] ← A; ponteiro avança');
-  I(0x24, 'GRV', [], ['LI', 'MO BK MC', 'MO J MC', 'AO WR', 'MO BK', 'LO J SR'],
-    'EEPROM[RAM[p]:RAM[p+1]] ← A; volta para o banco RAM[p+2]');
-  I(0x26, 'CPN', [], ['MO AI MC SR'], 'Compara A com RAM[ponteiro] (só flags); ponteiro avança');
+  I(0x22, 'PTR', [], ['AO ' + C2 + ' SR'], 'Ponteiro da RAM ← A (A é um comando: 0x80|endereço ou 0x40|endereço)');
+  I(0x23, 'STN', [], ['AO ' + DW + ' SR'], 'RAM[ponteiro] ← A; ponteiro avança');
+  I(0x24, 'GRV', [], ['LI', DR + ' BK', DR + ' BI', 'BO J', 'AO WR', DR + ' BK', 'LO J SR'],
+    'EEPROM[RAM[p]:RAM[p+1]] ← A; volta para o banco RAM[p+2] (usa B)');
+  I(0x26, 'CPN', [], [DR + ' AI SR'], 'Compara A com RAM[ponteiro] (só flags); ponteiro avança');
   I(0x27, 'ASL', [], ['AI SR'], 'A ← A × 2 (C = bit que saiu)');
   I(0x28, 'ROL', [], ['AI SR'], 'A ← A × 2 + C (C = bit que saiu)');
   I(0x2A, 'SHR', [], ['AI SR'], 'A ← A ÷ 2 (C = bit que saiu)');
   I(0x2B, 'ROR', [], ['AI SR'], 'A ← A ÷ 2 + 128 × C (C = bit que saiu)');
   I(0x2C, 'NOT', [], ['AI SR'], 'A ← not A');
   I(0x2D, 'HLT', [], ['LI', 'LO AI', 'AO J SR'], 'Para: fica saltando para si mesma (usa A)');
-  I(0x2E, 'LDN', [], ['MO AI MC SR'], 'A ← RAM[ponteiro]; ponteiro avança');
+  I(0x2E, 'LDN', [], [DR + ' AI SR'], 'A ← RAM[ponteiro]; ponteiro avança');
   I(0x2F, 'KEY', [], ['KO AI SR'], 'A ← colunas da linha A do teclado (bit em 0 = tecla apertada)');
   // Linha 3: LCD, saltos longos e chamadas
   I(0x30, 'OUTC', [], ['AO E SR'], 'Envia A como comando ao LCD');
   I(0x31, 'OUT', [], ['AO E SR'], 'Escreve o caractere A no LCD');
   I(0x34, 'CMD1', ['n'], ['RO E CE SR'], 'Envia o comando n ao LCD');
   I(0x35, 'PRT', ['n'], ['RO E CE SR'], 'Escreve o caractere n no LCD');
-  I(0x36, 'LJMP', ['b', 'a'], ['MI', 'RO MW CE', 'RO J', 'MO BK SR'], 'Salta para outro banco (usa RAM[FF] e o ponteiro)');
-  I(0x37, 'CALL', ['a'], ['MI', 'RO MW CE', 'LI', 'MO J SR'], 'Chama sub-rotina (1 nível; usa RAM[FF] e o ponteiro)');
+  I(0x36, 'LJMP', ['b', 'a'], ['RO BI CE', 'RO J', 'BO BK SR'], 'Salta para outro banco (usa B)');
+  I(0x37, 'CALL', ['a'], ['RO BI CE', 'LI', 'BO J SR'], 'Chama sub-rotina (1 nível; usa B)');
   I(0x3E, 'STAT1', [], ['E AI SR'], 'A ← ocupado (bit 7) e posição do cursor do LCD');
   I(0x3F, 'IN1', [], ['E AI SR'], 'A ← caractere sob o cursor do LCD; cursor avança');
 
@@ -224,7 +230,7 @@
     const opn = ALU_OPS[ins.op & 15];
     if (all.some((s) => /\bAI\b/.test(s))) {
       const loads = all.filter((s) => /\bAI\b/.test(s));
-      const fromBus = loads.some((s) => /\b(RO|MO|KO|LO|E)\b/.test(s));
+      const fromBus = loads.some((s) => /\b(RO|BO|KO|LO|E|RW2)\b/.test(s));
       if (ins.m === 'HLT') { if (opn !== 'DECB') throw new Error('HLT precisa da operação DECB'); }
       else if (fromBus && UNARY.has(opn)) throw new Error(ins.m + ': operação ' + opn + ' ignora o barramento');
       else if (!fromBus && !UNARY.has(opn)) throw new Error(ins.m + ': operação ' + opn + ' sem barramento');
@@ -238,38 +244,40 @@
 
   // ---------------------------------------------------------------------
   // Geração do microcódigo (o mesmo conteúdo das 2 EEPROMs)
-  // Endereço: A0-A2 passo, A3 C, A4 Z, A5-A12 opcode
+  // Endereço: A0-A2 passo, A3 C, A4 Z, A5-A12 opcode, A13 bit 3 do passo
   // ---------------------------------------------------------------------
   function microAddr(op, step, C, Z) {
-    return (op << 5) | (Z << 4) | (C << 3) | step;
+    return ((step & 8) << 10) | (op << 5) | (Z << 4) | (C << 3) | (step & 7);
   }
   const INVALID = ['SR'];   // byte que não é instrução: passa adiante (0xFF apagado)
   function buildMicrocode() {
-    const words = new Uint32Array(1 << 13);
+    const words = new Uint32Array(1 << 14);
     for (let op = 0; op < 256; op++) {
       const ins = ISA[op];
       for (let f = 0; f < 4; f++) {
         const C = f & 1, Z = (f >> 1) & 1;
         const steps = ins ? (typeof ins.steps === 'function' ? ins.steps({ C, Z }) : ins.steps) : INVALID;
         const all = [FETCH].concat(steps);
-        if (all.length > 8) throw new Error(ins.m + ': mais de 8 passos');
-        for (let st = 0; st < 8; st++) {
+        if (all.length > 16) throw new Error(ins.m + ': mais de 16 passos');
+        for (let st = 0; st < 16; st++) {
           // passos depois do fim: zeram o passo (não acontecem)
           words[microAddr(op, st, C, Z)] = st < all.length ? sig(all[st]) : sig('SR');
         }
       }
     }
     const roms = [0, 1].map(() => new Uint8Array(32768).fill(0));
-    const phys = new Uint32Array(1 << 13);
+    const phys = new Uint32Array(1 << 14);
     for (let a = 0; a < words.length; a++) {
       const w = words[a];
       const pulses = PULSES.filter((p) => w & S[p]);
       if (pulses.length > 1) throw new Error('Dois pulsos no mesmo passo: ' + pulses.join(' e '));
-      const drv = ['RO', 'MO', 'AO', 'KO', 'LO'].filter((d) => w & S[d]);
+      const drv = ['RO', 'AO', 'KO', 'LO', 'BO'].filter((d) => w & S[d]);
+      if ((w & S.E2) && (w & S.RW2)) drv.push('LCD de RAM');
       if (drv.length > 1) throw new Error('Dois no barramento: ' + drv.join(' e '));
-      if ((w & S.RO) && (w & S.MI) && (w & (S.CE | S.J))) throw new Error('MI com RO e o PC mudando no mesmo passo: o dado da EEPROM muda junto');
+      if ((w & (S.RS2 | S.RW2)) && !(w & S.E2)) throw new Error('RS2/RW2 sem E2');
+      if ((w & S.E2) && (w & S.RW2) && (w & S.J)) throw new Error('Salto com dado do LCD de RAM: o PC carrega em S3, quando o LCD já soltou o barramento (passe por B)');
+      if ((w & S.BI) && (w & S.BO)) throw new Error('BI com BO');
       if ((w & S.WR) && (w & S.RO)) throw new Error('WR precisa do barramento dirigido por outro');
-      if ((w & S.E) && (w & S.MW)) throw new Error('E e MW no mesmo passo');
       const p = phys[a] = physicalWord(w);
       roms[0][a] = p & 255;
       roms[1][a] = (p >> 8) & 255;
@@ -284,12 +292,12 @@
   // ---------------------------------------------------------------------
   const pcode = (w) => PULSES.reduce((acc, p, i) => (w & S[p] ? i + 1 : acc), 0);
   const HW_BITS = [
-    ['RO_N', (w) => !(w & S.RO)], ['MO_N', (w) => !(w & S.MO)], ['AO_N', (w) => !(w & S.AO)],
-    ['KO_N', (w) => !(w & S.KO)], ['LO_N', (w) => !(w & S.LO)], ['AI_N', (w) => !(w & S.AI)],
-    ['II_N', (w) => !(w & S.II)], ['J_N', (w) => !(w & S.J)],
-    ['MI_N', (w) => !(w & S.MI)], ['BK_N', (w) => !(w & S.BK)], ['CE', (w) => w & S.CE],
-    ['MC', (w) => w & S.MC], ['SR_N', (w) => !(w & S.SR)],
+    ['RO_N', (w) => !(w & S.RO)], ['AO_N', (w) => !(w & S.AO)], ['LO_N', (w) => !(w & S.LO)],
+    ['BO_N', (w) => !(w & S.BO)], ['AI_N', (w) => !(w & S.AI)], ['II_N', (w) => !(w & S.II)],
+    ['J_N', (w) => !(w & S.J)], ['BK_N', (w) => !(w & S.BK)],
+    ['BI', (w) => w & S.BI], ['CE', (w) => w & S.CE], ['SR_N', (w) => !(w & S.SR)],
     ['P0', (w) => pcode(w) & 1], ['P1', (w) => pcode(w) & 2], ['P2', (w) => pcode(w) & 4],
+    ['RS2', (w) => w & S.RS2], ['RW2', (w) => w & S.RW2],
   ];
   function physicalWord(w) {
     let p = 0;
@@ -521,12 +529,12 @@
       this.mc = buildMicrocode();
       this.alu = buildAlu();
       this.rom = new Uint8Array(65536); // chip do sistema (bancos 0-127) + chip novo (128-255)
-      this.ram = new Uint8Array(256);
       this.livre = 0; this.catalogo = -1;   // bancos do sistema que não podem ser gravados (load com os símbolos)
       this.romBusy = [0, 0];
       this.warnings = [];
       this.onWarn = null;
       this.lcd1 = new HD44780('LCD', (m) => this.warn(m));
+      this.lcd2 = new HD44780('LCD de RAM', (m) => this.warn(m));
       this.freq = 10000;
       this.turbo = false;
       this.randomPowerOn = true;
@@ -548,17 +556,17 @@
     // o resto começa com lixo (randomPowerOn = false zera tudo, para depurar).
     reset() {
       const r = (n) => (this.randomPowerOn ? (Math.random() * n) | 0 : 0);
-      this.A = r(256); this.IR = r(256); this.PC = 0; this.L = r(256); this.MAR = r(256);
+      this.A = r(256); this.IR = r(256); this.PC = 0; this.L = r(256); this.B = r(256);
       this.bank = r(256);
-      for (let i = 0; i < 256; i++) this.ram[i] = r(256);
       this.romBusy = [0, 0]; this.C = r(2); this.Z = r(2);
       this.step = 0; this.halted = false; this.bus = 0; this.ctrl = 0; this.drivers = '';
       this.cycles = 0; this.instructions = 0; this.time = 0; this.instrPC = 0;
       this.kbd = new Uint8Array(8);    // 1 = tecla apertada (linha, bit da coluna)
       this.keyQueue = []; this.keyNow = null; this.idleScans = 0;
-      this.ramFault = null;   // testes: {addr, mask} inverte bits ao gravar nessa célula
+      this.ramFault = null;   // testes: {addr, mask} inverte bits ao gravar nessa célula (addr = r(n) ou cg(n))
       this.warnings.length = 0;
       this.lcd1.reset();
+      this.lcd2.reset();
     }
     // Fila de teclas: cada uma fica apertada até o programa ler a linha dela
     // algumas vezes (e pelo menos 30 ms), e depois solta do mesmo jeito.
@@ -612,24 +620,30 @@
           bus ^= 0x80;
         }
       }
-      if (c & S.MO) { drivers.push('RAM'); bus = this.ram[this.MAR]; }
       if (c & S.AO) { drivers.push('A'); bus = this.A; }
       if (c & S.KO) { drivers.push('Teclado'); bus = this.keyScan(this.A & 7); }
       if (c & S.LO) { drivers.push('L'); bus = this.L; }
+      if (c & S.BO) { drivers.push('B'); bus = this.B; }
       if ((c & S.E) && rw) { drivers.push('LCD'); bus = this.lcd1.read(rs, t, this.turbo); }
+      if ((c & S.E2) && (c & S.RW2)) { drivers.push('LCD de RAM'); bus = this.lcd2.read((c & S.RS2) ? 1 : 0, t, this.turbo); }
       if (drivers.length > 1) this.warn('Conflito no barramento: ' + drivers.join(' e ') + ' ao mesmo tempo');
       const op = this.IR & 15;
-      const usesBus = (c & (S.II | S.J | S.BK | S.MW | S.WR)) || ((c & S.E) && !rw) ||
+      const usesBus = (c & (S.II | S.J | S.BK | S.BI | S.WR)) || ((c & S.E) && !rw) || ((c & S.E2) && !(c & S.RW2)) ||
         ((c & S.AI) && !UNARY.has(ALU_OPS[op]));
       if (bus === null) {
-        bus = 0xFF;   // resistores do barramento (o LJMP e o CALL usam isso de propósito com MI)
+        bus = 0xFF;   // resistores do barramento
         if (usesBus) this.warn('Leitura do barramento sem ninguém dirigindo (pull-ups dão 0xFF)');
       }
       this.bus = bus; this.drivers = drivers.join(',');
 
       // Fase S1: pulsos (o LCD trava o dado na descida de E)
       if ((c & S.E) && !rw) this.lcd1.write(rs, bus, t, this.turbo);
-      if (c & S.MW) this.ram[this.MAR] = (this.ramFault && this.ramFault.addr === this.MAR) ? bus ^ this.ramFault.mask : bus;
+      if ((c & S.E2) && !(c & S.RW2)) {
+        const rs2 = (c & S.RS2) ? 1 : 0;
+        const f = this.ramFault;
+        this.lcd2.write(rs2, (rs2 && f && f.addr === this.ramAddr()) ? bus ^ f.mask : bus, t, this.turbo);
+      }
+      if (c & S.BI) this.B = bus;
       if (c & S.LI) this.L = this.PC;
       if (c & S.WR) {
         const chip = this.bank >> 7;
@@ -647,23 +661,24 @@
       }
       if (c & S.II) this.IR = bus;
       if (c & S.BK) this.bank = bus;
-      // Começo de S3 (PCLK): PC e ponteiro da RAM
+      // Começo de S3 (PCLK): PC
       if (c & S.J) this.PC = bus;
       else if (c & S.CE) this.PC = (this.PC + 1) & 255;
-      if (c & S.MI) this.MAR = bus;
-      else if (c & S.MC) this.MAR = (this.MAR + 1) & 255;
 
       if (c & S.SR) { this.step = 0; this.instructions++; }
       else {
         this.step++;
-        if (this.step > 7) { this.warn('Instrução passou de 8 passos sem SR'); this.step = 0; }
+        if (this.step > 15) { this.warn('Instrução passou de 16 passos sem SR'); this.step = 0; }
       }
       this.cycles++;
       this.time += 1 / this.freq;
       return true;
     }
+    // Endereço da RAM para onde o ponteiro aponta, no formato de r(n)/cg(n)
+    ramAddr() { const l = this.lcd2; return l.cg ? 0x40 | (l.ac & 63) : 0x80 | (l.ac & 127); }
+    ramAt(a) { return a & 0x80 ? this.lcd2.ddram[a & 127] : this.lcd2.cgram[a & 63]; }
     run(n) { for (let i = 0; i < n && !this.halted; i++) this.clock(); }
-    runInstruction() { let guard = 16; do { this.clock(); } while (this.step !== 0 && --guard); }
+    runInstruction() { let guard = 32; do { this.clock(); } while (this.step !== 0 && --guard); }
   }
 
   // ---------------------------------------------------------------------
@@ -671,17 +686,18 @@
   // ---------------------------------------------------------------------
   function lfsr(seed, n) { let x = seed & 255; for (let i = 0; i < n; i++) { x = (x << 1); if (x & 256) x ^= 0x11D; x &= 255; } return x; }
   const FUNCS = {
-    // RAM: cg(n) = células 0-63 (variáveis do sistema), r(n) = células 64-143 (dados dos programas)
-    r: (n) => { if (n < 0 || n > 79) throw new Error('r(' + n + ') fora de 0..79'); return 64 + n; },
+    // RAM = LCD de RAM: r(n) = célula n da DDRAM na ordem da tela (0..79), cg(n) = byte n da CGRAM.
+    // O valor é o comando que posiciona o ponteiro.
+    r: (n) => { if (n < 0 || n > 79) throw new Error('r(' + n + ') fora de 0..79'); return 0x80 | (ROW_ADDR[(n / 20) | 0] + (n % 20)); },
     pos: (row, col) => { if (row < 0 || row > 3 || col < 0 || col > 19) throw new Error('pos fora da tela'); return 0x80 | (ROW_ADDR[row] + col); },
-    cg: (n) => { if (n < 0 || n > 63) throw new Error('cg(' + n + ') fora de 0..63'); return n; },
+    cg: (n) => { if (n < 0 || n > 63) throw new Error('cg(' + n + ') fora de 0..63'); return 0x40 | n; },
     lfsr,
   };
 
   function assemble(src) {
     const errors = [];
     const lines = src.split(/\r?\n/);
-    const symbols = { NOPS, VECTOR, SCRATCH };
+    const symbols = { NOPS, VECTOR };
     ISA.forEach((ins) => { symbols['OP_' + ins.m] = ins.op; });
     const items = []; // {line, addr, kind, ...}
     let addr = 0, bank = 0, auto = 0;
@@ -734,6 +750,9 @@
         // EEPROM[ROM_TB:ROM_TA] ← A, pela rotina "grava" do sistema (espera o fim da gravação)
         case 'GRAVA': out.push(['STA', ['ROM_V']], ...expand('FCALL', ['grava'], ln)); break;
         case 'DELAY': { const l = L(); out.push(['LDI', [args[0] || '10']], ['__LABEL', [l]], ['SUI', ['1']], ['JNZ', [l]]); break; }
+        // LCD de RAM: o comando é o próprio PTRI; CLS2 enche a DDRAM com espaços (0x20)
+        case 'CMD2': out.push(['PTRI', args]); break;
+        case 'CLS2': { const l = L(); out.push(['PTRI', ['1']], ['LDI', ['12']], ['__LABEL', [l]], ['SUI', ['1']], ['JNZ', [l]]); break; }
         case 'CLS1': { const l = L(); out.push(['CMD1', ['1']], ['LDI', ['12']], ['__LABEL', [l]], ['SUI', ['1']], ['JNZ', [l]]); break; }
         default: out.push([mn, args]);
       }
@@ -747,7 +766,7 @@
       if (!s) return;
       let m;
       while ((m = /^([A-Za-z_][\w.]*)\s*:\s*/.exec(s))) {
-        if (symbols[m[1]] !== undefined && !/^(OP_|NOPS$|VECTOR$|SCRATCH$)/.test(m[1])) errors.push({ line: ln, msg: 'Rótulo repetido: ' + m[1] });
+        if (symbols[m[1]] !== undefined && !/^(OP_|NOPS$|VECTOR$)/.test(m[1])) errors.push({ line: ln, msg: 'Rótulo repetido: ' + m[1] });
         symbols[m[1]] = addr;
         s = s.slice(m[0].length);
       }
@@ -890,7 +909,7 @@
   function hex(v, n) { return (v >>> 0).toString(16).toUpperCase().padStart(n || 2, '0'); }
 
 
-  const api = { SIGNALS, S, PULSES, HW_BITS, T_WRITE, physicalWord, VECTOR, SCRATCH, NOPS, ISA, BY_NAME, buildMicrocode, microAddr,
+  const api = { SIGNALS, S, PULSES, HW_BITS, T_WRITE, physicalWord, VECTOR, NOPS, ISA, BY_NAME, buildMicrocode, microAddr,
     ALU_OPS, UNARY, aluFunc, buildAlu, aluRoms, HD44780, ROW_ADDR, Machine, assemble, evaluate, romGlyph, KEYS, K, KEY_WHERE,
     buildKeyTable, SHIFT_POS, FN_POS, lfsr, hex, FETCH, sig };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -1,14 +1,17 @@
 # PC 74xx mini
 
-Computador de 8 bits com 22 CIs em 5 protoboards (mais uma para o gravador).
-Tem um LCD 20x4 HD44780 como tela, um teclado QWERTY de 38 teclas lido pelo
-próprio programa, 256 bytes de RAM (62256) e programas em duas EEPROMs 28C256,
+Computador de 8 bits com 20 CIs em 5 protoboards (mais uma para o gravador).
+Tem dois LCDs 20x4 HD44780: um é a tela e o outro é a RAM (80 bytes na tela
+e 64 nas figuras, a CGRAM), então dá para ver os programas guardando dados.
+Tem também um teclado QWERTY de 38 teclas lido pelo próprio programa e
+programas em duas EEPROMs 28C256,
 divididos em bancos de 256 bytes. A ALU e o microcódigo também ficam em
 EEPROMs. A IDE do menu cria e altera os programas em mnemônicos, e o próprio
 computador grava na EEPROM, sem PC.
 
-O projeto original, com 45 chips, 10 protoboards e dois LCDs (um deles usado
-como RAM), está na branch `pc74xx`. A Rev. 9 (VGA, 74ACT, PCB) ficou na branch
+O projeto original, com 45 chips e 10 protoboards, está na branch `pc74xx`.
+A primeira versão do mini, com 22 chips e uma RAM 62256 no lugar do segundo
+LCD, está no commit `cf52640` desta branch. A Rev. 9 (VGA, 74ACT, PCB) ficou na branch
 `archive/rev9-main-2026-12-23` e na tag `rev9-final`.
 
 ## Pastas
@@ -23,14 +26,14 @@ como RAM), está na branch `pc74xx`. A Rev. 9 (VGA, 74ACT, PCB) ficou na branch
 | `montagem/` | Guia de montagem: arrumação das protoboards na mesa, posição de cada peça e cada fio, inclusive do gravador (`hardware/montagem.py` gera e confere com o esquema) |
 | `gravador/` | Gravador das EEPROMs: programa do Arduino Nano (`gravador.ino`) e `gravar.py`, que manda um `.bin` pelo USB e confere |
 
-## Os 22 chips
+## Os 20 chips
 
 | Protoboard | Chips |
 |---|---|
 | Relógio | 74HC14 (oscilador, botões, inversores), 74HCT74 (fases), 74HC138 (pulsos), 74HC161 (passo), 74HCT377 (IR) |
 | Controle | 2 EEPROMs de microcódigo, 74HCT377 (banco), 74HCT574 (retorno L) |
-| Programa | 2× 74HC161 (PC), EEPROM do sistema, EEPROM dos programas novos, pull-ups do barramento, LCD |
-| RAM | 62256, 2× 74HC161 (ponteiro), 74HC541 (A no barramento), 74LS156 (linhas do teclado) |
+| Programa | 2× 74HC161 (PC), EEPROM do sistema, EEPROM dos programas novos, pull-ups do barramento, LCD da tela |
+| RAM | LCD de RAM, 74HC299 (registrador B), 74HC541 (A no barramento), 74LS156 (linhas do teclado) |
 | ALU | 2 EEPROMs (nibble baixo e alto), 74HCT377 (A), 74HCT377 (flags C e Z) |
 
 ## Como o circuito é testado
@@ -39,8 +42,10 @@ O GitHub Actions (`.github/workflows/pc74xx.yml`) roda tudo sem precisar de
 nada instalado no PC:
 
 1. **Emulador**: confere a ALU dividida nas duas EEPROMs, monta os programas
-   e testa menu, calculadora, notas, desenho, pontos, teste de RAM (com uma
-   célula defeituosa de propósito), a IDE e os limites de relógio. Grava os
+   e testa menu, calculadora, notas (o texto aparece no LCD de RAM), desenho
+   (com a cópia das figuras no LCD de RAM), pontos, teste de RAM (com uma
+   célula defeituosa de propósito), a IDE e os limites de relógio (até 20 kHz;
+   a 40 kHz o LCD de RAM não acompanha e o emulador avisa). Grava os
    `.bin` das 6 EEPROMs como artefato.
 2. **Esquema**: confere se `hardware/kicad/` é exatamente o que `projeto.py`
    gera e roda o ERC do KiCad 9. Depois exporta netlist, BOM, PDF e SVG.
@@ -51,8 +56,10 @@ nada instalado no PC:
    Seis defeitos plantados de propósito precisam ser detectados.
 4. **Simulação** (`simulacao/testes.js`): simula o netlist do KiCad chip por chip
    e compara com o emulador:
-   - 1500 instruções iguais na partida (banco, PC, A, ponteiro, C, Z);
-   - contas da calculadora digitadas pela matriz de teclas, com os diodos;
+   - 1500 instruções iguais na partida (banco, PC, A, C, Z) e o LCD de RAM
+     igual ao do emulador;
+   - contas da calculadora digitadas pela matriz de teclas, com os diodos, e o
+     teste dos 144 bytes do LCD de RAM;
    - partida com lixo nos registradores, na RAM e no banco;
    - a IDE digitando um programa, gravando nas duas EEPROMs e rodando com F1;
    - um fio trocado de propósito, que precisa ser percebido.
@@ -69,25 +76,36 @@ KiCad só rodam no Actions.
 
 - **Fases**: um contador Johnson (74HCT74) divide cada passo em 4 fases:
   - S0: o passo muda e o microcódigo estabiliza;
-  - S1: o 74HC138 dá um pulso: E do LCD, gravação da RAM, gravação da
-    EEPROM ou captura do retorno L (um por passo, escolhido por 3 bits);
-  - S2: A, flags, IR e banco gravam;
-  - S3: o PC e o ponteiro da RAM mudam.
-
-  Uma instrução não pode carregar o ponteiro da RAM com um byte do programa
-  (`RO MI`) no mesmo passo em que o PC muda; o construtor do microcódigo
-  confere isso.
-- **Microcódigo**: 16 bits em 2 EEPROMs. Os sinais ativos em nível baixo vão
-  gravados invertidos (`HW_BITS` em `emulador/core.js`), sem inversores.
+  - S1: o 74HC138 dá um pulso: E da tela, E do LCD de RAM, gravação da
+    EEPROM, captura do retorno L ou leitura do teclado (um por passo,
+    escolhido por 3 bits);
+  - S2: A, flags, IR, banco e B gravam;
+  - S3: o PC muda.
+- **Microcódigo**: 16 bits em 2 EEPROMs, até 16 passos por instrução (o
+  quarto bit do contador de passo vai ao A13). Os sinais ativos em nível
+  baixo vão gravados invertidos (`HW_BITS` em `emulador/core.js`), sem
+  inversores.
 - **ALU em EEPROMs**: os 4 bits baixos do opcode escolhem a operação (soma,
   subtração com e sem carry, lógicas, deslocamentos, comparação, passagem).
   A EEPROM baixa calcula os bits 0–3 e passa o carry e o "zero até aqui" para
   a alta, que dá os bits 4–7 e as flags novas. `PASS` mantém as flags, então
   carregar um valor não estraga uma comparação.
-- **RAM**: a 62256 usa só 256 bytes (A8–A14 no GND). O ponteiro é um par de
-  74HC161 que carrega do barramento ou conta. `LDA`, `STA`, `LJMP` e `CALL`
-  mexem nele (os dois últimos usam a célula 0xFF de rascunho), então o
-  ponteiro é carregado logo antes de `LDN`, `STN`, `LER` e `GRV`.
+- **RAM no LCD**: a memória de dados é o segundo HD44780. O ponteiro é o
+  contador de endereço dele, e o endereço de uma célula é o próprio comando
+  que o posiciona: `r(n)` = `0x80 | endereço na DDRAM` (n = 0–79, na ordem
+  da tela) e `cg(n)` = `0x40 | n` (CGRAM, as variáveis do sistema). RS e RW
+  vêm do microcódigo (bits `RS2` e `RW2`) e o E é um pulso do 74HC138
+  passando por um inversor livre do 74HC14. `LDA m` é `RO E2 CE` (posiciona)
+  e `E2 RS2 RW2 AI` (lê); o ponteiro avança sozinho, então `LDN`, `STN` e
+  `CPN` andam pela memória. Os caracteres 0–7 na linha 4 do LCD de RAM
+  mostram a própria CGRAM: dá para ver as variáveis do sistema mudando.
+- **Registrador B** (74HC299): o LCD só dirige o barramento durante o pulso
+  E, que acaba na borda RCLK, mas o PC carrega em S3. Saltos que vêm da RAM
+  (`RETM`, `JBM`, `LER`, `GRV`) e `PTRM` passam por B; `LJMP` e `CALL` também
+  guardam o operando em B, sem gastar RAM. O 74HC299 tem carga habilitável
+  (S0 = S1 = BI) e saída 3-state no mesmo chip.
+- **Velocidade**: cada acesso ao LCD de RAM leva 37–43 µs, então o relógio vai
+  até uns 20 kHz (o emulador avisa quando o LCD não acompanharia).
 - **Duas EEPROMs de programa**: o bit 7 do banco escolhe o chip, e as duas
   recebem o mesmo `/WE`. A do sistema (bancos 0x00–0x7F) guarda a partida, o
   menu, a IDE, a rotina do teclado (banco 19), o catálogo (banco 22) e a
@@ -95,11 +113,12 @@ KiCad só rodam no Actions.
   (0x80–0xFF) é toda de programas, menos o banco 0x80, a ponte de gravação.
   Os programas de fábrica (Calculadora, Notas, Desenho, Pontos e Teste) vêm na
   nova (`usuario.bin`), e a IDE pode alterá-los.
-- **Gravação**: `GRV` grava um byte e volta por um banco guardado na RAM. Como
+- **Gravação**: `GRV` grava um byte e volta por um banco guardado na RAM
+  (três células seguidas da CGRAM: banco, byte e banco de volta). Como
   não dá para buscar instruções num chip que está gravando (~10 ms de DATA
   polling), a espera de uma gravação na EEPROM do sistema roda na ponte
   (banco 0x80 da nova), e a de uma gravação na nova roda no sistema.
-- **Teclado por software**: `KEY` põe em nível baixo a linha escolhida pelos
+- **Teclado por software**: `KEY` (um pulso do 74HC138) põe em nível baixo a linha escolhida pelos
   3 bits baixos de A (74LS156, coletor aberto) e lê as 5 colunas direto no
   barramento. Cada tecla tem um diodo Schottky em série (coluna → tecla →
   diodo → linha): sem ele, duas teclas da mesma linha (como Shift e Fn, que
@@ -115,7 +134,7 @@ KiCad só rodam no Actions.
   `python gravador/gravar.py COM5 emulador/bins/programa.bin`, trocando a porta
   e o arquivo. Cada arquivo vai num chip: `programa.bin` → U12,
   `usuario.bin` → U13, `microcodigo0/1.bin` → U6/U7 e `alu_baixa/alta.bin`
-  → U19/U20. Marque cada chip com o nome do arquivo.
+  → U17/U18. Marque cada chip com o nome do arquivo.
 - **IDE**: menu → IDE. A lista mostra os programas do catálogo e "+ Novo"; C
   copia e A apaga. No editor cada linha é uma instrução em mnemônicos
   (`03>LDI   05`); textos seguidos aparecem juntos (`PRT  "Ola!"`). Digitar

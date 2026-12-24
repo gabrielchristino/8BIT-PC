@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lista de compras do PC 74xx mini</title>
-<meta name="claude:search" content="Lista de compras completa para montar um computador de 8 bits mínimo com 22 chips 74xx em protoboard, com um LCD 20x4. Mostra cada peça com quantidade, preço e loja, o total por loja e por categoria, e botões para copiar a lista de cada loja. Parecida com uma lista de materiais (BOM) de projeto eletrônico.">
+<meta name="claude:search" content="Lista de compras completa para montar um computador de 8 bits mínimo com 20 chips 74xx em protoboard, com dois LCDs 20x4 (um deles é a RAM). Mostra cada peça com quantidade, preço e loja, o total por loja e por categoria, e botões para copiar a lista de cada loja. Parecida com uma lista de materiais (BOM) de projeto eletrônico.">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#17191c;--panel:#22262b;--line:#343a41;--ink:#eceae4;--dim:#9aa1a9;--led:#ff3b30;--ok:#5fd38d;--warn:#ffb020}
@@ -53,8 +53,8 @@ a{color:#ffb3ad}
 </head>
 <body>
 <header class="band"><div class="wrap">
-<h1 id="titulo">O PC 74xx mini sai por cerca de R$ 506, mais o frete</h1>
-<p class="lead">Tudo para montar o computador mínimo: <span id="nchips">24</span> chips (22 do computador e 2 do gravador), um LCD 20×4, protoboards, fios, capacitores, resistores, fonte, peças do teclado e o gravador das EEPROMs. Preços conferidos em 23/12/2026; os marcados como estimativa ainda não foram conferidos na loja. Na Mult e na Proesi, valor no PIX.</p>
+<h1 id="titulo">O PC 74xx mini sai por cerca de R$ 563, mais o frete</h1>
+<p class="lead">Tudo para montar o computador mínimo: <span id="nchips">22</span> chips (20 do computador e 2 do gravador), dois LCDs 20×4 (a tela e a RAM), protoboards, fios, capacitores, resistores, fonte, peças do teclado e o gravador das EEPROMs. Preços conferidos em 23/12/2026; os marcados como estimativa ainda não foram conferidos na loja. Na Mult e na Proesi, valor no PIX.</p>
 <div class="big" id="big"></div>
 <div class="bars">
   <div><h3>Por loja</h3><div id="bLoja"></div></div>
@@ -69,15 +69,15 @@ a{color:#ffb3ad}
     <li><b>Relógio, passo e instrução:</b> 74HC14, 74HCT74, 74HC138, 74HC161 (passo), 74HCT377 (IR).</li>
     <li><b>Controle:</b> as 2 EEPROMs do microcódigo, 74HCT377 (banco) e 74HCT574 (retorno).</li>
     <li><b>Programa:</b> 2× 74HC161 (contador de programa), a EEPROM do sistema e a dos programas novos, os pull-ups do barramento e a fonte.</li>
-    <li><b>RAM:</b> 62256, 2× 74HC161 (ponteiro), 74HC541 (A no barramento) e 74LS156 (linhas do teclado).</li>
+    <li><b>RAM:</b> o LCD de RAM liga aqui, 74HC299 (registrador B), 74HC541 (A no barramento) e 74LS156 (linhas do teclado).</li>
     <li><b>ALU:</b> 2 EEPROMs (nibble baixo e alto), 74HCT377 de A e 74HCT377 das flags.</li>
     <li><b>Gravador:</b> Arduino Nano, 2× 74HC595 e o soquete ZIF.</li>
-    <li>O LCD e o teclado ficam fora das protoboards, ligados por jumpers.</li>
+    <li>Os dois LCDs e o teclado ficam fora das protoboards, ligados por jumpers.</li>
   </ul></div>
   <div><h3>Fora da conta</h3><ul>
     <li>Frete das lojas, que depende do CEP: calcule no carrinho de cada uma.</li>
     <li>Teclas (keycaps) para os switches, se quiser.</li>
-    <li>Ferramentas: ferro de solda (para a barra de pinos do LCD e o teclado), alicate de corte e desencapador.</li>
+    <li>Ferramentas: ferro de solda (para a barra de pinos dos LCDs e o teclado), alicate de corte e desencapador.</li>
   </ul></div>
   <div><h3>Reserva sugerida</h3><p class="lead" id="res" style="margin-top:10px"></p></div>
   <div><h3>Para economizar</h3><ul>

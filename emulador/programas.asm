@@ -1,12 +1,17 @@
 ; =====================================================================
 ;  PC 74xx mini — programas da EEPROM
 ;  Cada banco tem 256 bytes. LJMP troca de banco; JMP e CALL ficam no banco.
-;  RAM (62256, 256 bytes pelo ponteiro de 8 bits): cg(n) é a célula n
-;  (0..63, variáveis do sistema), r(n) é a célula 64 + n (0..79, dados dos
-;  programas). A célula 0xFF é rascunho do LJMP e do CALL, que também mexem
-;  no ponteiro. pos(linha, coluna) posiciona o cursor do LCD.
+;  RAM = segundo LCD (LCD de RAM): cg(n) é o byte n da CGRAM dele (0..63,
+;  variáveis do sistema), r(n) é a célula n da DDRAM na ordem da tela (0..79,
+;  dados dos programas). O valor de r(n) e cg(n) é o comando que posiciona o
+;  ponteiro (o contador de endereço do LCD); o ponteiro avança sozinho a cada
+;  leitura ou gravação, e na DDRAM pula do fim da linha 1 para a linha 3 e do
+;  fim da 3 para a 2 (a ordem da memória do LCD). LDA, STA e as contas com a
+;  RAM mexem no ponteiro. pos(linha, coluna) posiciona o cursor do LCD.
 ;  O teclado é lido por software: ESPERA (A ← próxima tecla) e TECLA
 ;  (A ← tecla ou 0) chamam as rotinas do banco 19.
+;  Na linha 4 do LCD de RAM, colunas 12-19, a partida escreve os caracteres
+;  0-7: eles mostram a CGRAM, isto é, as variáveis do sistema mudando.
 ;
 ;  EEPROM do sistema (bancos 0x00-0x7F): partida, menu, IDE e o catálogo
 ;  nos primeiros bancos; os outros ficam para programas.
@@ -17,7 +22,7 @@
 ;  de partida.
 ; =====================================================================
 
-; ---- memória do sistema: células 0-63 da RAM (cg(63) é das Notas) ----
+; ---- memória do sistema: CGRAM do LCD de RAM (cg(63) é das Notas) ----
 ROM_TB  = cg(0)         ; LE / GRAVA: banco,
 ROM_TA  = cg(1)         ; byte
 ROM_TR  = cg(2)         ; e banco de volta (três células seguidas)
@@ -81,9 +86,22 @@ TIPOS_OFS = 80
 ; ================= Banco 0: partida =================
 .bank 0
 partida:
-    DELAY 255           ; espera o LCD ligar (mais de 15 ms)
+    DELAY 255           ; espera os LCDs ligarem (mais de 15 ms)
     CMD1 0x38           ; 8 bits, 2 linhas, fonte 5x8
+    CMD2 0x38
     CMD1 0x06           ; cursor avança, a tela não desliza
+    CMD2 0x06
+    CMD2 0x0C           ; LCD de RAM ligado, sem cursor
+    CLS2
+    PTRI r(72)          ; mostra a CGRAM (variáveis do sistema) no fim da linha 4
+    STNI 0
+    STNI 1
+    STNI 2
+    STNI 3
+    STNI 4
+    STNI 5
+    STNI 6
+    STNI 7
     LDI 2               ; teclado: aceita a primeira tecla
     STA K_SOLTA
 menu:
@@ -2262,7 +2280,12 @@ DY = r(1)
 MSK = r(2)
 ADR = r(3)
 DT = r(4)
-COPIA = r(8)            ; cópia das 64 linhas das figuras
+;  cópia das 64 linhas das figuras na DDRAM do LCD de RAM, em dois blocos de
+;  32 células seguidas na memória dele: linha 1 coluna 8 até o fim da linha 3
+;  (figuras 0-3) e linha 2 coluna 8 até o fim da linha 4 (figuras 4-7)
+COPIA = r(8)
+COPIA2 = r(28)
+D_T = r(5)
 desenho:
     LJMP d7_inicio      ; a preparação fica no banco 0x85
 d_espera:               ; pisca o ponto do cursor enquanto espera
@@ -2372,8 +2395,11 @@ dt6: ADD ADR            ; + linha dentro da figura
     OUTC
     LDA DT
     OUT                 ; grava de volta
-    LDA ADR             ; e a mesma linha na cópia da RAM: COPIA + linha
-    ANI 0x3F
+    LDA ADR             ; e a mesma linha na cópia da RAM:
+    ANI 0x3F            ; COPIA + linha, + 32 nas figuras 4-7
+    STA D_T
+    ANI 0x20
+    ADD D_T
     ADI COPIA
     STA ADR
     LDA DT              ; LDA mexe no ponteiro: PTRM vem depois
@@ -2431,10 +2457,10 @@ p3: STA PSEED
     JNZ p_lp
     LJMP menu
 
-; ================= Banco 0x87: teste da RAM (255 bytes) =================
-; Grava uma sequência pseudoaleatória nas células 0 a 254 da RAM, depois
-; confere. Serve para testar o hardware real. Apaga as variáveis do sistema,
-; por isso termina voltando ao menu do zero.
+; ================= Banco 0x87: teste da RAM (144 bytes) =================
+; Grava uma sequência pseudoaleatória nos 80 bytes da DDRAM e nos 64 da
+; CGRAM do LCD de RAM, depois confere. Serve para testar o hardware real.
+; Apaga as variáveis do sistema, por isso termina voltando ao menu do zero.
 .bank 0x87
 SEED = 0x2B
 teste:
@@ -2444,25 +2470,40 @@ teste:
     PRINT "Teste da RAM"
     CMD1 pos(1,0)
     PRINT "gravando"
-    PTRI 0
+    PTRI r(0)
     LDI SEED
 w1: STN
     ASL
     JNC w2
     XRI 0x1D
-w2: CPI lfsr(SEED,255)
+w2: CPI lfsr(SEED,80)
     JNZ w1
+    PTRI cg(0)
+w3: STN
+    ASL
+    JNC w4
+    XRI 0x1D
+w4: CPI lfsr(SEED,144)
+    JNZ w3
     CMD1 pos(1,0)
     PRINT "conferindo"
-    PTRI 0
+    PTRI r(0)
     LDI SEED
 v1: CPN
     JNZ falha
     ASL
     JNC v2
     XRI 0x1D
-v2: CPI lfsr(SEED,255)
+v2: CPI lfsr(SEED,80)
     JNZ v1
+    PTRI cg(0)
+v3: CPN
+    JNZ falha
+    ASL
+    JNC v4
+    XRI 0x1D
+v4: CPI lfsr(SEED,144)
+    JNZ v3
 ok: CMD1 pos(1,0)
     PRINT "RAM OK!   "
     JMP fim
@@ -2600,11 +2641,16 @@ d_lp1: PRT 0
     STAT1
     CPI 0
     JNZ d_lp1
-    PTRI COPIA          ; e a cópia na RAM
-    LDI 64
+    PTRI COPIA          ; e a cópia na RAM (dois blocos de 32)
+    LDI 32
 d_lp2: STNI 0
     SUI 1
     JNZ d_lp2
+    PTRI COPIA2
+    LDI 32
+d_lp3: STNI 0
+    SUI 1
+    JNZ d_lp3
     CMD1 pos(0,7)
     PRT '|'
     PRT 0

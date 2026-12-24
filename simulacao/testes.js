@@ -97,13 +97,20 @@ console.log('Partida: instrução por instrução contra o emulador');
   for (let i = 0; i < N && !diverge; i++) {
     const ok = s.instrucao();
     m.runInstruction();
-    const a = s.estado(), b = { bank: m.bank, PC: m.PC, A: m.A, MAR: m.MAR, C: m.C, Z: m.Z };
+    const a = s.estado(), b = { bank: m.bank, PC: m.PC, A: m.A, C: m.C, Z: m.Z };
     if (!ok || JSON.stringify(a) !== JSON.stringify(b)) diverge = { i, sim: a, emu: b, ok };
   }
-  confere(!diverge, N + ' instruções iguais (banco, PC, A, ponteiro, C, Z)' + (diverge ? ': ' + JSON.stringify(diverge) : ''));
+  confere(!diverge, N + ' instruções iguais (banco, PC, A, C, Z)' + (diverge ? ': ' + JSON.stringify(diverge) : ''));
   const t1 = tela(s.lcd(1)), t2 = tela(m.lcd1);
   console.log('  | ' + t1.join('\n  | '));
   confere(t1.join('|') === t2.join('|'), 'LCD igual ao do emulador');
+  const r1 = tela(s.lcd(2)), r2 = tela(m.lcd2);
+  console.log('  LCD de RAM:\n  | ' + r1.join('\n  | '));
+  confere(r1.join('|') === r2.join('|') && r1[3].endsWith('########'), 'LCD de RAM igual ao do emulador, com a CGRAM à mostra');
+  // variáveis já gravadas pela partida e pelo menu (as outras ainda têm o lixo de quando ligou)
+  const VARS = [8, 9, 10, 11, 51];
+  const cg1 = VARS.map((i) => s.lcd(2).cgram[i]).join(), cg2 = VARS.map((i) => m.lcd2.cgram[i]).join();
+  confere(cg1 === cg2, 'variáveis do sistema na CGRAM (lista e teclado) iguais às do emulador [' + cg1 + ']');
   confere(t1[0].includes('PC 74XX MINI'), 'menu aparece');
   confere(problemas(s).length === 0, 'sem conflitos nem avisos: ' + problemas(s).slice(0, 5).join('; '));
 }
@@ -121,6 +128,12 @@ console.log('Calculadora pelas teclas da matriz');
   for (const ch of '7*9=') tecla(s, ch);
   t = tela(s.lcd(1));
   confere(t[1].startsWith('= 63'), '7*9 = 63  [' + t[1] + ']');
+  confere(problemas(s).length === 0, 'sem conflitos nem avisos: ' + problemas(s).slice(0, 5).join('; '));
+  // Teste da RAM: grava e confere os 144 bytes do LCD de RAM pelo esquema
+  tecla(s, 0x1B);
+  tecla(s, '5');
+  t = tela(s.lcd(1));
+  confere(t[1].startsWith('RAM OK!'), 'Teste da RAM no LCD de RAM: ' + t[1].trim());
   confere(problemas(s).length === 0, 'sem conflitos nem avisos: ' + problemas(s).slice(0, 5).join('; '));
 }
 
@@ -179,7 +192,7 @@ console.log('IDE pelas teclas da matriz, gravando nas duas EEPROMs');
 console.log('Controle negativo: BUS0 e BUS1 trocados na saída do 74HC541 (A → barramento)');
 {
   const ruim = JSON.parse(JSON.stringify(netlist));
-  const u = ruim.pecas.find((p) => p.ref === 'U17');
+  const u = ruim.pecas.find((p) => p.ref === 'U15');
   [u.redes['18'], u.redes['17']] = [u.redes['17'], u.redes['18']];
   const s = new Sim(ruim, conteudo, { freq: 10000 }), m = emulador();
   s.ligar();

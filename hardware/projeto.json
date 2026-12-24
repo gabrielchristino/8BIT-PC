@@ -3,157 +3,11 @@
   "RELOGIO": "Relógio, fases, pulsos, passo e instrução",
   "CONTROLE": "Microcódigo, banco e retorno",
   "PC_ROM": "Contador de programa, EEPROMs de programa, barramento e LCD",
-  "RAM": "RAM, ponteiro, saída de A e teclado",
+  "RAM": "LCD de RAM, registrador B, saída de A e teclado",
   "ALU": "ALU, registrador A e flags",
   "PAINEL": "Teclas (fora das protoboards)"
  },
  "tipos": {
-  "62256": {
-   "familia": "TTL_IN",
-   "colunas": 14,
-   "pinos": [
-    [
-     1,
-     "A14",
-     "input"
-    ],
-    [
-     2,
-     "A12",
-     "input"
-    ],
-    [
-     3,
-     "A7",
-     "input"
-    ],
-    [
-     4,
-     "A6",
-     "input"
-    ],
-    [
-     5,
-     "A5",
-     "input"
-    ],
-    [
-     6,
-     "A4",
-     "input"
-    ],
-    [
-     7,
-     "A3",
-     "input"
-    ],
-    [
-     8,
-     "A2",
-     "input"
-    ],
-    [
-     9,
-     "A1",
-     "input"
-    ],
-    [
-     10,
-     "A0",
-     "input"
-    ],
-    [
-     11,
-     "IO0",
-     "tri_state"
-    ],
-    [
-     12,
-     "IO1",
-     "tri_state"
-    ],
-    [
-     13,
-     "IO2",
-     "tri_state"
-    ],
-    [
-     14,
-     "GND",
-     "power_in"
-    ],
-    [
-     15,
-     "IO3",
-     "tri_state"
-    ],
-    [
-     16,
-     "IO4",
-     "tri_state"
-    ],
-    [
-     17,
-     "IO5",
-     "tri_state"
-    ],
-    [
-     18,
-     "IO6",
-     "tri_state"
-    ],
-    [
-     19,
-     "IO7",
-     "tri_state"
-    ],
-    [
-     20,
-     "~CE",
-     "input"
-    ],
-    [
-     21,
-     "A10",
-     "input"
-    ],
-    [
-     22,
-     "~OE",
-     "input"
-    ],
-    [
-     23,
-     "A11",
-     "input"
-    ],
-    [
-     24,
-     "A9",
-     "input"
-    ],
-    [
-     25,
-     "A8",
-     "input"
-    ],
-    [
-     26,
-     "A13",
-     "input"
-    ],
-    [
-     27,
-     "~WE",
-     "input"
-    ],
-    [
-     28,
-     "VCC",
-     "power_in"
-    ]
-   ]
-  },
   "74HC138": {
    "familia": "HC",
    "colunas": 8,
@@ -397,6 +251,112 @@
     ],
     [
      16,
+     "VCC",
+     "power_in"
+    ]
+   ]
+  },
+  "74HC299": {
+   "familia": "HC",
+   "colunas": 10,
+   "pinos": [
+    [
+     1,
+     "S0",
+     "input"
+    ],
+    [
+     2,
+     "~OE1",
+     "input"
+    ],
+    [
+     3,
+     "~OE2",
+     "input"
+    ],
+    [
+     4,
+     "IO6",
+     "bidirectional"
+    ],
+    [
+     5,
+     "IO4",
+     "bidirectional"
+    ],
+    [
+     6,
+     "IO2",
+     "bidirectional"
+    ],
+    [
+     7,
+     "IO0",
+     "bidirectional"
+    ],
+    [
+     8,
+     "Q0",
+     "output"
+    ],
+    [
+     9,
+     "~MR",
+     "input"
+    ],
+    [
+     10,
+     "GND",
+     "power_in"
+    ],
+    [
+     11,
+     "DS0",
+     "input"
+    ],
+    [
+     12,
+     "CP",
+     "input"
+    ],
+    [
+     13,
+     "IO1",
+     "bidirectional"
+    ],
+    [
+     14,
+     "IO3",
+     "bidirectional"
+    ],
+    [
+     15,
+     "IO5",
+     "bidirectional"
+    ],
+    [
+     16,
+     "IO7",
+     "bidirectional"
+    ],
+    [
+     17,
+     "Q7",
+     "output"
+    ],
+    [
+     18,
+     "DS7",
+     "input"
+    ],
+    [
+     19,
+     "S1",
+     "input"
+    ],
+    [
+     20,
      "VCC",
      "power_in"
     ]
@@ -1322,8 +1282,8 @@
     "9": "E_N",
     "10": "CE2_N",
     "11": "BANK7",
-    "12": null,
-    "13": "GND",
+    "12": "LCD2_E",
+    "13": "E2_N",
     "14": "+5V"
    }
   },
@@ -1496,10 +1456,10 @@
     "7": null,
     "8": "GND",
     "9": null,
-    "10": null,
+    "10": "KO_N",
     "11": "LCLK",
     "12": "RWE_N",
-    "13": "MWE_N",
+    "13": "E2_N",
     "14": "E_N",
     "15": null,
     "16": "+5V"
@@ -1531,7 +1491,7 @@
     "8": "GND",
     "9": "SR_N",
     "10": "+5V",
-    "11": null,
+    "11": "STEP3",
     "12": "STEP2",
     "13": "STEP1",
     "14": "STEP0",
@@ -1604,21 +1564,21 @@
     "9": "STEP1",
     "10": "STEP0",
     "11": "RO_N",
-    "12": "MO_N",
-    "13": "AO_N",
+    "12": "AO_N",
+    "13": "LO_N",
     "14": "GND",
-    "15": "KO_N",
-    "16": "LO_N",
-    "17": "AI_N",
-    "18": "II_N",
-    "19": "J_N",
+    "15": "BO_N",
+    "16": "AI_N",
+    "17": "II_N",
+    "18": "J_N",
+    "19": "BK_N",
     "20": "GND",
     "21": "IR5",
     "22": "GND",
     "23": "IR6",
     "24": "IR4",
     "25": "IR3",
-    "26": "GND",
+    "26": "STEP3",
     "27": "+5V",
     "28": "+5V"
    }
@@ -1649,22 +1609,22 @@
     "8": "STEP2",
     "9": "STEP1",
     "10": "STEP0",
-    "11": "MI_N",
-    "12": "BK_N",
-    "13": "CE",
+    "11": "BI",
+    "12": "CE",
+    "13": "SR_N",
     "14": "GND",
-    "15": "MC",
-    "16": "SR_N",
-    "17": "P0",
-    "18": "P1",
-    "19": "P2",
+    "15": "P0",
+    "16": "P1",
+    "17": "P2",
+    "18": "RS2",
+    "19": "RW2",
     "20": "GND",
     "21": "IR5",
     "22": "GND",
     "23": "IR6",
     "24": "IR4",
     "25": "IR3",
-    "26": "GND",
+    "26": "STEP3",
     "27": "+5V",
     "28": "+5V"
    }
@@ -1998,27 +1958,76 @@
    }
   },
   {
-   "ref": "U14",
-   "peca": "74HC161",
+   "ref": "LCD2",
+   "peca": "LCD2004",
    "placa": "RAM",
-   "valor": "74HC161",
+   "valor": "LCD 20x4 (RAM)",
+   "redes": {
+    "1": "GND",
+    "2": "+5V",
+    "3": "V0_2",
+    "4": "RS2",
+    "5": "RW2",
+    "6": "LCD2_E",
+    "7": "BUS0",
+    "8": "BUS1",
+    "9": "BUS2",
+    "10": "BUS3",
+    "11": "BUS4",
+    "12": "BUS5",
+    "13": "BUS6",
+    "14": "BUS7",
+    "15": "BL2",
+    "16": "GND"
+   }
+  },
+  {
+   "ref": "RV3",
+   "peca": "R_POT",
+   "placa": "RAM",
+   "valor": "10k",
    "redes": {
     "1": "+5V",
-    "2": "QA_N",
-    "3": "BUS0",
-    "4": "BUS1",
-    "5": "BUS2",
-    "6": "BUS3",
-    "7": "MC",
-    "8": "GND",
-    "9": "MI_N",
-    "10": "+5V",
-    "11": "MAR3",
-    "12": "MAR2",
-    "13": "MAR1",
-    "14": "MAR0",
-    "15": "MAR_RCO",
-    "16": "+5V"
+    "2": "V0_2",
+    "3": "GND"
+   }
+  },
+  {
+   "ref": "R6",
+   "peca": "R",
+   "placa": "RAM",
+   "valor": "47",
+   "redes": {
+    "1": "+5V",
+    "2": "BL2"
+   }
+  },
+  {
+   "ref": "U14",
+   "peca": "74HC299",
+   "placa": "RAM",
+   "valor": "74HC299",
+   "redes": {
+    "1": "BI",
+    "2": "BO_N",
+    "3": "GND",
+    "4": "BUS6",
+    "5": "BUS4",
+    "6": "BUS2",
+    "7": "BUS0",
+    "8": null,
+    "9": "RESET_N",
+    "10": "GND",
+    "11": "GND",
+    "12": "QB",
+    "13": "BUS1",
+    "14": "BUS3",
+    "15": "BUS5",
+    "16": "BUS7",
+    "17": null,
+    "18": "GND",
+    "19": "BI",
+    "20": "+5V"
    }
   },
   {
@@ -2033,86 +2042,6 @@
   },
   {
    "ref": "U15",
-   "peca": "74HC161",
-   "placa": "RAM",
-   "valor": "74HC161",
-   "redes": {
-    "1": "+5V",
-    "2": "QA_N",
-    "3": "BUS4",
-    "4": "BUS5",
-    "5": "BUS6",
-    "6": "BUS7",
-    "7": "MC",
-    "8": "GND",
-    "9": "MI_N",
-    "10": "MAR_RCO",
-    "11": "MAR7",
-    "12": "MAR6",
-    "13": "MAR5",
-    "14": "MAR4",
-    "15": null,
-    "16": "+5V"
-   }
-  },
-  {
-   "ref": "C15",
-   "peca": "C",
-   "placa": "RAM",
-   "valor": "100nF",
-   "redes": {
-    "1": "+5V",
-    "2": "GND"
-   }
-  },
-  {
-   "ref": "U16",
-   "peca": "62256",
-   "placa": "RAM",
-   "valor": "62256",
-   "redes": {
-    "1": "GND",
-    "2": "GND",
-    "3": "MAR7",
-    "4": "MAR6",
-    "5": "MAR5",
-    "6": "MAR4",
-    "7": "MAR3",
-    "8": "MAR2",
-    "9": "MAR1",
-    "10": "MAR0",
-    "11": "BUS0",
-    "12": "BUS1",
-    "13": "BUS2",
-    "14": "GND",
-    "15": "BUS3",
-    "16": "BUS4",
-    "17": "BUS5",
-    "18": "BUS6",
-    "19": "BUS7",
-    "20": "GND",
-    "21": "GND",
-    "22": "MO_N",
-    "23": "GND",
-    "24": "GND",
-    "25": "GND",
-    "26": "GND",
-    "27": "MWE_N",
-    "28": "+5V"
-   }
-  },
-  {
-   "ref": "C16",
-   "peca": "C",
-   "placa": "RAM",
-   "valor": "100nF",
-   "redes": {
-    "1": "+5V",
-    "2": "GND"
-   }
-  },
-  {
-   "ref": "U17",
    "peca": "74HC541",
    "placa": "RAM",
    "valor": "74HC541",
@@ -2140,7 +2069,7 @@
    }
   },
   {
-   "ref": "C17",
+   "ref": "C15",
    "peca": "C",
    "placa": "RAM",
    "valor": "100nF",
@@ -2150,7 +2079,7 @@
    }
   },
   {
-   "ref": "U18",
+   "ref": "U16",
    "peca": "74LS156",
    "placa": "RAM",
    "valor": "74LS156",
@@ -2174,7 +2103,7 @@
    }
   },
   {
-   "ref": "C18",
+   "ref": "C16",
    "peca": "C",
    "placa": "RAM",
    "valor": "100nF",
@@ -2944,7 +2873,7 @@
    }
   },
   {
-   "ref": "U19",
+   "ref": "U17",
    "peca": "X28C256",
    "placa": "ALU",
    "valor": "X28C256",
@@ -2980,7 +2909,7 @@
    }
   },
   {
-   "ref": "C19",
+   "ref": "C17",
    "peca": "C",
    "placa": "ALU",
    "valor": "100nF",
@@ -2990,7 +2919,7 @@
    }
   },
   {
-   "ref": "U20",
+   "ref": "U18",
    "peca": "X28C256",
    "placa": "ALU",
    "valor": "X28C256",
@@ -3026,7 +2955,7 @@
    }
   },
   {
-   "ref": "C20",
+   "ref": "C18",
    "peca": "C",
    "placa": "ALU",
    "valor": "100nF",
@@ -3036,7 +2965,7 @@
    }
   },
   {
-   "ref": "U21",
+   "ref": "U19",
    "peca": "74HCT377",
    "placa": "ALU",
    "valor": "74HCT377",
@@ -3064,7 +2993,7 @@
    }
   },
   {
-   "ref": "C21",
+   "ref": "C19",
    "peca": "C",
    "placa": "ALU",
    "valor": "100nF",
@@ -3074,7 +3003,7 @@
    }
   },
   {
-   "ref": "U22",
+   "ref": "U20",
    "peca": "74HCT377",
    "placa": "ALU",
    "valor": "74HCT377",
@@ -3102,7 +3031,7 @@
    }
   },
   {
-   "ref": "C22",
+   "ref": "C20",
    "peca": "C",
    "placa": "ALU",
    "valor": "100nF",

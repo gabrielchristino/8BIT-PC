@@ -82,6 +82,11 @@ let t = tela(m.lcd1);
 console.log('  | ' + t.join('\n  | '));
 confere(t[0].includes('PC 74XX MINI') && t[3].includes('3 Desenho'), 'menu aparece');
 confere(m.warnings.length === 0, 'sem avisos de hardware: ' + avisos(m).join('; '));
+{
+  // r(72..79) = linha 4, colunas 12-19 do LCD de RAM (endereços 0x60-0x67)
+  const l4 = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => m.ramAt(0xE0 + i));
+  confere(l4.join(',') === '0,1,2,3,4,5,6,7', 'LCD de RAM mostra a CGRAM (caracteres 0-7) no fim da linha 4 [' + l4 + ']');
+}
 
 // ---------- Calculadora ----------
 console.log('Calculadora');
@@ -124,8 +129,9 @@ digita(m, '0123456789abcdefghijKLM');
 t = tela(m.lcd1);
 confere(t[2] === '0123456789abcdefghij' && t[3].startsWith('KLM'), 'passa da linha 3 para a 4 [' + t[2] + '|' + t[3] + ']');
 tecla(m, 0x81); // F1 salva
-const R0 = 64, txt = (i, n) => String.fromCharCode(...m.ram.slice(R0 + i, R0 + i + n));
-confere(txt(0, 9) === 'Ola, mund' && txt(40, 10) === 'linha dois' && txt(60, 3) === 'KLM', 'F1 copia o texto para a RAM');
+// a RAM é o LCD de RAM: o texto aparece nele, na mesma posição da tela
+const t2 = tela(m.lcd2);
+confere(t2[0].startsWith('Ola, mund') && t2[1].startsWith('linha dois') && t2[2] === '0123456789abcdefghij' && t2[3].startsWith('KLM'), 'F1 copia o texto para o LCD de RAM [' + t2.join('|') + ']');
 tecla(m, 0x0C); // limpa
 confere(tela(m.lcd1)[0].trim() === '', 'Fn+apagar limpa a tela');
 tecla(m, 0x82); // F2 carrega
@@ -145,8 +151,9 @@ m.run(30000);
 const fig6 = m.lcd1.cgram[6 * 8 + 0], fig2 = m.lcd1.cgram[2 * 8 + 7];
 confere((fig6 & 0x18) === 0x18, 'pontos (10,8) e (11,8) acesos');
 confere((fig2 & 0x08) === 0x08, 'ponto (11,7) aceso');
-const COPIA = asm.symbols.COPIA;
-confere(m.ram[COPIA + 6 * 8] === m.lcd1.cgram[6 * 8] && m.ram[COPIA + 2 * 8 + 7] === m.lcd1.cgram[2 * 8 + 7], 'cópia igual na RAM');
+// cópia: figuras 0-3 a partir de r(8), figuras 4-7 a partir de r(28) (memória do LCD de RAM)
+const copia = (a) => m.ramAt((a < 32 ? asm.symbols.COPIA + a : asm.symbols.COPIA2 + a - 32));
+confere(copia(6 * 8) === m.lcd1.cgram[6 * 8] && copia(2 * 8 + 7) === m.lcd1.cgram[2 * 8 + 7], 'cópia igual na RAM');
 confere(m.warnings.length === 0, 'sem avisos: ' + avisos(m).join('; '));
 tecla(m, 0x1B);
 
@@ -172,7 +179,7 @@ confere(tela(m.lcd1)[0].includes('PC 74XX MINI'), 'depois do teste, Esc volta ao
 // Agora com um bit da RAM "quebrado"
 m = nova();
 ocioso(m);
-m.ramFault = { addr: 0x97, mask: 4 };
+m.ramFault = { addr: 0xC5, mask: 4 };   // linha 2, coluna 5 do LCD de RAM
 tecla(m, '5');
 confere(tela(m.lcd1)[1].startsWith('RAM COM FALHA'), 'bit quebrado → RAM COM FALHA');
 
@@ -292,14 +299,14 @@ const nomeNoCatalogo = (rom, i) => String.fromCharCode(...rom.slice(CAT + 16 + 1
 
 // ---------- Limites do hardware ----------
 console.log('Velocidade do relógio');
-[1000, 25000, 40000].forEach((f) => {
+[1000, 20000, 40000].forEach((f) => {
   const mm = nova(f);
   ocioso(mm);
   tecla(mm, '1');
   digita(mm, '9*9=');
   const ok = tela(mm.lcd1)[1].startsWith('= 81');
   console.log('  ' + (f / 1000) + ' kHz: ' + (ok ? 'calcula certo' : 'erro') + ', ' + mm.warnings.length + ' aviso(s)' + (mm.warnings[0] ? ' — ' + mm.warnings[0].msg : ''));
-  if (f <= 25000) confere(ok && mm.warnings.length === 0, 'funciona a ' + f / 1000 + ' kHz');
+  if (f <= 20000) confere(ok && mm.warnings.length === 0, 'funciona a ' + f / 1000 + ' kHz');
   else confere(mm.warnings.length > 0, 'a ' + f / 1000 + ' kHz o emulador avisa que o LCD não acompanha');
 });
 

@@ -141,7 +141,7 @@ def verificar(dados, sinais):
             notas.append(f"rede {rede}: saída LS em entrada HC, com pull-up")
 
     # Barramento: quem dirige e com qual habilitação
-    enable = {"X28C256": "~OE", "62256": "~OE", "74HCT574": "~OE", "74HC541": "~OE1", "LCD2004": "E"}
+    enable = {"X28C256": "~OE", "62256": "~OE", "74HCT574": "~OE", "74HC541": "~OE1", "74HC299": "~OE1", "LCD2004": "E"}
     for i in range(8):
         drivers = [m for m in membros[f"BUS{i}"] if m[3] in ("tri_state", "bidirectional")]
         if i == 0:
@@ -214,9 +214,9 @@ def controles(esperado, sinais):
     caso("sem um capacitor de desacoplamento",
          lambda d: d["pecas"].remove(ref(d, "C1")), "capacitores de desacoplamento")
     caso("bits P1 e P2 trocados na EEPROM",
-         lambda d: ref(d, "U7")["redes"].update({"18": "P2", "19": "P1"}), "U7 IO6")
+         lambda d: ref(d, "U7")["redes"].update({"16": "P2", "17": "P1"}), "U7 IO4")
     caso("rede com nome digitado errado",
-         lambda d: ref(d, "U21")["redes"].update({"11": "RCLX"}), "RCLX")
+         lambda d: ref(d, "U19")["redes"].update({"11": "RCLX"}), "RCLX")
     caso("duas saídas comuns na mesma rede",
          lambda d: ref(d, "U1")["redes"].update({"8": "RESET_N"}), "saídas em conflito")
     caso("entrada desligada",

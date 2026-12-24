@@ -1,4 +1,4 @@
-// Lista de compras do PC 74xx mini. Preços conferidos em 23/12/2026 (os marcados com est: estimativa).
+// Lista de compras do PC 74xx mini (com o LCD de RAM). Preços conferidos em 23/12/2026 (os marcados com est: estimativa).
 // Mult e Proesi: preço no PIX. Eletrodex: preço do anúncio. Cada chip na loja mais barata das três.
 // est: true = estimativa (loja não conferida).
 self.LISTA = {
@@ -15,15 +15,15 @@ self.LISTA = {
     ['mult', 'chips', '74HCT574 (registrador 3-state)', 1, 3.15, 'registrador de retorno L'],
     ['mult', 'chips', '74LS156 (decodificador coletor aberto)', 1, 1.98, 'linhas do teclado'],
     ['mult', 'chips', '74HC14 (6 inversores Schmitt)', 1, 1.20, 'oscilador, botões, reset e inversores', true],
-    ['mult', 'chips', '74HC138 (decodificador 3→8)', 1, 1.30, 'pulsos: E do LCD, gravação da RAM e da EEPROM, retorno', true],
+    ['mult', 'chips', '74HC138 (decodificador 3→8)', 1, 1.30, 'pulsos: E dos dois LCDs, gravação da EEPROM, retorno e teclado', true],
     ['mult', 'chips', '74HC541 (8 buffers 3-state)', 1, 2.20, 'A no barramento', true],
-    ['mult', 'chips', '62256 (RAM 32 KB)', 1, 9.90, 'memória RAM (usa 256 bytes)', true],
+    ['mult', 'chips', '74HC299 (registrador universal 3-state)', 1, 4.50, 'registrador B: guarda o byte lido do LCD de RAM para saltos e ponteiros', true],
     // ---- Montagem (Mult) ----
-    ['mult', 'montagem', 'Fonte 5 V 2 A com plugue P4', 1, 21.33, 'o PC consome cerca de 0,3 A'],
+    ['mult', 'montagem', 'Fonte 5 V 2 A com plugue P4', 1, 21.33, 'o PC consome cerca de 0,4 A (as duas luzes dos LCDs são a maior parte)'],
     ['mult', 'montagem', 'Adaptador P4 fêmea para borne', 1, 3.06, 'liga a fonte no barramento de alimentação'],
     ['mult', 'montagem', 'Kit 40 jumpers macho-macho 20 cm', 1, 11.07, 'teclado e gravador'],
-    ['mult', 'montagem', 'Kit 40 jumpers macho-fêmea 20 cm', 1, 11.07, 'LCD: 16 jumpers, da barra de pinos à protoboard', true],
-    ['mult', 'montagem', 'Barra de pinos macho 1×40', 2, 1.62, 'soldar no LCD e no teclado'],
+    ['mult', 'montagem', 'Kit 40 jumpers macho-fêmea 20 cm', 1, 11.07, 'LCDs: 16 por tela, da barra de pinos à protoboard', true],
+    ['mult', 'montagem', 'Barra de pinos macho 1×40', 2, 1.62, 'soldar nos LCDs e no teclado'],
     ['mult', 'montagem', 'Placa padrão ilhada 10×10 cm', 2, 10.80, 'base do teclado (2 lado a lado)'],
     // ---- Passivos (Mult) ----
     ['mult', 'passivos', 'Capacitor cerâmico 100 nF', 30, 0.23, 'um ao lado de cada chip, mais o passo e o gravador'],
@@ -32,8 +32,8 @@ self.LISTA = {
     ['mult', 'passivos', 'Capacitor eletrolítico 10 µF', 2, 0.25, 'reset'],
     ['mult', 'passivos', 'Capacitor poliéster 10 nF', 2, 0.40, 'oscilador do relógio'],
     ['mult', 'passivos', 'Rede resistiva 9 pinos 10 kΩ', 2, 0.85, 'pull-ups do barramento'],
-    ['mult', 'passivos', 'Resistor 1/4 W (10 kΩ ×4, 100 kΩ ×2, 2,2 kΩ ×2, 47 Ω ×2)', 10, 0.05, 'relógio, botões, reset e luz do LCD'],
-    ['mult', 'passivos', 'Trimpot vertical mini 10 kΩ', 1, 2.00, 'contraste do LCD'],
+    ['mult', 'passivos', 'Resistor 1/4 W (10 kΩ ×4, 100 kΩ ×2, 2,2 kΩ ×2, 47 Ω ×2)', 10, 0.05, 'relógio, botões, reset e luz dos LCDs'],
+    ['mult', 'passivos', 'Trimpot vertical mini 10 kΩ', 2, 2.00, 'contraste dos LCDs'],
     ['mult', 'passivos', 'Trimpot vertical com botão 100 kΩ', 1, 3.60, 'velocidade do relógio'],
     ['mult', 'passivos', 'Chave táctil 6×6 mm', 4, 0.27, 'passo e reset (e 2 de reserva)'],
     ['mult', 'passivos', 'Chave deslizante', 2, 1.35, 'liga/desliga e relógio automático/passo'],
@@ -41,9 +41,10 @@ self.LISTA = {
     // ---- Proesi ----
     ['proesi', 'chips', '74HCT377 (registrador de 8 bits)', 4, 1.41, 'IR, banco, A e flags'],
     ['proesi', 'chips', '74HCT74 (2 flip-flops D)', 1, 2.49, 'fases do relógio'],
-    ['proesi', 'chips', '74HC161 (contador de 4 bits)', 5, 1.67, 'passo, contador de programa (2) e ponteiro da RAM (2)'],
+    ['proesi', 'chips', '74HC161 (contador de 4 bits)', 3, 1.67, 'passo e contador de programa (2)'],
     ['proesi', 'chips', '74HC595 (registrador de deslocamento)', 2, 1.39, 'gravador das EEPROMs'],
     ['proesi', 'telas', 'LCD 20×4 2004A azul', 1, 65.82, 'a tela'],
+    ['proesi', 'telas', 'LCD 20×4 2004A verde', 1, 63.39, 'a RAM: 80 bytes na tela e 64 nas figuras (CGRAM)'],
     ['proesi', 'gravador', 'Soquete ZIF 28 pinos', 1, 18.51, 'gravador das EEPROMs'],
     // ---- Eletrodex ----
     ['eletrodex', 'gravador', 'Arduino Nano', 1, 52.74, 'gravador das EEPROMs (programa em gravador/); confira se vem cabo USB'],

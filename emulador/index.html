@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Emulador do PC 74xx mini</title>
-<meta name="claude:search" content="Emulador de um computador de 8 bits mínimo feito com 22 chips 74xx em protoboard: ALU e microcódigo em EEPROMs, RAM 62256, display de caracteres 20x4 e teclado QWERTY lido por software. Roda o microcódigo, mostra barramento, registradores, RAM e sinais de controle, e tem editor de assembly e referência das instruções.">
+<meta name="claude:search" content="Emulador de um computador de 8 bits mínimo feito com 20 chips 74xx em protoboard: ALU e microcódigo em EEPROMs, um segundo LCD 20x4 como RAM, display de caracteres 20x4 e teclado QWERTY lido por software. Roda o microcódigo, mostra barramento, registradores, a RAM desenhando no LCD e sinais de controle, e tem editor de assembly e referência das instruções.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -83,12 +83,13 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
 <body>
 <header class="band"><div class="wrap">
 <h1>PC 74xx mini: emulador</h1>
-<p>Simula ciclo a ciclo o computador de 8 bits de 22 chips: microcódigo em 2 EEPROMs, ALU em outras 2, RAM 62256, o LCD HD44780 (com os tempos reais de cada comando) e o teclado lido por software. Os avisos mostram o que daria errado no hardware de verdade.</p>
+<p>Simula ciclo a ciclo o computador de 8 bits de 20 chips: microcódigo em 2 EEPROMs, ALU em outras 2, dois LCDs HD44780 (um é a tela, o outro é a RAM, com os tempos reais de cada comando) e o teclado lido por software. Os avisos mostram o que daria errado no hardware de verdade.</p>
 <div class="bench">
   <div class="card">
     <div class="screens">
       <div class="lcd"><span>LCD principal (tela)</span><canvas id="lcd1"></canvas></div>
-      <div class="lcd"><span>RAM (256 bytes; em destaque, o ponteiro; cinza, o rascunho 0xFF)</span><div class="ram" id="ram"></div></div>
+      <div class="lcd"><span>LCD de RAM (a memória de dados: 80 células na tela)</span><canvas id="lcd2"></canvas></div>
+      <div class="lcd"><span>CGRAM do LCD de RAM (variáveis do sistema; em destaque, o ponteiro)</span><div class="ram" id="ram"></div></div>
     </div>
     <button id="foco" class="foco" hidden></button>
     <div class="kb" id="kb"></div>
@@ -105,7 +106,7 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
     <div class="ctl" style="margin-top:10px">
       <select id="freq" aria-label="Frequência do relógio">
         <option value="1">1 Hz</option><option value="10">10 Hz</option><option value="100">100 Hz</option>
-        <option value="1000">1 kHz</option><option value="10000" selected>10 kHz</option><option value="25000">25 kHz</option><option value="40000">40 kHz (rápido demais)</option>
+        <option value="1000">1 kHz</option><option value="10000" selected>10 kHz</option><option value="20000">20 kHz (máximo)</option><option value="40000">40 kHz (rápido demais)</option>
       </select>
       <label><input type="checkbox" id="turbo">Turbo (ignora o tempo do LCD)</label>
     </div>
@@ -132,7 +133,7 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
   <div class="card">
     <h2>Instruções</h2>
     <div class="scroll"><table><thead><tr><th>Op</th><th>Instrução</th><th>Faz</th><th>Pulsos</th></tr></thead><tbody id="isa"></tbody></table></div>
-    <p class="note">m = célula da RAM (r(n), cg(n)), n = número, a = endereço no banco, b = banco. O nibble baixo do opcode é a operação da ALU (e RS/RW do LCD). LJMP e CALL usam a célula 0xFF e o ponteiro da RAM. Macros: ESPERA e TECLA (teclado), PRINT, FCALL/FRET, LE, GRAVA, DELAY, CLS1.</p>
+    <p class="note">m = célula da RAM (r(n), cg(n)), n = número, a = endereço no banco, b = banco. O nibble baixo do opcode é a operação da ALU (e RS/RW do LCD). LDA, STA e as contas com a RAM mexem no ponteiro; LJMP, CALL, PTRM, RETM, JBM, LER e GRV usam o registrador B. Macros: ESPERA e TECLA (teclado), PRINT, FCALL/FRET, LE, GRAVA, DELAY, CLS1, CMD2 (= PTRI) e CLS2.</p>
   </div>
 </div></section>
 <script src="core.js"></script>

@@ -181,6 +181,15 @@ peca("74HC541", _p(
     *((18 - i, f"Y{i}", T) for i in range(8)), (19, "~OE2", I), (20, "VCC", PW)),
     "HC", "U", "DIP20", descricao="8 buffers 3-state")
 
+# Registrador universal de 8 bits: S1 S0 = 11 carrega os I/O na subida de CP
+# (com as saídas desligadas), 00 guarda; ~OE1 e ~OE2 em 0 põem o valor nos I/O.
+peca("74HC299", _p(
+    (1, "S0", I), (2, "~OE1", I), (3, "~OE2", I), (4, "IO6", B), (5, "IO4", B), (6, "IO2", B),
+    (7, "IO0", B), (8, "Q0", O), (9, "~MR", I), (10, "GND", PW), (11, "DS0", I), (12, "CP", I),
+    (13, "IO1", B), (14, "IO3", B), (15, "IO5", B), (16, "IO7", B), (17, "Q7", O), (18, "DS7", I),
+    (19, "S1", I), (20, "VCC", PW)),
+    "HC", "U", "DIP20", descricao="registrador universal de 8 bits com I/O 3-state")
+
 # A 62256 tem a mesma pinagem da X28C256 (o pino 1 é A14 nas duas)
 peca("62256", tuple(sorted(
     [(n, f"A{b}", I) for n, b in _A.items()] + [(n, f"IO{b}", T) for n, b in _D.items()]

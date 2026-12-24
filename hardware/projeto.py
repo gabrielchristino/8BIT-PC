@@ -6,10 +6,16 @@ esquema com um X). Os pinos de alimentação vão sozinhos para +5V e GND.
 
 Fases do relógio (contador Johnson de 2 flip-flops, QA e QB):
   S0 = 00  o passo muda; as EEPROMs de microcódigo estabilizam
-  S1 = 10  pulsos do 74HC138: E do LCD, /WE da RAM, /WE da EEPROM, relógio do L
-  S2 = 11  borda de subida de QB = RCLK: A, flags, IR e banco gravam
-  S3 = 01  borda de subida de /QA = PCLK: PC e ponteiro da RAM mudam
+  S1 = 10  pulsos do 74HC138: E do LCD, E do LCD de RAM, /WE da EEPROM,
+           relógio do L e teclado
+  S2 = 11  borda de subida de QB = RCLK: A, flags, IR, banco e B gravam
+  S3 = 01  borda de subida de /QA = PCLK: o PC muda
 Um passo de microcódigo dura 4 pulsos do oscilador.
+
+A RAM é o segundo LCD (LCD2): o contador de endereço dele é o ponteiro, RS e
+RW vêm direto do microcódigo (RS2, RW2) e o E vem do 74HC138. Ele só dirige o
+barramento durante S1, então o que é lido dele vai para A, banco ou B na
+borda RCLK; B (74HC299) guarda o byte para saltos e ponteiros.
 """
 
 from pecas import PECAS, VCC, GND
@@ -18,17 +24,17 @@ PLACAS = {
     "RELOGIO": "Relógio, fases, pulsos, passo e instrução",
     "CONTROLE": "Microcódigo, banco e retorno",
     "PC_ROM": "Contador de programa, EEPROMs de programa, barramento e LCD",
-    "RAM": "RAM, ponteiro, saída de A e teclado",
+    "RAM": "LCD de RAM, registrador B, saída de A e teclado",
     "ALU": "ALU, registrador A e flags",
     "PAINEL": "Teclas (fora das protoboards)",
 }
 
 # Bits das EEPROMs de microcódigo, na ordem de HW_BITS do emulador
 MICROCODIGO = [
-    ["RO_N", "MO_N", "AO_N", "KO_N", "LO_N", "AI_N", "II_N", "J_N"],
-    ["MI_N", "BK_N", "CE", "MC", "SR_N", "P0", "P1", "P2"],
+    ["RO_N", "AO_N", "LO_N", "BO_N", "AI_N", "II_N", "J_N", "BK_N"],
+    ["BI", "CE", "SR_N", "P0", "P1", "P2", "RS2", "RW2"],
 ]
-ENDERECO_MICROCODIGO = ["STEP0", "STEP1", "STEP2", "FLAG_C", "FLAG_Z"] + [f"IR{i}" for i in range(8)] + [GND, GND]
+ENDERECO_MICROCODIGO = ["STEP0", "STEP1", "STEP2", "FLAG_C", "FLAG_Z"] + [f"IR{i}" for i in range(8)] + ["STEP3", GND]
 
 # Posição física das teclas: linha elétrica, coluna elétrica (igual a KEYS do emulador).
 # Shift e Fn estão na matriz, nas posições físicas (3,0) e (3,1).
@@ -109,7 +115,7 @@ def construir():
         "3A": "RST_RC", "3Y": "RESET_N",       # reset ao ligar e pelo botão
         "4A": "E_N", "4Y": "LCD_E",            # E do LCD é ativo em alto
         "5A": "BANK7", "5Y": "CE2_N",          # escolhe a EEPROM nova
-        "6A": GND, "6Y": None,
+        "6A": "E2_N", "6Y": "LCD2_E",          # E do LCD de RAM
     })
     d.add("R1", "R", pl, "2k2", **{"1": "OSC", "2": "OSC_R"})
     d.add("RV1", "R_POT", pl, "100k", **{"1": "OSC_R", "W": "OSC_C", "3": "OSC_C"})
@@ -127,15 +133,16 @@ def construir():
         "1D": "QB_N", "1CLK": "CLK", "1~PRE": VCC, "1~CLR": "RESET_N", "1Q": "QA", "1~Q": "QA_N",
         "2D": "QA", "2CLK": "CLK", "2~PRE": VCC, "2~CLR": "RESET_N", "2Q": "QB", "2~Q": "QB_N",
     })
-    # Pulsos só na fase S1 (QA = 1, QB = 0): código P2 P1 P0 = 1 E, 2 /WE da RAM, 3 /WE da EEPROM, 4 L
+    # Pulsos só na fase S1 (QA = 1, QB = 0): código P2 P1 P0 = 1 E, 2 E do LCD de RAM,
+    # 3 /WE da EEPROM, 4 L, 5 teclado
     chip("U3", "74HC138", pl, **{
         "A": "P0", "B": "P1", "C": "P2", "G1": "QA", "~G2A": "QB", "~G2B": GND,
-        "Y0": None, "Y1": "E_N", "Y2": "MWE_N", "Y3": "RWE_N", "Y4": "LCLK", "Y5": None, "Y6": None, "Y7": None,
+        "Y0": None, "Y1": "E_N", "Y2": "E2_N", "Y3": "RWE_N", "Y4": "LCLK", "Y5": "KO_N", "Y6": None, "Y7": None,
     })
     chip("U4", "74HC161", pl, **{
         "~CLR": "RESET_N", "CLK": "QB_N", "A": GND, "B": GND, "C": GND, "D": GND,
         "ENP": VCC, "ENT": VCC, "~LOAD": "SR_N",
-        "QA": "STEP0", "QB": "STEP1", "QC": "STEP2", "QD": None, "RCO": None,
+        "QA": "STEP0", "QB": "STEP1", "QC": "STEP2", "QD": "STEP3", "RCO": None,
     })
     chip("U5", "74HCT377", pl, **{f"D{i}": f"BUS{i}" for i in range(8)},
          **{f"Q{i}": f"IR{i}" for i in range(8)}, **{"~E": "II_N", "CLK": "RCLK"})
@@ -179,29 +186,23 @@ def construir():
     d.add("C_BULK", "CP", pl, "470uF", **{"+": VCC, "-": GND})
 
     # ------------------------------------------------------------------
-    # RAM, PONTEIRO, SAÍDA DE A E TECLADO
+    # LCD DE RAM, REGISTRADOR B, SAÍDA DE A E TECLADO
     # ------------------------------------------------------------------
     pl = "RAM"
-    chip("U14", "74HC161", pl, **{
-        "~CLR": VCC, "CLK": "PCLK", "~LOAD": "MI_N", "ENP": "MC", "ENT": VCC,
-        "A": "BUS0", "B": "BUS1", "C": "BUS2", "D": "BUS3",
-        "QA": "MAR0", "QB": "MAR1", "QC": "MAR2", "QD": "MAR3", "RCO": "MAR_RCO",
-    })
-    chip("U15", "74HC161", pl, **{
-        "~CLR": VCC, "CLK": "PCLK", "~LOAD": "MI_N", "ENP": "MC", "ENT": "MAR_RCO",
-        "A": "BUS4", "B": "BUS5", "C": "BUS6", "D": "BUS7",
-        "QA": "MAR4", "QB": "MAR5", "QC": "MAR6", "QD": "MAR7", "RCO": None,
-    })
-    ram = {f"A{i}": f"MAR{i}" for i in range(8)}
-    ram.update({f"A{i}": GND for i in range(8, 15)})
-    ram.update({f"IO{i}": f"BUS{i}" for i in range(8)})
-    chip("U16", "62256", pl, **ram, **{"~CE": GND, "~OE": "MO_N", "~WE": "MWE_N"})
-    chip("U17", "74HC541", pl, **{f"A{i}": f"RA{i}" for i in range(8)},
+    d.add("LCD2", "LCD2004", pl, "LCD 20x4 (RAM)", V0="V0_2", RS="RS2", RW="RW2", E="LCD2_E",
+          **{f"D{i}": f"BUS{i}" for i in range(8)}, **{"LED+": "BL2", "LED-": GND})
+    d.add("RV3", "R_POT", pl, "10k", **{"1": VCC, "W": "V0_2", "3": GND})
+    d.add("R6", "R", pl, "47", **{"1": VCC, "2": "BL2"})
+    # B: S1 = S0 = BI carrega o barramento na borda RCLK; BO_N põe B no barramento
+    chip("U14", "74HC299", pl, **{f"IO{i}": f"BUS{i}" for i in range(8)},
+         **{"S0": "BI", "S1": "BI", "~OE1": "BO_N", "~OE2": GND, "CP": "RCLK", "~MR": "RESET_N",
+            "DS0": GND, "DS7": GND, "Q0": None, "Q7": None})
+    chip("U15", "74HC541", pl, **{f"A{i}": f"RA{i}" for i in range(8)},
          **{f"Y{i}": f"BUS{i}" for i in range(8)}, **{"~OE1": "AO_N", "~OE2": GND})
-    # Teclado: KEY põe em nível baixo a linha escolhida por A0-A2; as colunas
+    # Teclado: o pulso KO (só em S1) põe em nível baixo a linha escolhida por A0-A2; as colunas
     # vão ao barramento pelas teclas e diodos (os resistores do barramento
     # fazem o nível alto; com o diodo Schottky o nível baixo fica perto de 0,4 V)
-    chip("U18", "74LS156", pl, **{
+    chip("U16", "74LS156", pl, **{
         "A": "RA0", "B": "RA1", "1C": "RA2", "2~C": "RA2", "1~G": "KO_N", "2~G": "KO_N",
         "2Y0": "ROW0", "2Y1": "ROW1", "2Y2": "ROW2", "2Y3": "ROW3",
         "1Y0": "ROW4", "1Y1": "ROW5", "1Y2": "ROW6", "1Y3": "ROW7",
@@ -229,13 +230,13 @@ def construir():
     # ------------------------------------------------------------------
     pl = "ALU"
     op = [f"IR{i}" for i in range(4)]
-    eeprom("U19", pl, [f"RA{i}" for i in range(4)] + [f"BUS{i}" for i in range(4)] + ["FLAG_C"] + op + ["RA4", "FLAG_Z"],
+    eeprom("U17", pl, [f"RA{i}" for i in range(4)] + [f"BUS{i}" for i in range(4)] + ["FLAG_C"] + op + ["RA4", "FLAG_Z"],
            [f"Y{i}" for i in range(4)] + ["ALU_CL", "ALU_ZL", "ALU_XL", None])
-    eeprom("U20", pl, [f"RA{i}" for i in range(4, 8)] + [f"BUS{i}" for i in range(4, 8)] + ["ALU_CL"] + op + ["ALU_ZL", "ALU_XL"],
+    eeprom("U18", pl, [f"RA{i}" for i in range(4, 8)] + [f"BUS{i}" for i in range(4, 8)] + ["ALU_CL"] + op + ["ALU_ZL", "ALU_XL"],
            [f"Y{i}" for i in range(4, 8)] + ["ALU_C", "ALU_Z", None, None])
-    chip("U21", "74HCT377", pl, **{f"D{i}": f"Y{i}" for i in range(8)},
+    chip("U19", "74HCT377", pl, **{f"D{i}": f"Y{i}" for i in range(8)},
          **{f"Q{i}": f"RA{i}" for i in range(8)}, **{"~E": "AI_N", "CLK": "RCLK"})
-    chip("U22", "74HCT377", pl, D0="ALU_C", D1="ALU_Z", **{f"D{i}": GND for i in range(2, 8)},
+    chip("U20", "74HCT377", pl, D0="ALU_C", D1="ALU_Z", **{f"D{i}": GND for i in range(2, 8)},
          Q0="FLAG_C", Q1="FLAG_Z", **{f"Q{i}": None for i in range(2, 8)},
          **{"~E": "AI_N", "CLK": "RCLK"})
 

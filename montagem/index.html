@@ -64,7 +64,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok)}
   <div><h3 style="margin:0">Como ler</h3><ul>
     <li>Protoboard de 830 pontos: <b>colunas 1 a 63</b>, da esquerda para a direita; <b>filas a–e</b> em cima e <b>f–j</b> embaixo. Os 5 furos de uma coluna na mesma metade são ligados entre si.</li>
     <li>Um furo se escreve <b>coluna + fila</b>: <span class="m">12d</span> é a coluna 12, fila d. <span class="m">P3 12d</span> é esse furo na protoboard 3.</li>
-    <li>Cada chip atravessa o vão com o <b>chanfro (meia-lua) à esquerda</b>: pino 1 embaixo, na fila f, na coluna onde o chip começa. As EEPROMs, a RAM, o soquete ZIF e o Arduino são largos: pinos nas filas <b>d e h</b>.</li>
+    <li>Cada chip atravessa o vão com o <b>chanfro (meia-lua) à esquerda</b>: pino 1 embaixo, na fila f, na coluna onde o chip começa. As EEPROMs, o soquete ZIF e o Arduino são largos: pinos nas filas <b>d e h</b>.</li>
     <li>Trilhos: “+ de cima” e “− de cima” são as duas faixas da borda de cima; “de baixo”, as da borda de baixo. Siga o sinal impresso na sua protoboard.</li>
   </ul></div>
   <div><h3 style="margin:0">Ordem sugerida</h3><ol>
@@ -74,7 +74,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok)}
     <li>Fios de alimentação dos chips (vermelho e preto).</li>
     <li>Resistores, potenciômetros e o resto das peças.</li>
     <li>Fios de sinal da protoboard, depois os que vão para outras.</li>
-    <li>Por fim, LCD, teclado (cada tecla com seu diodo) e chaves, fora das protoboards.</li>
+    <li>Por fim, os dois LCDs, o teclado (cada tecla com seu diodo) e as chaves, fora das protoboards.</li>
   </ol></div>
   <div><h3 style="margin:0">Observações</h3><ul id="notas"></ul></div>
 </div>
@@ -90,7 +90,7 @@ const M = self.MONTAGEM;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CORES = { vermelho: '#e5484d', preto: '#111', amarelo: '#f5d90a', laranja: '#f76b15', verde: '#30a46c', azul: '#3e8ef7' };
-const CHAVE = 'montagem-pc74xx-mini';
+const CHAVE = 'montagem-pc74xx-mini-2';
 let feitos = new Set();
 try { feitos = new Set(JSON.parse(localStorage.getItem(CHAVE) || '[]')); } catch (e) {}
 function salva() { try { localStorage.setItem(CHAVE, JSON.stringify([...feitos])); } catch (e) {} }
@@ -241,12 +241,12 @@ function secaoFora() {
   const fios = M.fios.filter((f) => f.de.fora || f.para.fora);
   const grupo = (f) => {
     const r = (f.de.fora || f.para.fora);
-    return r.startsWith('LCD') ? 'LCD' : /^[KD]\d/.test(r) ? 'Teclado' : r === 'J1' ? 'Fonte' : 'Chaves do relógio';
+    return r.startsWith('LCD') ? 'LCDs' : /^[KD]\d/.test(r) ? 'Teclado' : r === 'J1' ? 'Fonte' : 'Chaves do relógio';
   };
   const g = {};
   for (const f of fios) (g[grupo(f)] = g[grupo(f)] || []).push(f);
-  let s = '<section id="pfora"><h2>Fora das protoboards</h2><p class="sub">O LCD, as 38 teclas com seus diodos, as chaves do relógio e a fonte. Cada pino do LCD vai com um jumper macho-fêmea direto ao furo indicado. No teclado, cada tecla liga a sua coluna ao anodo do seu diodo, e o catodo (o lado da faixa) vai à linha; os fios entre teclas e diodos ficam no próprio teclado, e o primeiro de cada linha ou coluna desce até a protoboard.</p>';
-  s += tabela(['Fonte', 'LCD', 'Chaves do relógio', 'Teclado'].map((k) => [k, g[k] || []]), 0);
+  let s = '<section id="pfora"><h2>Fora das protoboards</h2><p class="sub">Os dois LCDs, as 38 teclas com seus diodos, as chaves do relógio e a fonte. Cada pino dos LCDs vai com um jumper macho-fêmea direto ao furo indicado. No teclado, cada tecla liga a sua coluna ao anodo do seu diodo, e o catodo (o lado da faixa) vai à linha; os fios entre teclas e diodos ficam no próprio teclado, e o primeiro de cada linha ou coluna desce até a protoboard.</p>';
+  s += tabela(['Fonte', 'LCDs', 'Chaves do relógio', 'Teclado'].map((k) => [k, g[k] || []]), 0);
   return s + '</section>';
 }
 
@@ -257,13 +257,13 @@ function secaoMesa() {
   const W = OX + 3 * (BW + GX) + 230, H = OY + 2 * (BH + GY) + 150;
   const nome = {};
   M.placas.forEach((p) => { nome[p.num] = p.nome; });
-  let s = '<section id="pmesa"><h2>Como arrumar na mesa</h2><p class="sub">Duas fileiras: 3 protoboards atrás e 2 na frente, todas na mesma posição (coluna 1 à esquerda, trilhos em cima e embaixo), encostadas umas nas outras. O gerador testou as 120 arrumações possíveis e escolheu a que deixa os fios mais curtos: os pares de protoboards com mais fios entre si ficam vizinhos, o LCD atrás e o teclado na frente.</p>';
+  let s = '<section id="pmesa"><h2>Como arrumar na mesa</h2><p class="sub">Duas fileiras: 3 protoboards atrás e 2 na frente, todas na mesma posição (coluna 1 à esquerda, trilhos em cima e embaixo), encostadas umas nas outras. O gerador testou as 120 arrumações possíveis e escolheu a que deixa os fios mais curtos: os pares de protoboards com mais fios entre si ficam vizinhos, os LCDs atrás e o teclado na frente.</p>';
   s += '<div class="board"><svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Arrumação das protoboards na mesa">';
   s += '<rect x="2" y="2" width="' + (W - 4) + '" height="' + (H - 4) + '" rx="12" fill="#2a2520"/>';
   // LCDs
   const lx = px(1) + BW / 2;
-  s += '<text x="' + lx + '" y="22" fill="#aaa" font-size="12" text-anchor="middle">atrás: base com o LCD em pé</text>';
-  for (const [i, t] of [[0, 'LCD 20x4']]) {
+  s += '<text x="' + lx + '" y="22" fill="#aaa" font-size="12" text-anchor="middle">atrás: base com os dois LCDs em pé</text>';
+  for (const [i, t] of [[-0.55, 'LCD principal'], [0.55, 'LCD de RAM']]) {
     const x = lx + i * 108 - 49;
     s += '<rect x="' + x + '" y="34" width="98" height="60" rx="4" fill="#0d3b66" stroke="#6aa0d8"/><rect x="' + (x + 8) + '" y="46" width="82" height="34" fill="#4f8fd0"/><text x="' + (x + 49) + '" y="108" fill="#ddd" font-size="11" text-anchor="middle">' + t + '</text>';
   }
@@ -295,13 +295,13 @@ function secaoMesa() {
   s += '<h3>Passo a passo</h3><ol class="sub" style="padding-left:20px">' +
     '<li>Separe uma base de uns 55 × 30 cm (MDF, papelão grosso ou acrílico).</li>' +
     '<li>Encaixe as protoboards nas posições acima, todas viradas para o mesmo lado: coluna 1 à esquerda, com os números das colunas legíveis de onde você senta. Elas se encaixam pelas laterais; se não, use a fita dupla face do fundo.</li>' +
-    '<li>O LCD fica atrás da fileira de trás, em pé e virado para você. Ele liga com jumpers macho-fêmea na barra de pinos soldada nele (cada pino vai direto para a protoboard indicada na aba Fora).</li>' +
+    '<li>Os dois LCDs ficam atrás da fileira de trás, em pé e virados para você: à esquerda o principal (a tela), à direita o LCD de RAM (a memória, onde dá para ver os programas guardando dados). Cada um liga com jumpers macho-fêmea na barra de pinos soldada nele (cada pino vai direto para a protoboard indicada na aba Fora).</li>' +
     '<li>O teclado fica na frente; dele descem 13 fios: as 8 linhas para a P4 e as 5 colunas para o barramento.</li>' +
     '<li>A fonte de 5 V entra pelo borne na P3; os trilhos passam de uma protoboard para a vizinha em zigue-zague (fios das abas, grupo “Alimentação e trilhos”).</li>' +
     '<li>O gravador (P6) fica à parte e não liga no PC: só o USB do Arduino no computador.</li></ol>';
   s += '<h3>Fios entre protoboards</h3><div class="scroll"><table><thead><tr><th>Entre</th><th>Fios</th></tr></thead><tbody>' +
     m.pares.map(([a, b, w]) => '<tr><td>P' + a + ' e P' + b + '</td><td class="m">' + w + '</td></tr>').join('') +
-    m.fora.map(([a, g, w]) => '<tr><td>P' + a + ' e ' + (g === 'lcd' ? 'LCD' : 'teclado') + '</td><td class="m">' + w + '</td></tr>').join('') +
+    m.fora.map(([a, g, w]) => '<tr><td>P' + a + ' e ' + (g === 'lcd' ? 'LCDs' : 'teclado') + '</td><td class="m">' + w + '</td></tr>').join('') +
     '</tbody></table></div>';
   return s + '</section>';
 }
@@ -332,7 +332,7 @@ $('tabs').innerHTML = '<button data-p="mesa">Mesa</button>' + M.placas.map((p) =
   '<button data-p="fora">Fora<small></small></button><label class="sw"><input type="checkbox" id="esc"> esconder fios feitos</label>';
 $('notas').innerHTML = M.notas.map((n) => '<li>' + esc(n) + '</li>').join('') +
   '<li>A protoboard 6 é o gravador das EEPROMs: fica à parte e liga só no computador. O programa dele está em <span class="m">gravador/</span> no repositório.</li>' +
-  '<li>O LCD fica fora das protoboards, numa base em pé, ligado por jumpers macho-fêmea.</li>' +
+  '<li>Os dois LCDs ficam fora das protoboards, numa base em pé, ligados por jumpers macho-fêmea.</li>' +
   '<li>Comprimentos são aproximados; deixe uma folga para o fio passar por cima dos chips.</li>';
 $('tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-p]');

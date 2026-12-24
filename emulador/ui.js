@@ -22,6 +22,7 @@
   const css = getComputedStyle(document.documentElement);
   const look = [
     { c: setupCanvas($('lcd1')), lcd: m.lcd1, bg: css.getPropertyValue('--lcd1').trim(), on: css.getPropertyValue('--lcd1-on').trim(), off: 'rgba(255,255,255,0.08)' },
+    { c: setupCanvas($('lcd2')), lcd: m.lcd2, bg: css.getPropertyValue('--lcd2').trim(), on: css.getPropertyValue('--lcd2-on').trim(), off: 'rgba(0,0,0,0.07)' },
   ];
   function drawLcd(v) {
     const { ctx, w, h } = v.c, lcd = v.lcd;
@@ -132,16 +133,25 @@
   // ---------- Painéis ----------
   $('bus').innerHTML = Array.from({ length: 8 }, () => '<i class="led"></i>').join('');
   const busLeds = Array.from($('bus').children);
-  const REGS = ['A', 'IR', 'PC', 'Banco', 'L', 'MAR', 'Passo', 'Flags'];
-  $('ram').innerHTML = Array.from({ length: 256 }, () => '<i></i>').join('');
+  const REGS = ['A', 'IR', 'PC', 'Banco', 'L', 'B', 'Ponteiro', 'Passo'];
+  // CGRAM do LCD de RAM (variáveis do sistema) em hexadecimal; em destaque, o ponteiro
+  $('ram').innerHTML = Array.from({ length: 64 }, () => '<i></i>').join('');
   const ramCells = Array.from($('ram').children);
   function drawRam() {
-    for (let i = 0; i < 256; i++) {
-      const c = ramCells[i], v = hex(m.ram[i]);
+    const l = m.lcd2;
+    for (let i = 0; i < 64; i++) {
+      const c = ramCells[i], v = hex(l.cgram[i]);
       if (c.textContent !== v) c.textContent = v;
-      const k = i === m.MAR ? 'p' : i === P.SCRATCH ? 's' : '';
+      const k = l.cg && (l.ac & 63) === i ? 'p' : '';
       if (c.className !== k) c.className = k;
     }
+  }
+  function ptrText() {
+    const l = m.lcd2;
+    if (l.cg) return ['cg(' + (l.ac & 63) + ')', 'CGRAM'];
+    const a = l.ac & 127;
+    for (let r = 0; r < 4; r++) { const c = a - P.ROW_ADDR[r]; if (c >= 0 && c < 20) return ['r(' + (r * 20 + c) + ')', 'linha ' + (r + 1) + ', coluna ' + (c + 1)]; }
+    return [hex(a), 'DDRAM'];
   }
   $('regs').innerHTML = REGS.map((r) => '<div class="reg"><b>' + r + '</b><i id="r' + r + '"></i><em id="e' + r + '"></em></div>').join('');
   $('sig').innerHTML = P.SIGNALS.map((s) => '<div title="' + s[1] + '">' + s[0] + '</div>').join('');
@@ -153,9 +163,9 @@
     $('busv').textContent = hex(m.bus) + 'h  ' + m.bus;
     const vals = {
       A: [hex(m.A), m.A + ''], IR: [hex(m.IR), mnemonic(m.IR)], PC: [hex(m.PC), 'end. ' + hex((m.bank << 8) | m.PC, 4)],
-      Banco: [m.bank + '', m.bank >= 128 ? 'EEPROM nova' : 'EEPROM do sistema'], L: [hex(m.L), 'retorno'], MAR: [hex(m.MAR), 'RAM ' + hex(m.ram[m.MAR])],
-      Passo: [m.step + '', m.halted ? 'parado' : ''],
-      Flags: [(m.C ? 'C' : '·') + (m.Z ? 'Z' : '·'), m.keyNow ? 'tecla apertada' : ''],
+      Banco: [m.bank + '', m.bank >= 128 ? 'EEPROM nova' : 'EEPROM do sistema'], L: [hex(m.L), 'retorno'], B: [hex(m.B), 'salto / ponteiro'],
+      Ponteiro: ptrText(),
+      Passo: [m.step + '', (m.C ? 'C' : '·') + (m.Z ? 'Z' : '·') + (m.halted ? ' parado' : m.keyNow ? ' tecla' : '')],
     };
     for (const r of REGS) { $('r' + r).textContent = vals[r][0]; $('e' + r).textContent = vals[r][1]; }
     sigs.forEach((d, i) => d.classList.toggle('on', (m.ctrl >> i) & 1));

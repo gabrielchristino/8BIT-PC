@@ -150,6 +150,7 @@ KiCad só rodam no Actions.
   copia e A apaga. No editor cada linha é uma instrução em mnemônicos
   (`03>LDI   05`); textos seguidos aparecem juntos (`PRT  "Ola!"`). Digitar
   abre uma linha nova antes do cursor, e Enter a grava (operandos em
-  hexadecimal ou `'c'`, `LJMP bb:aa`, `PRT "texto"`), Fn+⌫ apaga a linha,
+  hexadecimal ou `'c'`, `LJMP bb:aa`, `PRT "texto"`; o `:` é Shift + `.` e o
+  `;` é Shift + `,`), Fn+⌫ apaga a linha,
   → entra no banco de um `LJMP`, F1 roda e Esc volta. Inserir ou apagar
   linhas corrige os saltos do banco.

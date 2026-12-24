@@ -50,6 +50,8 @@
     if (v === P.K.CLEAR) return 'limpa';
     return v >= 0x20 && v < 0x7F ? String.fromCharCode(v) : '';
   }
+  // símbolo que o Shift dá, quando não é só a letra maiúscula (como : e ;)
+  const doShift = (k) => (typeof k[2] === 'number' && k[2] >= 0x20 && k[2] < 0x7F && String.fromCharCode(k[2]) !== k[0] ? String.fromCharCode(k[2]) : '');
   P.KEYS.forEach((row, r) => {
     const div = document.createElement('div');
     div.className = 'kr';
@@ -61,7 +63,7 @@
       if (r === 3 && c === 4) continue;
       if (!k) { html += '<span></span>'; continue; }
       const wide = r === 3 && c === 3 ? ' wide' : '';
-      html += '<button class="key' + wide + '" data-r="' + r + '" data-c="' + c + '">' + k[0] + '<small>' + label(k[3]) + '</small></button>';
+      html += '<button class="key' + wide + '" data-r="' + r + '" data-c="' + c + '">' + k[0] + '<small>' + (doShift(k) ? doShift(k) + ' ' : '') + label(k[3]) + '</small></button>';
     }
     div.innerHTML = html;
     kb.appendChild(div);
@@ -71,7 +73,7 @@
     $('kfn').classList.toggle('on', fn);
     document.querySelectorAll('.key').forEach((b) => {
       const k = P.KEYS[b.dataset.r][b.dataset.c];
-      b.firstChild.textContent = fn && shift && k[4] !== k[3] ? label(k[4]) : fn ? (label(k[3]) || k[0]) : k[0];
+      b.firstChild.textContent = fn && shift && k[4] !== k[3] ? label(k[4]) : fn ? (label(k[3]) || k[0]) : shift ? (doShift(k) || k[0]) : k[0];
     });
   }
   $('kshift').onclick = () => { shift = !shift; setMods(); };

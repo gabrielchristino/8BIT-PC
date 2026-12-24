@@ -5,7 +5,6 @@ self.LISTA = {
   lojas: {
     mult: { nome: 'Mult Comercial', site: 'https://www.multcomercial.com.br/' },
     proesi: { nome: 'Proesi', site: 'https://proesi.com.br/', obs: 'pedido mínimo de R$ 50' },
-    ml: { nome: 'Mercado Livre', site: 'https://www.mercadolivre.com.br/10x-protoboard-breadboard-de-830-pontos-furos-arduino-pic/p/MLB2089910974', obs: 'confira o frete' },
     outros: { nome: 'Shopee ou loja de materiais', site: '' },
   },
   itens: [
@@ -36,8 +35,9 @@ self.LISTA = {
     ['mult', 'gravador', 'Arduino Nano V3 com cabo USB', 1, 82.80, 'gravador das EEPROMs (programa em gravador/)'],
     ['mult', 'montagem', 'Fonte 5 V 2 A com plugue P4', 1, 21.33, 'o PC consome cerca de 0,4 A (as duas luzes dos LCDs são a maior parte)'],
     ['mult', 'montagem', 'Adaptador P4 fêmea para borne', 1, 3.06, 'liga a fonte no barramento de alimentação'],
-    ['mult', 'montagem', 'Kit 40 jumpers macho-fêmea 20 cm', 1, 11.07, 'LCDs: 16 por tela, da barra de pinos à protoboard (o resto dos fios é o cabo de rede)', true],
-    ['mult', 'montagem', 'Barra de pinos macho 1×40', 2, 1.62, 'soldar nos dois LCDs'],
+    ['mult', 'montagem', 'Protoboard 830 pontos MB-102', 2, 15.84, 'uma para o gravador das EEPROMs; a outra para testar cada parte antes de soldar (o PC vai direto para a placa definitiva)'],
+    ['mult', 'montagem', 'Kit 40 jumpers fêmea-fêmea 20 cm', 1, 8.64, 'LCDs: 16 por tela, da barra de pinos do LCD à da placa; sobram para os testes'],
+    ['mult', 'montagem', 'Barra de pinos macho 1×40', 2, 1.62, '16 em cada LCD e 16 na placa para cada LCD'],
     ['mult', 'definitiva', 'Placa padrão ilhada 20×30 cm', 1, 67.50, 'para soldar o PC numa placa só, depois que ele funcionar nas protoboards'],
     ['mult', 'definitiva', 'Soquete estampado MAC14 (14 pinos)', 2, 0.81, '74HC14 e 74HCT74'],
     ['mult', 'definitiva', 'Soquete estampado MAC16 (16 pinos)', 5, 1.08, '74HCT138, 3× 74HC161 e 74LS156'],
@@ -55,7 +55,8 @@ self.LISTA = {
     ['mult', 'passivos', 'Trimpot vertical com botão 100 kΩ', 1, 3.60, 'velocidade do relógio'],
     ['mult', 'passivos', 'Chave táctil 6×6 mm', 4, 0.27, 'passo e reset (e 2 de reserva)'],
     ['mult', 'passivos', 'Chave deslizante', 2, 1.35, 'liga/desliga e relógio automático/passo'],
-    ['mult', 'passivos', 'LED 5 mm vermelho e resistor de 1 kΩ', 2, 0.30, 'sonda de teste: mostra o nível lógico de um pino na bancada (hardware/REVISAO.md)', true],
+    ['mult', 'passivos', 'Kit 32 LEDs difusos 5 mm (4 cores)', 1, 10.80, 'sondas de teste: 8 LEDs na protoboard de teste mostram um byte inteiro (o barramento, o PC, uma saída)'],
+    ['mult', 'passivos', 'Resistor 1 kΩ 1/4 W', 10, 0.10, 'um por LED de teste', true],
     ['mult', 'passivos', 'Diodo Schottky BAT43', 40, 0.25, 'um por tecla (38 e 2 de reserva): evita curto no barramento e teclas fantasmas', true],
     ['mult', 'teclado', 'Chave táctil 12×12×8,5 mm, 4 terminais (KFC-A06)', 40, 0.81, '38 teclas + 2 de reserva; cai direto na furação da placa definitiva. Capas: opcionais, impressas em 3D (a Mult não vende)'],
     // ---- Proesi ----
@@ -63,8 +64,7 @@ self.LISTA = {
     ['proesi', 'telas', 'LCD 20×4 2004A verde', 1, 63.39, 'a RAM: 80 bytes na tela e 64 nas figuras (CGRAM)'],
     ['proesi', 'gravador', 'Soquete ZIF 28 pinos', 1, 18.51, 'gravador das EEPROMs'],
     // ---- Mercado Livre ----
-    ['ml', 'montagem', 'Kit 10 protoboards 830 pontos', 1, 95.00, '5 do computador e 1 do gravador; sobram 4 (um kit de 6 também serve)'],
     // ---- Outros ----
-    ['outros', 'montagem', 'Cabo de rede CAT5e rígido (sólido), 5 m', 2, 15.00, 'cada um dá 40 m de fio em 8 cores: um para as protoboards e o gravador, outro para a placa definitiva (uns 27 m); não use patch cord, que é flexível', true],
+    ['outros', 'montagem', 'Cabo de rede CAT5e rígido (sólido), 5 m', 1, 15.00, '40 m de fio em 8 cores: a placa definitiva (uns 27 m), o gravador e os testes; não use patch cord, que é flexível', true],
   ],
 };

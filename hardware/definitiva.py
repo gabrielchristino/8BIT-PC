@@ -37,6 +37,32 @@ X0_CHIPS = 9                 # coluna do primeiro capacitor de cada fileira
 TEC_Y = (47, 55, 63, 71)     # linha das pernas de cima de cada fileira de teclas
 TEC_X0, TEC_PASSO = 21, 8
 TEC_DESLOCA = (0, 2, 4, 0)
+# Etapas de montagem: cada uma é soldada e testada antes da seguinte. Os fios de
+# cada rede são escolhidos de modo que as peças já soldadas fiquem ligadas entre
+# si, sem depender de uma peça de etapa futura.
+ETAPAS = [
+    ("Alimentação", ["J1", "C_BULK"],
+     "Sem nenhum chip. Ligue a fonte e meça 5 V em cada soquete: o pino de cima à esquerda é o +5 V e o "
+     "de baixo à direita é o GND. Com a fonte desligada, não pode haver continuidade entre +5 V e GND."),
+    ("Relógio", ["U1", "U2", "R1", "RV1", "C_OSC", "R2", "SW_PASSO", "C_PASSO", "SW_RESET", "R3", "C_RESET",
+                 "SW_MODO", "R4"],
+     "Encaixe só U1 e U2. Chave em \"passo\": aperte reset e as fases QA e QB (U2 pinos 5 e 9) ficam "
+     "apagadas na sonda. Cada aperto do botão de passo avança QA QB em 00 → 10 → 11 → 01 → 00. Em \"auto\", "
+     "com o potenciômetro no máximo, a sonda em QA pisca ou fica meio acesa."),
+    ("Controle", ["U3", "U4", "U5", "U6", "U7", "U8", "U9", "RN1", "RN2"],
+     "Encaixe U3 a U9 (as EEPROMs já gravadas). Sem as EEPROMs de programa, o barramento fica em 0xFF pelos "
+     "pull-ups da RN1: toda instrução lida é 0xFF, que só passa adiante. Em \"passo\", o contador de passo "
+     "(U4 pinos 14 e 13) vai a 1 e volta a 0. Com 8 LEDs no barramento, todos ficam acesos."),
+    ("Programa e LCD principal", ["U10", "U11", "U12", "U13", "J_LCD1", "RV2", "R5"],
+     "Encaixe U10 a U13 e ligue o LCD principal. Em \"passo\", com reset, o contador de programa (U10/U11 "
+     "pinos 14 a 11) começa em 0 e segue os mesmos valores do emulador (cada Pulso do emulador são 4 "
+     "apertos). Ajuste o contraste até ver os quadradinhos."),
+    ("RAM, registradores e ALU", ["J_LCD2", "RV3", "R6", "U14", "U15", "U16", "U17", "U18", "U19", "U20"],
+     "Encaixe o resto dos chips e ligue o LCD de RAM. Em \"auto\", aperte reset: aparece o menu e, no LCD "
+     "de RAM, os 8 caracteres das variáveis do sistema no fim da linha 4."),
+    ("Teclado", [],
+     "Solde as chaves e os diodos. No menu, as setas movem a seleção. Rode o Teste da RAM e a Calculadora."),
+]
 PESO_FILEIRA = 150           # custo de usar mais uma fileira (em furos de fio)
 SOQUETE = {14: "MAC14", 16: "MAC16", 20: "MAC20", 28: "CPT28 largo"}
 # Peças de dois ou mais terminais em linha: distância entre pinos (em furos)
@@ -343,10 +369,15 @@ class Placa:
         pts = list(vistos.values())
         if len(pts) < 2:
             return
+        # Prim por etapa: primeiro liga entre si as peças da etapa mais cedo, depois
+        # cada etapa só acrescenta fios até o que já está soldado.
+        pts.sort(key=lambda p: (self.etapa(p[1]), p))
         dentro = [pts[0]]
         fora = pts[1:]
         while fora:
-            a, b = min(((a, b) for a in dentro for b in fora), key=lambda ab: self.dist(ab[0][0], ab[1][0]))
+            e = min(self.etapa(p[1]) for p in fora)
+            cand = [b for b in fora if self.etapa(b[1]) == e]
+            a, b = min(((a, b) for a in dentro for b in cand), key=lambda ab: self.dist(ab[0][0], ab[1][0]))
             self.fio(a[0], b[0], rede, "sinal")
             dentro.append(b)
             fora.remove(b)
@@ -364,6 +395,24 @@ class Placa:
                 # perna de capacitor no caminho: o furo vizinho do trilho serve
                 alvo = next((x + d, t["y"]) for d in (1, -1, 2, -2) if (x + d, t["y"]) not in self.ocupado)
             self.fio(xy, alvo, rede, "alimentação")
+
+    # ---------- etapas ----------
+    def etapa(self, ref):
+        if ref.startswith("trilho"):
+            return 1
+        if ref[0] in "KD" and ref[1:].isdigit():
+            return len(ETAPAS)
+        for i, (_, refs, _) in enumerate(ETAPAS, 1):
+            if ref in refs:
+                return i
+        p = next((p for p in self.pecas if p["ref"] == ref), None)
+        if p and p["forma"] == "desac":
+            return 1
+        raise SystemExit(f"{ref} não está em nenhuma etapa")
+
+    def etapa_ponto(self, xy):
+        q = self.ocupado.get(tuple(xy))
+        return self.etapa(q.split(":")[0]) if q else 1
 
     # ---------- caminho dos fios ----------
     def rotear(self):
@@ -484,6 +533,41 @@ class Placa:
                     erros.append(f"{p['ref']}:{pino} deveria estar em {rede}")
         return erros
 
+    def conferir_etapas(self):
+        """Em cada etapa, as peças já soldadas ficam ligadas só com os fios daquela
+        etapa e das anteriores: dá para testar sem as peças que ainda faltam."""
+        erros = []
+        for s in range(1, len(ETAPAS) + 1):
+            pai = {}
+
+            def ach(k):
+                pai.setdefault(k, k)
+                while pai[k] != k:
+                    pai[k] = pai[pai[k]]
+                    k = pai[k]
+                return k
+
+            for f in self.fileiras:
+                for t in f["trilhos"]:
+                    for x in range(X_TRILHO[0], X_TRILHO[1]):
+                        pai[ach((x, t["y"]))] = ach((x + 1, t["y"]))
+            for w in self.fios:
+                e = 1 if w["porque"] in ("alimentação", "trilhos") else max(self.etapa_ponto(w["de"]), self.etapa_ponto(w["para"]))
+                if e <= s:
+                    pai[ach(tuple(w["de"]))] = ach(tuple(w["para"]))
+            grupos = {}
+            for p in self.pecas:
+                if self.etapa(p["ref"]) > s:
+                    continue
+                for xy in p["pinos"].values():
+                    r = self.redes.get(tuple(xy))
+                    if r:
+                        grupos.setdefault(r, set()).add(ach(tuple(xy)))
+            for r, g in grupos.items():
+                if len(g) > 1:
+                    erros.append(f"etapa {s} ({ETAPAS[s - 1][0]}): a rede {r} fica partida até a etapa seguinte")
+        return erros
+
     # ---------- saída ----------
     def texto(self, xy):
         q = self.ocupado.get(tuple(xy))
@@ -517,9 +601,13 @@ class Placa:
             cam = f.get("caminho") or [f["de"], f["para"]]
             furos = sum(abs(p[0] - q[0]) + abs(p[1] - q[1]) for p, q in zip(cam, cam[1:]))
             comp = round(furos * PASSO_CM + 2)
-            fios.append(dict(f, id=i, comp=comp, fileira=self.fileira_de(f),
+            etapa = 1 if f["porque"] in ("alimentação", "trilhos") else max(self.etapa_ponto(f["de"]), self.etapa_ponto(f["para"]))
+            fios.append(dict(f, id=i, comp=comp, fileira=self.fileira_de(f), etapa=etapa,
                              txt=[self.texto(f["de"]), self.texto(f["para"])]))
-        return {"larg": LARG, "alt": ALT, "fileiras": self.fileiras, "pecas": self.pecas, "fios": fios,
+        for p in self.pecas:
+            p["etapa"] = self.etapa(p["ref"])
+        etapas = [{"nome": n, "teste": t} for n, _, t in ETAPAS]
+        return {"larg": LARG, "alt": ALT, "fileiras": self.fileiras, "pecas": self.pecas, "fios": fios, "etapas": etapas,
                 "trilho_x": list(X_TRILHO)}
 
     def fileira_de(self, f):
@@ -536,7 +624,7 @@ def main():
     p.montar()
     p.ligar()
     p.rotear()
-    erros = p.conferir()
+    erros = p.conferir() + p.conferir_etapas()
     sinais = [f for f in p.fios if f["porque"] == "sinal"]
     chips = [q for q in p.pecas if q["forma"] == "dip"]
     print(f"placa 20 × 30: {len(chips)} chips, {len(p.fios)} fios ({len(sinais)} de sinal)")

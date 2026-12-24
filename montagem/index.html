@@ -53,6 +53,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok)}
 .grp td{color:var(--warn);font-weight:600;font-size:14px;padding-top:16px}
 .zbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .zbar form{display:flex;gap:8px;margin-left:auto}
+#etapas button{min-width:44px}#etapas button.on{background:#f2efe6;color:#141618}
 .zbar input{height:40px;width:170px;padding:0 10px;border-radius:8px;border:1px solid #3d444c;background:#1d2024;color:var(--ink);font:15px Inter,sans-serif}
 .vista{height:calc(100vh - 300px);min-height:380px;margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:none;background:#1d2024;cursor:grab}
 .vista svg{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
@@ -641,7 +642,7 @@ function secaoDef() {
       pinos += '<circle cx="' + dx(px) + '" cy="' + dy(py) + '" r="2.4" fill="#d6d6d6"/>';
       if (p.forma === 'dip' && (k === '1')) pinos += '<text x="' + dx(px) + '" y="' + (dy(py) + 11) + '" fill="#fff" font-size="7" text-anchor="middle">1</text>';
     }
-    pcs += '<g><title>' + esc(p.ref + ' ' + (p.forma === 'dip' ? p.tipo : p.forma === 'tecla' ? 'tecla ' + p.valor : p.forma === 'diodo' ? 'diodo da tecla ' + p.tecla : p.valor)) + '</title>' + corpo + pinos + '</g>';
+    pcs += '<g data-e="' + p.etapa + '"><title>' + esc(p.ref + ' ' + (p.forma === 'dip' ? p.tipo : p.forma === 'tecla' ? 'tecla ' + p.valor : p.forma === 'diodo' ? 'diodo da tecla ' + p.tecla : p.valor)) + '</title>' + corpo + pinos + '</g>';
   }
   s += pcs;
   // fios
@@ -649,7 +650,7 @@ function secaoDef() {
   for (const f of D.fios) {
     const id = DID + f.id, c = CORES[f.cor], [a, b] = [f.de, f.para];
     const ln = 'fill="none" stroke-linejoin="round" points="' + (f.caminho || [a, b]).map((q) => dx(q[0]) + ',' + dy(q[1])).join(' ') + '"';
-    fios += '<g class="w' + id + (feitos.has(id) ? ' ok' : '') + '" data-f="' + id + '"><title>' + esc('Fio ' + f.id + ' · ' + f.rede) + '</title>' +
+    fios += '<g class="w' + id + (feitos.has(id) ? ' ok' : '') + '" data-f="' + id + '" data-e="' + f.etapa + '"><title>' + esc('Fio ' + f.id + ' · ' + f.rede) + '</title>' +
       '<polyline ' + ln + ' stroke="#f2efe6" stroke-width="3" opacity=".45"/><polyline ' + ln + ' stroke="' + c + '" stroke-width="1.6" stroke-linecap="round"/>' +
       '<circle cx="' + dx(a[0]) + '" cy="' + dy(a[1]) + '" r="2" fill="' + c + '"/><circle cx="' + dx(b[0]) + '" cy="' + dy(b[1]) + '" r="2" fill="' + c + '"/></g>';
   }
@@ -662,6 +663,7 @@ function secaoDef() {
     'O resto são ' + D.fios.length + ' fios de cabo de rede, de pino a pino, soldados por baixo (uns ' + Math.round(total / 100) + ' m no total). Cada fio corre só na horizontal e na vertical, pelas ruas entre os furos, e dobra em ângulo reto; fios que dividem a mesma rua vão lado a lado. O desenho é a placa vista de cima, do lado das peças: virada para soldar, a esquerda fica à direita. Arraste, dê zoom e toque num fio para ver as pontas.</p>';
   h += '<div class="zbar"><button type="button" data-z="mais" aria-label="Aproximar">+</button><button type="button" data-z="menos" aria-label="Afastar">−</button><button type="button" data-z="tudo">Ver tudo</button>' +
     '<form id="busca"><input id="q" type="search" placeholder="fio, chip ou peça" aria-label="Procurar fio, chip ou peça" autocomplete="off"><button type="submit">Achar</button></form></div>';
+  h += '<div class="zbar" id="etapas"><span style="align-self:center">Etapa:</span><button type="button" data-et="0" class="on">Tudo</button>' + D.etapas.map((e, i) => '<button type="button" data-et="' + (i + 1) + '" title="' + esc(e.nome) + '">' + (i + 1) + '</button>').join('') + '</div><style id="estEtapa"></style>';
   h += '<div class="info" id="info">Toque num fio para ver os detalhes.</div>';
   h += '<div class="vista" id="vista"><svg id="svgTudo" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Placa definitiva com chips e fios">' + s + '</svg></div>';
   // ordem de montagem
@@ -670,8 +672,17 @@ function secaoDef() {
     '<li>Solde os soquetes, com o chanfro à esquerda, e os capacitores em pé entre os trilhos. Ainda sem os chips.</li>' +
     '<li>Solde as outras peças, as barras de pinos e os fios de alimentação. Ligue a fonte e meça 5 V em cada soquete (pino de cima à esquerda é o +5 V; o de baixo à direita é o GND).</li>' +
     '<li>Faça os fios de sinal, fileira por fileira, marcando cada um. Confira com o multímetro (continuidade) as pontas de cada fio antes de pôr os chips.</li>' +
+    '<li>Depois, monte por etapas (abaixo): cada etapa tem as suas peças, os seus fios e um teste. Só passe para a seguinte quando o teste der certo. Os fios foram escolhidos para isso: em cada etapa, o que já está soldado fica ligado entre si, sem depender de peça que ainda falta.</li>' +
     '<li>Teclado: chaves tácteis de 12 × 12 mm, de 4 pernas, que caem direto na furação (5 × 2 furos). As duas pernas de cima são ligadas por dentro, e as duas de baixo também: monte todas com a mesma orientação, pernas de 12,5 mm na horizontal (se ficar girada, a tecla fica sempre apertada). Embaixo de cada chave vai o seu diodo, deitado, com a faixa (catodo) à direita, e um fio curto da perna de baixo à esquerda da chave até o anodo. As capas são opcionais: dá para imprimir em 3D ou usar o botão redondo direto. Dá para soldar o teclado primeiro e testá-lo ainda com as protoboards, com 13 fios provisórios (ROW0–7 e BUS0–4).</li>' +
     '<li>Encaixe os chips aos poucos, na ordem do roteiro de teste das protoboards (hardware/REVISAO.md): U1 e U2; depois U3 a U9; depois U10 a U13; e assim por diante. Com os soquetes, cada etapa testa só o que já está encaixado.</li></ol>';
+  // etapas
+  h += '<h3>Etapas de montagem e teste</h3><p class="sub">Toque no número da etapa, acima do desenho, para ver só o que entra nela (os fios novos em destaque; o que veio antes, apagado). Para testar, use uma sonda: um LED com resistor de 1 kΩ até o GND, que acende em nível alto. Com 8 sondas na protoboard de teste, dá para ver um byte inteiro.</p><ol class="passos">';
+  D.etapas.forEach((e, i) => {
+    const n = i + 1, pcsE = D.pecas.filter((p) => p.etapa === n && p.forma !== 'desac'), nf = D.fios.filter((f) => f.etapa === n).length;
+    const nomes = n === D.etapas.length ? pcsE.filter((p) => p.forma === 'tecla').length + ' chaves e ' + pcsE.filter((p) => p.forma === 'diodo').length + ' diodos' : (n === 1 ? 'os trilhos, os soquetes, os capacitores de desacoplamento, ' : '') + pcsE.map((p) => p.ref).join(', ');
+    h += '<li><b>' + esc(e.nome) + '</b> · ' + nf + ' fios<br><small>Peças: ' + esc(nomes) + '</small><br>Teste: ' + esc(e.teste) + '</li>';
+  });
+  h += '</ol>';
   // peças
   h += '<h3>Onde vai cada peça</h3><div class="scroll"><table><thead><tr><th>Peça</th><th>O que é</th><th>Posição</th></tr></thead><tbody>';
   const fileira = (id) => D.fileiras.findIndex((f) => f.id === id) + 1;
@@ -702,9 +713,9 @@ function secaoDef() {
   h += '</tbody></table></div>';
   // fios
   h += '<h3>Fios</h3><div class="scroll"><table><thead><tr><th style="width:36px"><span class="sr">Feito</span></th><th>Fio</th><th>De</th><th>Para</th><th>Sinal</th></tr></thead><tbody>';
-  const grupos = [['Barras dos LCDs', 0]].concat(D.fileiras.map((f, i) => ['Fileira ' + (i + 1) + ': ' + f.nome, i + 1]), [['Teclado', D.fileiras.length + 1]]);
+  const grupos = D.etapas.map((e, i) => ['Etapa ' + (i + 1) + ': ' + e.nome, i + 1]);
   for (const [titulo, n] of grupos) {
-    const lista = D.fios.filter((f) => f.fileira === n);
+    const lista = D.fios.filter((f) => f.etapa === n);
     if (!lista.length) continue;
     h += '<tr class="grp"><td colspan="5">' + esc(titulo) + ' (' + lista.length + ')</td></tr>';
     for (const f of lista) {
@@ -788,6 +799,18 @@ $('tabs').addEventListener('click', (e) => {
 $('main').addEventListener('click', (e) => {
   const z = e.target.closest('button[data-z]');
   if (z && vista) vista[z.dataset.z]();
+  const et = e.target.closest('button[data-et]');
+  if (et) {
+    const n = +et.dataset.et;
+    document.querySelectorAll('#etapas button').forEach((b) => b.classList.toggle('on', b === et));
+    let css = '';
+    if (n) {
+      for (let k = n + 1; k <= D.etapas.length; k++) css += '#svgTudo [data-e="' + k + '"]{display:none}';
+      for (let k = 1; k < n; k++) css += '#svgTudo [data-e="' + k + '"]{opacity:.25}';
+    }
+    $('estEtapa').textContent = css;
+    $('info').innerHTML = n ? '<b>Etapa ' + n + ': ' + esc(D.etapas[n - 1].nome) + '</b> · ' + D.fios.filter((f) => f.etapa === n).length + ' fios novos. ' + esc(D.etapas[n - 1].teste) : 'Toque num fio para ver os detalhes.';
+  }
 });
 $('main').addEventListener('submit', (e) => {
   if (e.target.id !== 'busca') return;

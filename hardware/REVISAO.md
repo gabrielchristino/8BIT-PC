@@ -15,7 +15,7 @@ A cada push, a CI (`.github/workflows/pc74xx.yml`) roda:
 | `hardware/verificar.py` | Alimentação de todo chip; nenhuma entrada solta; nenhuma rede com duas saídas; pull-ups do barramento e do coletor aberto; **níveis lógicos** (saída TTL só em entrada HCT ou com pull-up); pinos das EEPROMs de microcódigo iguais aos bits do emulador; desacoplamento e colunas por protoboard; **frequência máxima do oscilador no pior caso**. Nove defeitos plantados de propósito têm de ser achados (controles negativos) |
 | `simulacao/testes.js` | Simula o netlist do esquema, porta por porta, com um modelo de cada chip, e compara com o emulador: partida, menu, Calculadora, Teste da RAM e o conteúdo da RAM, com o estado inicial aleatório dos registradores que não têm reset |
 | `hardware/montagem.py` | O guia de montagem liga exatamente as redes do esquema; cada perna num furo que existe, uma por furo |
-| `hardware/definitiva.py` | A placa definitiva de 20 × 30 cm (chips, teclado e diodos) liga exatamente as redes do esquema: trilhos, peças e cada fio refeitos e comparados com o netlist |
+| `hardware/definitiva.py` | A placa definitiva de 20 × 30 cm (chips, teclado e diodos) liga exatamente as redes do esquema, e cada etapa de montagem já fica ligada sem as seguintes: trilhos, peças e cada fio refeitos e comparados com o netlist |
 
 As pinagens de `pecas.py` foram conferidas uma a uma com os datasheets
 (X28C256, 74HC14, 74HCT74, 74HCT138, 74HC161, 74HCT377, 74HCT574, 74HC541,
@@ -63,7 +63,10 @@ então essa conferência manual é o que garante o encaixe certo.
 
 Você precisa de um multímetro e de uma sonda: um LED em série com um resistor
 de 1 kΩ, com a outra ponta no GND. O LED acende em nível alto. Monte por etapas,
-na ordem das protoboards, e só passe adiante quando a etapa funcionar.
+na ordem das protoboards, e só passe adiante quando a etapa funcionar. Montando
+direto na placa definitiva, siga as etapas da aba "Placa 20×30" do guia de
+montagem: são as mesmas, e os fios de cada etapa deixam as peças já soldadas
+ligadas entre si (`hardware/definitiva.py` confere isso).
 
 0. **EEPROMs.** Grave as 6 com `gravador/gravar.py` (ele grava e confere) e
    etiquete cada uma: U6/U7 microcódigo, U12 sistema, U13 programas, U17/U18 ALU.

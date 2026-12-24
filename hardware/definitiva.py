@@ -32,9 +32,9 @@ X_LIGA = {GND: 3, VCC: 5}    # onde os trilhos de fileiras vizinhas se ligam
 LARGO = {"X28C256"}          # DIP de 600 mil (6 furos entre as fileiras de pinos)
 NFIL, Y0, ALT_FIL = 3, 6, 13  # fileiras de chips: quantas, onde começa a primeira e a altura de cada
 X0_CHIPS = 9                 # coluna do primeiro capacitor de cada fileira
-# Teclado: switches mecânicos (padrão MX) a cada 8 furos (20,3 mm), 4 fileiras de 10,
+# Teclado: chaves tácteis de 12 × 12 mm a cada 8 furos (20,3 mm), 4 fileiras de 10,
 # na parte de baixo da placa. Fileiras deslocadas como num teclado de verdade.
-TEC_Y = (49, 57, 65, 73)     # linha do centro de cada fileira de teclas
+TEC_Y = (47, 55, 63, 71)     # linha das pernas de cima de cada fileira de teclas
 TEC_X0, TEC_PASSO = 21, 8
 TEC_DESLOCA = (0, 2, 4, 0)
 PESO_FILEIRA = 150           # custo de usar mais uma fileira (em furos de fio)
@@ -285,33 +285,34 @@ class Placa:
                                "forma": "barra", "caixa": [x, 2, 15, 0], "pinos": pinos, "nomes": nomes, "liga": lcd})
 
     def teclado(self):
-        """38 switches mecânicos e os seus diodos, na parte de baixo da placa.
+        """38 chaves tácteis de 12 × 12 mm e os seus diodos, na parte de baixo da placa.
 
-        O switch padrão MX não cai inteiro na furação de 2,54 mm: com o centro num
-        furo, o pino da coluna (BUS) cai num furo, mas o outro fica meio furo
-        fora e o pino central de plástico pede um furo de 4 mm. Por isso os dois
-        são furados, e o diodo fica por baixo da placa, com o anodo soldado
-        direto no pino do switch, como num teclado montado à mão.
+        A chave tem 4 pernas, a 12,5 × 5 mm: cai na furação como 5 × 2 furos. As
+        duas pernas de cima são ligadas por dentro (coluna, BUS) e as duas de
+        baixo também (lado do diodo). O diodo fica deitado logo abaixo, com o
+        anodo ligado à perna de baixo à esquerda por um fio curto.
         """
         por_ref = {p["ref"]: p for p in self.d["pecas"]}
-        for lin, cy in enumerate(TEC_Y):
+        for lin, y in enumerate(TEC_Y):
             for col in range(10):
                 ref = f"K{lin}{col}"
                 if ref not in por_ref:
                     continue
                 k, dd = por_ref[ref], por_ref["D" + ref[1:]]
                 c = 4 if k["valor"] == "Espaço" else col
-                cx = TEC_X0 + TEC_DESLOCA[lin] + TEC_PASSO * c
-                pinos = {"2": self.poe(ref, "2", cx + 1, cy - 2, k["redes"]["2"]),
-                         "1": self.poe(ref, "1", cx - 1.5, cy - 1, k["redes"]["1"])}
-                self.ocupado[(cx, cy)] = ref + ":centro"
+                x = TEC_X0 + TEC_DESLOCA[lin] + TEC_PASSO * c
+                pinos = {"2": self.poe(ref, "2", x + 5, y, k["redes"]["2"]),
+                         "1": self.poe(ref, "1", x, y + 2, k["redes"]["1"])}
+                self.poe(ref, "2b", x, y, None)          # as outras duas pernas (ligadas por dentro)
+                self.poe(ref, "1b", x + 5, y + 2, None)
                 self.pecas.append({"ref": ref, "tipo": "SW", "valor": k["valor"], "fileira": "TEC", "forma": "tecla",
-                                   "caixa": [cx - 2.75, cy - 2.75, 5.5, 5.5], "centro": [cx, cy], "pinos": pinos,
+                                   "caixa": [x, y, 5, 2], "centro": [x + 2.5, y + 1], "pinos": pinos,
+                                   "pernas": [[x, y], [x + 5, y], [x, y + 2], [x + 5, y + 2]],
                                    "nomes": {"1": "diodo", "2": "coluna"}})
-                pd = {"2": self.poe(dd["ref"], "2", cx - 1.5, cy - 1, dd["redes"]["2"], junto=True),
-                      "1": self.poe(dd["ref"], "1", cx - 2, cy + 2, dd["redes"]["1"])}
+                pd = {"2": self.poe(dd["ref"], "2", x, y + 4, dd["redes"]["2"]),
+                      "1": self.poe(dd["ref"], "1", x + 4, y + 4, dd["redes"]["1"])}
                 self.pecas.append({"ref": dd["ref"], "tipo": "DIODO", "valor": dd["valor"], "fileira": "TEC",
-                                   "forma": "diodo", "caixa": [cx - 2, cy - 1, 0.5, 3], "pinos": pd,
+                                   "forma": "diodo", "caixa": [x, y + 4, 4, 0], "pinos": pd,
                                    "nomes": {"1": "catodo", "2": "anodo"}, "tecla": k["valor"]})
 
     # ---------- fios ----------
@@ -502,9 +503,9 @@ class Placa:
         if p["forma"] == "barra":
             return f"{ref} pino {pino}" + (f" ({p['nomes'][pino]})" if p["nomes"][pino] != pino else "")
         if p["forma"] == "tecla":
-            return f"tecla {p['valor']} ({ref}), pino da coluna"
+            return f"tecla {p['valor']} ({ref}), perna " + ("de cima à direita (coluna)" if pino == "2" else "de baixo à esquerda")
         if p["forma"] == "diodo":
-            return f"diodo da tecla {p['tecla']} ({ref}), catodo"
+            return f"diodo da tecla {p['tecla']} ({ref}), " + ("catodo (lado da faixa)" if pino == "1" else "anodo")
         if p["forma"] == "desac":
             return f"{ref} (perna do {'+5 V' if self.redes.get(tuple(xy)) == VCC else 'GND'})"
         return f"{ref} perna {pino}"

@@ -57,6 +57,7 @@ self.LISTA = {
     ['mult', 'passivos', 'Chave deslizante', 2, 1.35, 'liga/desliga e relógio automático/passo'],
     ['mult', 'passivos', 'LED 5 mm vermelho e resistor de 1 kΩ', 2, 0.30, 'sonda de teste: mostra o nível lógico de um pino na bancada (hardware/REVISAO.md)', true],
     ['mult', 'passivos', 'Diodo Schottky BAT43', 40, 0.25, 'um por tecla (38 e 2 de reserva): evita curto no barramento e teclas fantasmas', true],
+    ['mult', 'teclado', 'Chave táctil 12×12×8,5 mm, 4 terminais (KFC-A06)', 40, 0.81, '38 teclas + 2 de reserva; cai direto na furação da placa definitiva. Capas: opcionais, impressas em 3D (a Mult não vende)'],
     // ---- Proesi ----
     ['proesi', 'telas', 'LCD 20×4 2004A azul', 1, 65.82, 'a tela'],
     ['proesi', 'telas', 'LCD 20×4 2004A verde', 1, 63.39, 'a RAM: 80 bytes na tela e 64 nas figuras (CGRAM)'],
@@ -65,8 +66,5 @@ self.LISTA = {
     ['ml', 'montagem', 'Kit 10 protoboards 830 pontos', 1, 95.00, '5 do computador e 1 do gravador; sobram 4 (um kit de 6 também serve)'],
     // ---- Outros ----
     ['outros', 'montagem', 'Cabo de rede CAT5e rígido (sólido), 5 m', 2, 15.00, 'cada um dá 40 m de fio em 8 cores: um para as protoboards e o gravador, outro para a placa definitiva (uns 27 m); não use patch cord, que é flexível', true],
-    ['outros', 'teclado', 'Switches mecânicos padrão MX, 3 pinos (Shopee)', 40, 1.20, '38 teclas + 2 de reserva; soldados na placa definitiva (os de 5 pinos também servem: corte os 2 pinos de plástico)', true],
-    ['outros', 'teclado', 'Teclas (keycaps) MX, perfil baixo ou em branco (Shopee)', 40, 0.90, 'uma por switch; dá para escrever as letras ou imprimir em 3D', true],
-    ['outros', 'teclado', 'Brocas de 4 mm e 1,5 mm', 1, 12.00, 'para os furos do centro e do pino do diodo de cada switch', true],
   ],
 };

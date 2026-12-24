@@ -619,13 +619,15 @@ function secaoDef() {
         '<text x="' + (dx(x) + w * DS / 2) + '" y="' + (dy(y) + (y < 10 ? -9 : 18)) + '" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">' + esc(p.ref + ' → ' + (p.liga === 'teclado' ? 'teclado' : p.liga)) + '</text>';
     } else if (p.forma === 'tecla') {
       const [cx, cy] = p.centro;
-      corpo = '<rect x="' + dx(cx - 3.55) + '" y="' + dy(cy - 3.55) + '" width="' + 7.1 * DS + '" height="' + 7.1 * DS + '" rx="6" fill="#e9e4d6" opacity=".22"/>' +
-        '<rect x="' + dx(x) + '" y="' + dy(y) + '" width="' + w * DS + '" height="' + h * DS + '" rx="3" fill="#2a2d31" stroke="#777"/>' +
-        '<circle cx="' + dx(cx) + '" cy="' + dy(cy) + '" r="8" fill="#111" stroke="#c08a3e" stroke-width="1.2"/>' +
-        '<text x="' + dx(cx) + '" y="' + (dy(cy) + 4) + '" fill="#fff" font-size="' + (p.valor.length > 2 ? 8 : 12) + '" font-weight="700" text-anchor="middle">' + esc(p.valor === '\b' ? '⌫' : p.valor === '\r' ? '↵' : p.valor) + '</text>';
+      corpo = '<rect x="' + dx(cx - 3.4) + '" y="' + dy(cy - 3.4) + '" width="' + 6.8 * DS + '" height="' + 6.8 * DS + '" rx="7" fill="#e9e4d6" opacity=".18"/>' +
+        '<rect x="' + dx(cx - 2.35) + '" y="' + dy(cy - 2.35) + '" width="' + 4.7 * DS + '" height="' + 4.7 * DS + '" rx="2" fill="#2a2d31" stroke="#777"/>' +
+        '<circle cx="' + dx(cx) + '" cy="' + dy(cy) + '" r="13" fill="#3a3f45" stroke="#888"/>' +
+        '<text x="' + dx(cx) + '" y="' + (dy(cy) + 4) + '" fill="#fff" font-size="' + (p.valor.length > 2 ? 8 : 12) + '" font-weight="700" text-anchor="middle">' + esc(p.valor === '\b' ? '⌫' : p.valor === '\r' ? '↵' : p.valor) + '</text>' +
+        p.pernas.map((q) => '<circle cx="' + dx(q[0]) + '" cy="' + dy(q[1]) + '" r="2.4" fill="#9a9a9a"/>').join('');
     } else if (p.forma === 'diodo') {
-      const [a, k] = [p.pinos['2'], p.pinos['1']];
-      corpo = '<line x1="' + dx(a[0]) + '" y1="' + dy(a[1]) + '" x2="' + dx(k[0]) + '" y2="' + dy(k[1]) + '" stroke="#c9302c" stroke-width="4.5" stroke-dasharray="3 2" opacity=".85"/>';
+      corpo = '<rect x="' + (dx(x) + 9) + '" y="' + (dy(y) - 3.5) + '" width="' + (w * DS - 18) + '" height="7" rx="3" fill="#c9302c"/>' +
+        '<rect x="' + (dx(x + w) - 13) + '" y="' + (dy(y) - 3.5) + '" width="3" height="7" fill="#ddd"/>' +
+        '<line x1="' + dx(x) + '" y1="' + dy(y) + '" x2="' + (dx(x) + 9) + '" y2="' + dy(y) + '" stroke="#bbb" stroke-width="1.2"/><line x1="' + (dx(x + w) - 9) + '" y1="' + dy(y) + '" x2="' + dx(x + w) + '" y2="' + dy(y) + '" stroke="#bbb" stroke-width="1.2"/>';
     } else if (p.forma === 'desac') {
       corpo = '<rect x="' + (dx(x) - 3.5) + '" y="' + (dy(y) + 4) + '" width="7" height="' + (2 * DS - 8) + '" rx="2" fill="' + (p.tipo === 'CP' ? '#2b4c8c' : '#d9a441') + '"/>';
     } else {
@@ -668,7 +670,7 @@ function secaoDef() {
     '<li>Solde os soquetes, com o chanfro à esquerda, e os capacitores em pé entre os trilhos. Ainda sem os chips.</li>' +
     '<li>Solde as outras peças, as barras de pinos e os fios de alimentação. Ligue a fonte e meça 5 V em cada soquete (pino de cima à esquerda é o +5 V; o de baixo à direita é o GND).</li>' +
     '<li>Faça os fios de sinal, fileira por fileira, marcando cada um. Confira com o multímetro (continuidade) as pontas de cada fio antes de pôr os chips.</li>' +
-    '<li>Teclado: os switches mecânicos (padrão MX, de preferência os de 3 pinos; nos de 5, corte os dois pinos de plástico dos lados) não caem inteiros na furação. Para cada tecla, fure com broca de 4 mm o furo do centro (o círculo do desenho) e com broca de 1,5 mm o ponto do pino do diodo, que fica no meio entre dois furos. O pino da coluna cai num furo normal. Os diodos ficam por baixo da placa (tracejado vermelho): o anodo soldado direto no pino do switch e o catodo (lado da faixa) no furo indicado. Dá para soldar o teclado primeiro e testá-lo ainda com as protoboards, com 13 fios provisórios (ROW0–7 e BUS0–4).</li>' +
+    '<li>Teclado: chaves tácteis de 12 × 12 mm, de 4 pernas, que caem direto na furação (5 × 2 furos). As duas pernas de cima são ligadas por dentro, e as duas de baixo também: monte todas com a mesma orientação, pernas de 12,5 mm na horizontal (se ficar girada, a tecla fica sempre apertada). Embaixo de cada chave vai o seu diodo, deitado, com a faixa (catodo) à direita, e um fio curto da perna de baixo à esquerda da chave até o anodo. As capas são opcionais: dá para imprimir em 3D ou usar o botão redondo direto. Dá para soldar o teclado primeiro e testá-lo ainda com as protoboards, com 13 fios provisórios (ROW0–7 e BUS0–4).</li>' +
     '<li>Encaixe os chips aos poucos, na ordem do roteiro de teste das protoboards (hardware/REVISAO.md): U1 e U2; depois U3 a U9; depois U10 a U13; e assim por diante. Com os soquetes, cada etapa testa só o que já está encaixado.</li></ol>';
   // peças
   h += '<h3>Onde vai cada peça</h3><div class="scroll"><table><thead><tr><th>Peça</th><th>O que é</th><th>Posição</th></tr></thead><tbody>';
@@ -682,11 +684,11 @@ function secaoDef() {
       oque = esc(p.valor) + '<small>liga ' + (p.liga === 'teclado' ? 'o teclado (linhas ROW0–7 e colunas BUS0–4, na ordem)' : 'o ' + p.liga + ', pino 1 com pino 1') + '</small>';
       pos = 'pino 1 na ' + furo(Object.values(p.pinos)[0]);
     } else if (p.forma === 'tecla') {
-      oque = 'switch mecânico<small>tecla ' + esc(p.valor) + '</small>';
-      pos = 'centro (furo de 4 mm) na ' + furo(p.centro) + '<small>pino da coluna na ' + furo(p.pinos['2']) + '; pino do diodo a meio furo, entre as colunas ' + (Math.floor(p.pinos['1'][0]) + 1) + ' e ' + (Math.ceil(p.pinos['1'][0]) + 1) + ', linha ' + (p.pinos['1'][1] + 1) + '</small>';
+      oque = 'chave táctil 12 × 12<small>tecla ' + esc(p.valor) + '</small>';
+      pos = 'pernas nas colunas ' + (p.caixa[0] + 1) + ' e ' + (p.caixa[0] + 6) + ', linhas ' + (p.caixa[1] + 1) + ' e ' + (p.caixa[1] + 3) + '<small>a perna de cima à direita é a coluna (BUS); a de baixo à esquerda vai ao diodo</small>';
     } else if (p.forma === 'diodo') {
-      oque = esc(p.valor) + '<small>diodo da tecla ' + esc(p.tecla) + ', por baixo da placa</small>';
-      pos = 'anodo no pino do switch ' + esc('K' + p.ref.slice(1)) + '<small>catodo (faixa) na ' + furo(p.pinos['1']) + '</small>';
+      oque = esc(p.valor) + '<small>diodo da tecla ' + esc(p.tecla) + '</small>';
+      pos = 'anodo na ' + furo(p.pinos['2']) + '<small>catodo (faixa) na ' + furo(p.pinos['1']) + '</small>';
     } else if (p.forma === 'desac') {
       oque = esc(p.valor) + '<small>' + (p.tipo === 'CP' ? 'eletrolítico, o lado − no GND' : 'desacoplamento') + '</small>';
       pos = 'coluna ' + (p.caixa[0] + 1) + ', entre os trilhos<small>fileira ' + fileira(p.fileira) + '</small>';

@@ -37,6 +37,11 @@ X0_CHIPS = 9                 # coluna do primeiro capacitor de cada fileira
 TEC_Y = (47, 55, 63, 71)     # linha das pernas de cima de cada fileira de teclas
 TEC_X0, TEC_PASSO = 21, 8
 TEC_DESLOCA = (0, 2, 4, 0)
+# LCD 20x4: placa de 98 × 60 mm com 4 furos de 3 mm a 93 × 55 mm (2,5 mm da borda).
+# Presos por cima dos chips com espaçadores de 20 mm; em furos.
+LCD_LARG, LCD_ALT = 98 / 2.54, 60 / 2.54
+LCD_FURO = 2.5 / 2.54
+RAIO_PARAFUSO = 1.5          # nenhum pino, trilho ou peça a menos disso (em furos) do centro do parafuso
 # Etapas de montagem: cada uma é soldada e testada antes da seguinte. Os fios de
 # cada rede são escolhidos de modo que as peças já soldadas fiquem ligadas entre
 # si, sem depender de uma peça de etapa futura.
@@ -173,6 +178,52 @@ class Placa:
         if grandes or pequenos:
             raise SystemExit("sobraram capacitores: " + str([c["ref"] for c in grandes + pequenos]))
         self.coloca_outras(outras)
+        self.telas()
+
+    def telas(self):
+        """Acha onde prender os dois LCDs por cima dos chips: os 4 parafusos de cada
+        um precisam cair longe de pinos, trilhos e corpos de peças. O LCD1 fica à
+        esquerda e o LCD2 à direita, o mais perto possível da borda de trás."""
+        furos = [tuple(k) for k in self.ocupado]
+        trilhos = [t["y"] for f in self.fileiras for t in f["trilhos"]]
+        caixas = []
+        for q in self.pecas:
+            if q["forma"] in ("dip", "linha", "desac"):
+                x, y, w, h = q["caixa"]
+                caixas.append((x - 0.7, y - 0.7, x + w + 0.7, y + h + 0.7))
+
+        def ok(px, py):
+            if not (1 <= px <= LARG - 2 and 1 <= py <= ALT - 2):
+                return False
+            if any(abs(py - ty) < 1.3 and X_TRILHO[0] - 1 <= px <= X_TRILHO[1] + 1 for ty in trilhos):
+                return False
+            if any(a <= px <= c and b <= py <= d for a, b, c, d in caixas):
+                return False
+            # fios que ligam os trilhos de uma fileira à seguinte, na ponta esquerda
+            if min(trilhos) - 1.3 <= py <= max(trilhos) + 1.3 and any(abs(px - x) < 1.3 for x in X_LIGA.values()):
+                return False
+            return all((fx - px) ** 2 + (fy - py) ** 2 >= RAIO_PARAFUSO ** 2 for fx, fy in furos)
+
+        self.lcds = []
+        faixas = {"LCD1": (1, LARG / 2 - LCD_LARG), "LCD2": (LARG / 2, LARG - 1 - LCD_LARG)}
+        for lcd, (xa, xb) in faixas.items():
+            melhor = None
+            alvo_x = next(q for q in self.pecas if q["ref"] == "J_" + lcd)["caixa"][0]
+            for iy in range(0, 2 * 20):
+                y = iy / 2
+                for ix in range(int(2 * xa), int(2 * xb) + 1):
+                    x = ix / 2
+                    cantos = [(x + dx, y + dy) for dx in (LCD_FURO, LCD_LARG - LCD_FURO)
+                              for dy in (LCD_FURO, LCD_ALT - LCD_FURO)]
+                    if all(ok(*c) for c in cantos):
+                        custo = 3 * y + abs(x + 6 - alvo_x)
+                        if melhor is None or custo < melhor[0]:
+                            melhor = (custo, x, y, cantos)
+            if melhor is None:
+                raise SystemExit(f"não achei lugar para os parafusos do {lcd}")
+            _, x, y, cantos = melhor
+            self.lcds.append({"ref": lcd, "caixa": [round(x, 2), round(y, 2), round(LCD_LARG, 2), round(LCD_ALT, 2)],
+                              "furos": [[round(a, 2), round(b, 2)] for a, b in cantos]})
 
     def larg(self, c):
         return len(self.tipos[c["peca"]]["pinos"]) // 2
@@ -435,7 +486,21 @@ class Placa:
             ruas.setdefault(chave, []).append((lo, hi, f))
             return f
 
+        zonas = [tuple(c) for l in getattr(self, "lcds", []) for c in l["furos"]]
+
+        def perto(p, q):
+            """Quantos parafusos o trecho reto p–q (horizontal ou vertical) passa perto demais."""
+            n = 0
+            for zx, zy in zonas:
+                cx = min(max(zx, min(p[0], q[0])), max(p[0], q[0]))
+                cy = min(max(zy, min(p[1], q[1])), max(p[1], q[1]))
+                if (cx - zx) ** 2 + (cy - zy) ** 2 < 1.25 ** 2:
+                    n += 1
+            return n
+
         def livre(a, b):
+            if perto(a, b):
+                return False
             (ax, ay), (bx, by) = a, b
             if ax == bx:
                 return all((ax, y) not in self.ocupado for y in range(int(min(ay, by)) + 1, int(max(ay, by))))
@@ -455,23 +520,27 @@ class Placa:
                 ruas.setdefault(eixo, []).append((lo, hi, 0))
                 f["caminho"] = [list(a), list(b)]
                 continue
-            sx = 0.5 if b[0] >= a[0] else -0.5
-            xa = math.floor(a[0]) + 0.5 if sx > 0 else math.ceil(a[0]) - 0.5
-            xb = math.ceil(b[0]) - 0.5 if sx > 0 else math.floor(b[0]) + 0.5
-            if b[0] == a[0]:
-                xb = xa
-            lo_x, hi_x = sorted((xa, xb))
-            ys = math.floor(min(a[1], b[1])) - 3
+            def lados(x):
+                return [math.floor(x) + 0.5, math.ceil(x) - 0.5] if x != int(x) else [x + 0.5, x - 0.5]
             melhor = None
-            for k in range(ys, math.ceil(max(a[1], b[1])) + 3):
-                y = k + 0.5
-                if not 0 <= y < ALT - 1:
-                    continue
-                custo = (abs(y - a[1]) + abs(y - b[1]) + 3 * conflitos(("h", y), lo_x, hi_x)
-                         + conflitos(("v", xa), *sorted((a[1], y))) + conflitos(("v", xb), *sorted((b[1], y))))
-                if melhor is None or custo < melhor[0]:
-                    melhor = (custo, y)
-            y = melhor[1]
+            for xa in lados(a[0]):
+                for xb in ([xa] if b[0] == a[0] else lados(b[0])):
+                    lo_x, hi_x = sorted((xa, xb))
+                    for k in range(math.floor(min(a[1], b[1])) - 6, math.ceil(max(a[1], b[1])) + 6):
+                        y = k + 0.5
+                        if not 0 <= y < ALT - 1:
+                            continue
+                        trechos = [(a, (xa, a[1])), ((xa, a[1]), (xa, y)), ((xa, y), (xb, y)),
+                                   ((xb, y), (xb, b[1])), ((xb, b[1]), b)]
+                        custo = (abs(y - a[1]) + abs(y - b[1]) + abs(xa - xb) + 3 * conflitos(("h", y), lo_x, hi_x)
+                                 + conflitos(("v", xa), *sorted((a[1], y))) + conflitos(("v", xb), *sorted((b[1], y)))
+                                 + 500 * sum(perto(p, q) for p, q in trechos))
+                        if melhor is None or custo < melhor[0]:
+                            melhor = (custo, y, xa, xb)
+            if melhor[0] >= 500:
+                raise SystemExit(f"o fio {f['rede']} {a}–{b} não consegue desviar dos parafusos dos LCDs")
+            _, y, xa, xb = melhor
+            lo_x, hi_x = sorted((xa, xb))
             oy = faixa(("h", y), lo_x, hi_x)
             ox1 = faixa(("v", xa), *sorted((a[1], y)))
             ox2 = ox1 if xb == xa else faixa(("v", xb), *sorted((b[1], y)))
@@ -607,7 +676,7 @@ class Placa:
         for p in self.pecas:
             p["etapa"] = self.etapa(p["ref"])
         etapas = [{"nome": n, "teste": t} for n, _, t in ETAPAS]
-        return {"larg": LARG, "alt": ALT, "fileiras": self.fileiras, "pecas": self.pecas, "fios": fios, "etapas": etapas,
+        return {"larg": LARG, "alt": ALT, "fileiras": self.fileiras, "pecas": self.pecas, "fios": fios, "etapas": etapas, "lcds": self.lcds,
                 "trilho_x": list(X_TRILHO)}
 
     def fileira_de(self, f):

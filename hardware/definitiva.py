@@ -30,9 +30,13 @@ VCC, GND = "+5V", "GND"
 X_TRILHO = (3, 114)          # trilhos de cada fileira, da coluna 3 à 114
 X_LIGA = {GND: 3, VCC: 5}    # onde os trilhos de fileiras vizinhas se ligam
 LARGO = {"X28C256"}          # DIP de 600 mil (6 furos entre as fileiras de pinos)
-NFIL, Y0, ALT_FIL = 5, 6, 13  # fileiras de chips: quantas, onde começa a primeira e a altura de cada
+NFIL, Y0, ALT_FIL = 3, 6, 13  # fileiras de chips: quantas, onde começa a primeira e a altura de cada
 X0_CHIPS = 9                 # coluna do primeiro capacitor de cada fileira
-X_TEC = 52                   # coluna do pino 1 da barra do teclado
+# Teclado: switches mecânicos (padrão MX) a cada 8 furos (20,3 mm), 4 fileiras de 10,
+# na parte de baixo da placa. Fileiras deslocadas como num teclado de verdade.
+TEC_Y = (49, 57, 65, 73)     # linha do centro de cada fileira de teclas
+TEC_X0, TEC_PASSO = 21, 8
+TEC_DESLOCA = (0, 2, 4, 0)
 PESO_FILEIRA = 150           # custo de usar mais uma fileira (em furos de fio)
 SOQUETE = {14: "MAC14", 16: "MAC16", 20: "MAC20", 28: "CPT28 largo"}
 # Peças de dois ou mais terminais em linha: distância entre pinos (em furos)
@@ -40,7 +44,6 @@ PASSO = {"R": 4, "C": 2, "CP": 1, "R_POT": 1, "R_NET9": 1, "SW": 3, "SW_SPDT": 1
 ORDEM_PINOS = {"R": ["1", "2"], "C": ["1", "2"], "CP": ["+", "-"], "R_POT": ["1", "W", "3"],
                "R_NET9": ["COM"] + [f"R{i}" for i in range(8)], "SW": ["1", "2"],
                "SW_SPDT": ["A", "C", "B"], "BORNE2": ["+", "-"]}
-TECLADO = [f"ROW{i}" for i in range(8)] + [f"BUS{i}" for i in range(5)]
 
 
 class Placa:
@@ -54,9 +57,12 @@ class Placa:
         self.redes = {}      # (x, y) → rede de quem está no furo
 
     # ---------- posições ----------
-    def poe(self, ref, pino, x, y, rede):
+    def poe(self, ref, pino, x, y, rede, junto=False):
         assert 0 <= x < LARG and 0 <= y < ALT, (ref, pino, x, y)
         k = (x, y)
+        if junto:      # soldado direto num pino que já está ali (o diodo no pino do switch)
+            assert self.redes.get(k) == rede, (ref, pino, k)
+            return [x, y]
         if k in self.ocupado and not self.no_trilho(k):
             raise SystemExit(f"furo ({x + 1}, {y + 1}) ocupado por {self.ocupado[k]} e {ref}:{pino}")
         self.ocupado.setdefault(k, f"{ref}:{pino}")
@@ -109,6 +115,7 @@ class Placa:
 
     # ---------- arranjo ----------
     def montar(self):
+        self.teclado()
         pecas = [p for p in self.d["pecas"] if p["placa"] != "PAINEL"]
         desac = [p for p in pecas if p["peca"] in ("C", "CP") and set(p["redes"].values()) == {VCC, GND}]
         chips = [p for p in pecas if p["peca"] in self.dips()]
@@ -120,8 +127,6 @@ class Placa:
                 r = self.redes.get(tuple(xy))
                 if r and r not in (VCC, GND):
                     fixos.setdefault(r, []).append(tuple(xy))
-        for i, r in enumerate(TECLADO):        # a barra do teclado fica logo abaixo da 3ª fileira
-            fixos.setdefault(r, []).append((X_TEC + i, Y0 + ALT_FIL * 3 + 1))
         filas = self.otimiza(chips, fixos)
         grandes = [c for c in desac if c["peca"] == "CP"]
         pequenos = [c for c in desac if c["peca"] == "C"]
@@ -141,7 +146,6 @@ class Placa:
                 self.dip(c, x, y0 + 4, fid)
         if grandes or pequenos:
             raise SystemExit("sobraram capacitores: " + str([c["ref"] for c in grandes + pequenos]))
-        self.teclado(self.fileiras[-1]["y0"] + ALT_FIL + 1)
         self.coloca_outras(outras)
 
     def larg(self, c):
@@ -197,12 +201,11 @@ class Placa:
 
         # começo: a ordem das protoboards
         filas = [[] for _ in range(NFIL)]
-        i = 0
-        for pl in ORDEM:
-            for c in [c for c in chips if c["placa"] == pl]:
-                while not self.cabe(filas[i] + [c]):
-                    i += 1
-                filas[i].append(c)
+        for c in sorted(chips, key=lambda c: (-self.larg(c), ORDEM.index(c["placa"]), c["ref"])):
+            fila = min(filas, key=lambda f: sum(self.larg(q) + 5 for q in f))
+            if not self.cabe(fila + [c]):
+                raise SystemExit(f"{c['ref']} não cabe em {NFIL} fileiras")
+            fila.append(c)
         self.custo_inicial = custo(filas)
         inicio = [list(f) for f in filas]
         resultados = [self.recoze(inicio, custo, semente) for semente in (74, 1, 2, 3)]
@@ -281,12 +284,35 @@ class Placa:
             self.pecas.append({"ref": "J_" + lcd, "tipo": "barra", "valor": "barra de pinos 1×16", "fileira": None,
                                "forma": "barra", "caixa": [x, 2, 15, 0], "pinos": pinos, "nomes": nomes, "liga": lcd})
 
-    def teclado(self, y):
-        x0 = X_TEC
-        pinos = {r: self.poe("J_TEC", r, x0 + i, y, r) for i, r in enumerate(TECLADO)}
-        self.pecas.append({"ref": "J_TEC", "tipo": "barra", "valor": "barra de pinos 1×13", "fileira": None,
-                           "forma": "barra", "caixa": [x0, y, 12, 0], "pinos": pinos,
-                           "nomes": {r: r for r in TECLADO}, "liga": "teclado"})
+    def teclado(self):
+        """38 switches mecânicos e os seus diodos, na parte de baixo da placa.
+
+        O switch padrão MX não cai inteiro na furação de 2,54 mm: com o centro num
+        furo, o pino da coluna (BUS) cai num furo, mas o outro fica meio furo
+        fora e o pino central de plástico pede um furo de 4 mm. Por isso os dois
+        são furados, e o diodo fica por baixo da placa, com o anodo soldado
+        direto no pino do switch, como num teclado montado à mão.
+        """
+        por_ref = {p["ref"]: p for p in self.d["pecas"]}
+        for lin, cy in enumerate(TEC_Y):
+            for col in range(10):
+                ref = f"K{lin}{col}"
+                if ref not in por_ref:
+                    continue
+                k, dd = por_ref[ref], por_ref["D" + ref[1:]]
+                c = 4 if k["valor"] == "Espaço" else col
+                cx = TEC_X0 + TEC_DESLOCA[lin] + TEC_PASSO * c
+                pinos = {"2": self.poe(ref, "2", cx + 1, cy - 2, k["redes"]["2"]),
+                         "1": self.poe(ref, "1", cx - 1.5, cy - 1, k["redes"]["1"])}
+                self.ocupado[(cx, cy)] = ref + ":centro"
+                self.pecas.append({"ref": ref, "tipo": "SW", "valor": k["valor"], "fileira": "TEC", "forma": "tecla",
+                                   "caixa": [cx - 2.75, cy - 2.75, 5.5, 5.5], "centro": [cx, cy], "pinos": pinos,
+                                   "nomes": {"1": "diodo", "2": "coluna"}})
+                pd = {"2": self.poe(dd["ref"], "2", cx - 1.5, cy - 1, dd["redes"]["2"], junto=True),
+                      "1": self.poe(dd["ref"], "1", cx - 2, cy + 2, dd["redes"]["1"])}
+                self.pecas.append({"ref": dd["ref"], "tipo": "DIODO", "valor": dd["valor"], "fileira": "TEC",
+                                   "forma": "diodo", "caixa": [cx - 2, cy - 1, 0.5, 3], "pinos": pd,
+                                   "nomes": {"1": "catodo", "2": "anodo"}, "tecla": k["valor"]})
 
     # ---------- fios ----------
     def ligar(self):
@@ -310,7 +336,10 @@ class Placa:
 
     def arvore(self, rede, pts):
         """Árvore geradora mínima (distância em furos, em L): um fio por aresta."""
-        pts = sorted(set(pts))
+        vistos = {}
+        for p in sorted(pts):
+            vistos.setdefault(p[0], p)
+        pts = list(vistos.values())
         if len(pts) < 2:
             return
         dentro = [pts[0]]
@@ -334,6 +363,74 @@ class Placa:
                 # perna de capacitor no caminho: o furo vizinho do trilho serve
                 alvo = next((x + d, t["y"]) for d in (1, -1, 2, -2) if (x + d, t["y"]) not in self.ocupado)
             self.fio(xy, alvo, rede, "alimentação")
+
+    # ---------- caminho dos fios ----------
+    def rotear(self):
+        """Dá a cada fio um caminho só de trechos horizontais e verticais.
+
+        Os trechos correm pelas "ruas" entre os furos (meio furo ao lado), para
+        nunca passar por cima de outro pino; só as pontas entram no furo. Fios
+        que dividem a mesma rua ganham faixas lado a lado. Um fio reto que não
+        cruza nenhum furo ocupado fica reto.
+        """
+        ruas = {}   # ("h", y) ou ("v", x) → [(de, até, faixa)]
+        FAIXAS = (0, 0.14, -0.14, 0.28, -0.28, 0.4, -0.4)
+
+        def conflitos(chave, lo, hi):
+            return sum(1 for a, b, _ in ruas.get(chave, ()) if a < hi + 0.3 and lo < b + 0.3)
+
+        def faixa(chave, lo, hi):
+            usadas = {f for a, b, f in ruas.get(chave, ()) if a < hi + 0.3 and lo < b + 0.3}
+            f = next((f for f in FAIXAS if f not in usadas), 0)
+            ruas.setdefault(chave, []).append((lo, hi, f))
+            return f
+
+        def livre(a, b):
+            (ax, ay), (bx, by) = a, b
+            if ax == bx:
+                return all((ax, y) not in self.ocupado for y in range(int(min(ay, by)) + 1, int(max(ay, by))))
+            if ay == by:
+                return all((x, ay) not in self.ocupado for x in range(int(min(ax, bx)) + 1, int(max(ax, bx))))
+            return False
+
+        def ordem(f):
+            (ax, ay), (bx, by) = f["de"], f["para"]
+            return (f["porque"] == "sinal", -abs(ax - bx) - abs(ay - by))
+
+        for f in sorted(self.fios, key=ordem):
+            a, b = tuple(f["de"]), tuple(f["para"])
+            if livre(a, b) and (a[0] == b[0] or a[1] == b[1]):
+                eixo = ("v", a[0]) if a[0] == b[0] else ("h", a[1])
+                lo, hi = sorted((a[1], b[1]) if a[0] == b[0] else (a[0], b[0]))
+                ruas.setdefault(eixo, []).append((lo, hi, 0))
+                f["caminho"] = [list(a), list(b)]
+                continue
+            sx = 0.5 if b[0] >= a[0] else -0.5
+            xa = math.floor(a[0]) + 0.5 if sx > 0 else math.ceil(a[0]) - 0.5
+            xb = math.ceil(b[0]) - 0.5 if sx > 0 else math.floor(b[0]) + 0.5
+            if b[0] == a[0]:
+                xb = xa
+            lo_x, hi_x = sorted((xa, xb))
+            ys = math.floor(min(a[1], b[1])) - 3
+            melhor = None
+            for k in range(ys, math.ceil(max(a[1], b[1])) + 3):
+                y = k + 0.5
+                if not 0 <= y < ALT - 1:
+                    continue
+                custo = (abs(y - a[1]) + abs(y - b[1]) + 3 * conflitos(("h", y), lo_x, hi_x)
+                         + conflitos(("v", xa), *sorted((a[1], y))) + conflitos(("v", xb), *sorted((b[1], y))))
+                if melhor is None or custo < melhor[0]:
+                    melhor = (custo, y)
+            y = melhor[1]
+            oy = faixa(("h", y), lo_x, hi_x)
+            ox1 = faixa(("v", xa), *sorted((a[1], y)))
+            ox2 = ox1 if xb == xa else faixa(("v", xb), *sorted((b[1], y)))
+            pts = [a, (xa + ox1, a[1]), (xa + ox1, y + oy), (xb + ox2, y + oy), (xb + ox2, b[1]), b]
+            limpo = [list(pts[0])]
+            for q in pts[1:]:
+                if tuple(limpo[-1]) != q:
+                    limpo.append([round(q[0], 2), round(q[1], 2)])
+            f["caminho"] = limpo
 
     @staticmethod
     def dist(a, b):
@@ -377,20 +474,13 @@ class Placa:
         for rede, gs in rede_grupo.items():
             if len(gs) > 1:
                 erros.append(f"rede {rede} partida em {len(gs)} pedaços")
-        # todo pino do esquema (menos o teclado) está na placa, com a mesma rede
+        # todo pino do esquema está na placa, com a mesma rede
         na_placa = {(p["ref"], pino): self.redes.get(tuple(xy)) for p in self.pecas for pino, xy in p["pinos"].items()}
         for p in self.d["pecas"]:
-            if p["placa"] == "PAINEL":
-                continue
             ref = "J_" + p["ref"] if p["peca"] == "LCD2004" else p["ref"]
             for pino, rede in p["redes"].items():
                 if na_placa.get((ref, pino)) != rede:
                     erros.append(f"{p['ref']}:{pino} deveria estar em {rede}")
-        # o teclado chega pela barra J_TEC: as redes dele precisam estar lá
-        tec = {r for p in self.d["pecas"] if p["placa"] == "PAINEL" for r in p["redes"].values()
-               if not r.startswith("KD")}
-        if tec != set(TECLADO):
-            erros.append(f"o teclado usa {sorted(tec)}, e a barra tem {TECLADO}")
         return erros
 
     # ---------- saída ----------
@@ -411,6 +501,10 @@ class Placa:
             return f"{ref} pino {pino}" + (f" ({nome})" if nome and nome not in ("VCC", "GND") else "")
         if p["forma"] == "barra":
             return f"{ref} pino {pino}" + (f" ({p['nomes'][pino]})" if p["nomes"][pino] != pino else "")
+        if p["forma"] == "tecla":
+            return f"tecla {p['valor']} ({ref}), pino da coluna"
+        if p["forma"] == "diodo":
+            return f"diodo da tecla {p['tecla']} ({ref}), catodo"
         if p["forma"] == "desac":
             return f"{ref} (perna do {'+5 V' if self.redes.get(tuple(xy)) == VCC else 'GND'})"
         return f"{ref} perna {pino}"
@@ -419,8 +513,9 @@ class Placa:
         fios = []
         for i, f in enumerate(sorted(self.fios, key=lambda f: (self.fileira_de(f), f["porque"] != "alimentação",
                                                               min(f["de"][0], f["para"][0]))), 1):
-            dx, dy = f["de"][0] - f["para"][0], f["de"][1] - f["para"][1]
-            comp = round(math.hypot(dx, dy) * PASSO_CM + 2)
+            cam = f.get("caminho") or [f["de"], f["para"]]
+            furos = sum(abs(p[0] - q[0]) + abs(p[1] - q[1]) for p, q in zip(cam, cam[1:]))
+            comp = round(furos * PASSO_CM + 2)
             fios.append(dict(f, id=i, comp=comp, fileira=self.fileira_de(f),
                              txt=[self.texto(f["de"]), self.texto(f["para"])]))
         return {"larg": LARG, "alt": ALT, "fileiras": self.fileiras, "pecas": self.pecas, "fios": fios,
@@ -439,6 +534,7 @@ def main():
     p = Placa(d)
     p.montar()
     p.ligar()
+    p.rotear()
     erros = p.conferir()
     sinais = [f for f in p.fios if f["porque"] == "sinal"]
     chips = [q for q in p.pecas if q["forma"] == "dip"]

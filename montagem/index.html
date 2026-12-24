@@ -617,6 +617,15 @@ function secaoDef() {
     } else if (p.forma === 'barra') {
       corpo = '<rect x="' + (dx(x) - 5) + '" y="' + (dy(y) - 5) + '" width="' + (w * DS + 10) + '" height="10" fill="#111" stroke="#666"/>' +
         '<text x="' + (dx(x) + w * DS / 2) + '" y="' + (dy(y) + (y < 10 ? -9 : 18)) + '" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">' + esc(p.ref + ' → ' + (p.liga === 'teclado' ? 'teclado' : p.liga)) + '</text>';
+    } else if (p.forma === 'tecla') {
+      const [cx, cy] = p.centro;
+      corpo = '<rect x="' + dx(cx - 3.55) + '" y="' + dy(cy - 3.55) + '" width="' + 7.1 * DS + '" height="' + 7.1 * DS + '" rx="6" fill="#e9e4d6" opacity=".22"/>' +
+        '<rect x="' + dx(x) + '" y="' + dy(y) + '" width="' + w * DS + '" height="' + h * DS + '" rx="3" fill="#2a2d31" stroke="#777"/>' +
+        '<circle cx="' + dx(cx) + '" cy="' + dy(cy) + '" r="8" fill="#111" stroke="#c08a3e" stroke-width="1.2"/>' +
+        '<text x="' + dx(cx) + '" y="' + (dy(cy) + 4) + '" fill="#fff" font-size="' + (p.valor.length > 2 ? 8 : 12) + '" font-weight="700" text-anchor="middle">' + esc(p.valor === '\b' ? '⌫' : p.valor === '\r' ? '↵' : p.valor) + '</text>';
+    } else if (p.forma === 'diodo') {
+      const [a, k] = [p.pinos['2'], p.pinos['1']];
+      corpo = '<line x1="' + dx(a[0]) + '" y1="' + dy(a[1]) + '" x2="' + dx(k[0]) + '" y2="' + dy(k[1]) + '" stroke="#c9302c" stroke-width="4.5" stroke-dasharray="3 2" opacity=".85"/>';
     } else if (p.forma === 'desac') {
       corpo = '<rect x="' + (dx(x) - 3.5) + '" y="' + (dy(y) + 4) + '" width="7" height="' + (2 * DS - 8) + '" rx="2" fill="' + (p.tipo === 'CP' ? '#2b4c8c' : '#d9a441') + '"/>';
     } else {
@@ -630,25 +639,25 @@ function secaoDef() {
       pinos += '<circle cx="' + dx(px) + '" cy="' + dy(py) + '" r="2.4" fill="#d6d6d6"/>';
       if (p.forma === 'dip' && (k === '1')) pinos += '<text x="' + dx(px) + '" y="' + (dy(py) + 11) + '" fill="#fff" font-size="7" text-anchor="middle">1</text>';
     }
-    pcs += '<g><title>' + esc(p.ref + ' ' + (p.forma === 'dip' ? p.tipo : p.valor)) + '</title>' + corpo + pinos + '</g>';
+    pcs += '<g><title>' + esc(p.ref + ' ' + (p.forma === 'dip' ? p.tipo : p.forma === 'tecla' ? 'tecla ' + p.valor : p.forma === 'diodo' ? 'diodo da tecla ' + p.tecla : p.valor)) + '</title>' + corpo + pinos + '</g>';
   }
   s += pcs;
   // fios
   let fios = '';
   for (const f of D.fios) {
     const id = DID + f.id, c = CORES[f.cor], [a, b] = [f.de, f.para];
-    const ln = 'x1="' + dx(a[0]) + '" y1="' + dy(a[1]) + '" x2="' + dx(b[0]) + '" y2="' + dy(b[1]) + '"';
+    const ln = 'fill="none" stroke-linejoin="round" points="' + (f.caminho || [a, b]).map((q) => dx(q[0]) + ',' + dy(q[1])).join(' ') + '"';
     fios += '<g class="w' + id + (feitos.has(id) ? ' ok' : '') + '" data-f="' + id + '"><title>' + esc('Fio ' + f.id + ' · ' + f.rede) + '</title>' +
-      '<line ' + ln + ' stroke="#f2efe6" stroke-width="3.4" opacity=".55"/><line ' + ln + ' stroke="' + c + '" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<polyline ' + ln + ' stroke="#f2efe6" stroke-width="3" opacity=".45"/><polyline ' + ln + ' stroke="' + c + '" stroke-width="1.6" stroke-linecap="round"/>' +
       '<circle cx="' + dx(a[0]) + '" cy="' + dy(a[1]) + '" r="2" fill="' + c + '"/><circle cx="' + dx(b[0]) + '" cy="' + dy(b[1]) + '" r="2" fill="' + c + '"/></g>';
   }
   s += fios;
   const chips = D.pecas.filter((p) => p.forma === 'dip');
   const total = D.fios.reduce((a, f) => a + f.comp, 0);
-  let h = '<section id="pdef"><h2>Placa definitiva (20 × 30 cm)</h2><p class="sub">Para quando o PC já funcionar nas protoboards. Placa padrão ilhada deitada, com os LCDs atrás (em cima) e o teclado na frente. ' +
+  let h = '<section id="pdef"><h2>Placa definitiva (20 × 30 cm)</h2><p class="sub">Para quando o PC já funcionar nas protoboards. Placa padrão ilhada deitada, com os LCDs atrás (em cima) e o teclado embaixo, na mesma placa. ' +
     'Aqui os chips não seguem as protoboards: o gerador testou milhares de arranjos e escolheu o que deixa os fios mais curtos. Cada fileira de chips tem dois trilhos de fio nu por cima: GND (preto) e +5 V (vermelho), ligados aos da fileira seguinte na ponta esquerda. ' +
     'Os capacitores de 100 nF ficam em pé entre os dois trilhos, no vão antes de cada chip. Os chips vão em soquetes, com o chanfro à esquerda. ' +
-    'O resto são ' + D.fios.length + ' fios de cabo de rede, de pino a pino, soldados por baixo (uns ' + Math.round(total / 100) + ' m no total). O desenho é a placa vista de cima, do lado das peças: virada para soldar, a esquerda fica à direita. Arraste, dê zoom e toque num fio para ver as pontas.</p>';
+    'O resto são ' + D.fios.length + ' fios de cabo de rede, de pino a pino, soldados por baixo (uns ' + Math.round(total / 100) + ' m no total). Cada fio corre só na horizontal e na vertical, pelas ruas entre os furos, e dobra em ângulo reto; fios que dividem a mesma rua vão lado a lado. O desenho é a placa vista de cima, do lado das peças: virada para soldar, a esquerda fica à direita. Arraste, dê zoom e toque num fio para ver as pontas.</p>';
   h += '<div class="zbar"><button type="button" data-z="mais" aria-label="Aproximar">+</button><button type="button" data-z="menos" aria-label="Afastar">−</button><button type="button" data-z="tudo">Ver tudo</button>' +
     '<form id="busca"><input id="q" type="search" placeholder="fio, chip ou peça" aria-label="Procurar fio, chip ou peça" autocomplete="off"><button type="submit">Achar</button></form></div>';
   h += '<div class="info" id="info">Toque num fio para ver os detalhes.</div>';
@@ -659,6 +668,7 @@ function secaoDef() {
     '<li>Solde os soquetes, com o chanfro à esquerda, e os capacitores em pé entre os trilhos. Ainda sem os chips.</li>' +
     '<li>Solde as outras peças, as barras de pinos e os fios de alimentação. Ligue a fonte e meça 5 V em cada soquete (pino de cima à esquerda é o +5 V; o de baixo à direita é o GND).</li>' +
     '<li>Faça os fios de sinal, fileira por fileira, marcando cada um. Confira com o multímetro (continuidade) as pontas de cada fio antes de pôr os chips.</li>' +
+    '<li>Teclado: os switches mecânicos (padrão MX, de preferência os de 3 pinos; nos de 5, corte os dois pinos de plástico dos lados) não caem inteiros na furação. Para cada tecla, fure com broca de 4 mm o furo do centro (o círculo do desenho) e com broca de 1,5 mm o ponto do pino do diodo, que fica no meio entre dois furos. O pino da coluna cai num furo normal. Os diodos ficam por baixo da placa (tracejado vermelho): o anodo soldado direto no pino do switch e o catodo (lado da faixa) no furo indicado. Dá para soldar o teclado primeiro e testá-lo ainda com as protoboards, com 13 fios provisórios (ROW0–7 e BUS0–4).</li>' +
     '<li>Encaixe os chips aos poucos, na ordem do roteiro de teste das protoboards (hardware/REVISAO.md): U1 e U2; depois U3 a U9; depois U10 a U13; e assim por diante. Com os soquetes, cada etapa testa só o que já está encaixado.</li></ol>';
   // peças
   h += '<h3>Onde vai cada peça</h3><div class="scroll"><table><thead><tr><th>Peça</th><th>O que é</th><th>Posição</th></tr></thead><tbody>';
@@ -671,6 +681,12 @@ function secaoDef() {
     } else if (p.forma === 'barra') {
       oque = esc(p.valor) + '<small>liga ' + (p.liga === 'teclado' ? 'o teclado (linhas ROW0–7 e colunas BUS0–4, na ordem)' : 'o ' + p.liga + ', pino 1 com pino 1') + '</small>';
       pos = 'pino 1 na ' + furo(Object.values(p.pinos)[0]);
+    } else if (p.forma === 'tecla') {
+      oque = 'switch mecânico<small>tecla ' + esc(p.valor) + '</small>';
+      pos = 'centro (furo de 4 mm) na ' + furo(p.centro) + '<small>pino da coluna na ' + furo(p.pinos['2']) + '; pino do diodo a meio furo, entre as colunas ' + (Math.floor(p.pinos['1'][0]) + 1) + ' e ' + (Math.ceil(p.pinos['1'][0]) + 1) + ', linha ' + (p.pinos['1'][1] + 1) + '</small>';
+    } else if (p.forma === 'diodo') {
+      oque = esc(p.valor) + '<small>diodo da tecla ' + esc(p.tecla) + ', por baixo da placa</small>';
+      pos = 'anodo no pino do switch ' + esc('K' + p.ref.slice(1)) + '<small>catodo (faixa) na ' + furo(p.pinos['1']) + '</small>';
     } else if (p.forma === 'desac') {
       oque = esc(p.valor) + '<small>' + (p.tipo === 'CP' ? 'eletrolítico, o lado − no GND' : 'desacoplamento') + '</small>';
       pos = 'coluna ' + (p.caixa[0] + 1) + ', entre os trilhos<small>fileira ' + fileira(p.fileira) + '</small>';
@@ -684,7 +700,7 @@ function secaoDef() {
   h += '</tbody></table></div>';
   // fios
   h += '<h3>Fios</h3><div class="scroll"><table><thead><tr><th style="width:36px"><span class="sr">Feito</span></th><th>Fio</th><th>De</th><th>Para</th><th>Sinal</th></tr></thead><tbody>';
-  const grupos = [['Barras dos LCDs', 0]].concat(D.fileiras.map((f, i) => ['Fileira ' + (i + 1) + ': ' + f.nome, i + 1]), [['Barra do teclado', D.fileiras.length + 1]]);
+  const grupos = [['Barras dos LCDs', 0]].concat(D.fileiras.map((f, i) => ['Fileira ' + (i + 1) + ': ' + f.nome, i + 1]), [['Teclado', D.fileiras.length + 1]]);
   for (const [titulo, n] of grupos) {
     const lista = D.fios.filter((f) => f.fileira === n);
     if (!lista.length) continue;

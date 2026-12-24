@@ -37,8 +37,7 @@ self.LISTA = {
     ['mult', 'montagem', 'Fonte 5 V 2 A com plugue P4', 1, 21.33, 'o PC consome cerca de 0,4 A (as duas luzes dos LCDs são a maior parte)'],
     ['mult', 'montagem', 'Adaptador P4 fêmea para borne', 1, 3.06, 'liga a fonte no barramento de alimentação'],
     ['mult', 'montagem', 'Kit 40 jumpers macho-fêmea 20 cm', 1, 11.07, 'LCDs: 16 por tela, da barra de pinos à protoboard (o resto dos fios é o cabo de rede)', true],
-    ['mult', 'montagem', 'Barra de pinos macho 1×40', 2, 1.62, 'soldar nos LCDs e no teclado'],
-    ['mult', 'montagem', 'Placa padrão ilhada 10×30 cm', 1, 41.31, 'base do teclado: as 4 fileiras de 10 teclas (19 × 8 cm) numa placa só (a de 10×10 está em falta)'],
+    ['mult', 'montagem', 'Barra de pinos macho 1×40', 2, 1.62, 'soldar nos dois LCDs'],
     ['mult', 'definitiva', 'Placa padrão ilhada 20×30 cm', 1, 67.50, 'para soldar o PC numa placa só, depois que ele funcionar nas protoboards'],
     ['mult', 'definitiva', 'Soquete estampado MAC14 (14 pinos)', 2, 0.81, '74HC14 e 74HCT74'],
     ['mult', 'definitiva', 'Soquete estampado MAC16 (16 pinos)', 5, 1.08, '74HCT138, 3× 74HC161 e 74LS156'],
@@ -65,7 +64,9 @@ self.LISTA = {
     // ---- Mercado Livre ----
     ['ml', 'montagem', 'Kit 10 protoboards 830 pontos', 1, 95.00, '5 do computador e 1 do gravador; sobram 4 (um kit de 6 também serve)'],
     // ---- Outros ----
-    ['outros', 'montagem', 'Cabo de rede CAT5e rígido (sólido), 5 m', 1, 15.00, '40 m de fio em 8 cores: todas as ligações nas protoboards, o teclado e o gravador; não use patch cord, que é flexível', true],
-    ['outros', 'teclado', 'Switches (Shopee)', 40, 1.00, '38 teclas + 2 de reserva', true],
+    ['outros', 'montagem', 'Cabo de rede CAT5e rígido (sólido), 5 m', 2, 15.00, 'cada um dá 40 m de fio em 8 cores: um para as protoboards e o gravador, outro para a placa definitiva (uns 27 m); não use patch cord, que é flexível', true],
+    ['outros', 'teclado', 'Switches mecânicos padrão MX, 3 pinos (Shopee)', 40, 1.20, '38 teclas + 2 de reserva; soldados na placa definitiva (os de 5 pinos também servem: corte os 2 pinos de plástico)', true],
+    ['outros', 'teclado', 'Teclas (keycaps) MX, perfil baixo ou em branco (Shopee)', 40, 0.90, 'uma por switch; dá para escrever as letras ou imprimir em 3D', true],
+    ['outros', 'teclado', 'Brocas de 4 mm e 1,5 mm', 1, 12.00, 'para os furos do centro e do pino do diodo de cada switch', true],
   ],
 };

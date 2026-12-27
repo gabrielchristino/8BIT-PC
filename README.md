@@ -165,6 +165,11 @@ KiCad só rodam no Actions.
   entrada no catálogo: ele aparece no menu e a IDE do PC o abre. As variáveis
   ficam no LCD de RAM (72 células), não há recursão (cada função tem células
   fixas) e programas grandes ocupam vários bancos, com `LJMP` entre eles.
+  Um otimizador limpa o código gerado: tira `LDA`/`LDI`/`STA` que não mudam
+  nada, `CPI 0` quando a última conta já deixou a flag Z certa, saltos para a
+  linha seguinte e código que nunca roda; multiplica por número fixo com
+  deslocamentos e somas, escreve números fixos direto com `PRT` e põe no
+  lugar da chamada as rotinas prontas usadas uma vez só.
   Para o PC de verdade, "Baixar programa.bin e usuario.bin" entrega as duas
   EEPROMs de programa como estão no emulador, para o gravador. Recompilar
   com o mesmo nome substitui o programa; apagar na IDE libera só o primeiro

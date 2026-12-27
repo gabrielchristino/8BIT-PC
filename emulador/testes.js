@@ -322,8 +322,8 @@ console.log('Compilador C/JS');
 {
   const PCC = require('./compilador.js');
   // compila, grava nas EEPROMs como a página faz e roda pelo menu
-  const roda = (codigo, teclas, rom) => {
-    const r = PCC.build(src, codigo, { base: asm, rom, nome: 'Teste C' });
+  const roda = (codigo, teclas, rom, otimizar) => {
+    const r = PCC.build(src, codigo, { base: asm, rom, nome: 'Teste C', otimizar });
     if (!r.ok) return { r, t: r.errors.map((e) => e.line + ': ' + e.msg) };
     const mm = new PC.Machine();
     mm.freq = 10000;
@@ -372,6 +372,23 @@ console.log('Compilador C/JS');
   confere(x.mm.bips === b0 + 11, 'tone(10, 10): 10 cliques (mais o da tecla)  [' + (x.mm.bips - b0) + ']');
   tecla(x.mm, PC.K.ESC);
   confere(tela(x.mm.lcd1)[0].includes('PC 74XX MINI'), 'ao terminar, volta ao menu');
+  // otimizador: mesma tela com e sem ele, e o programa fica menor
+  const conta = [
+    'var x = 7, y = 0, a[4];',
+    'cls(); print(x * 3, " ", 10 * x, " ", x * 255, " ", x * 0, " ", x * 1);',
+    'for (y = 0; y < 4; y++) a[y] = y * 5 + x;',
+    'cursor(1, 0); print(a[0], " ", a[3], " ", a[1] + a[2]);',
+    'y = 3; while (y) { y--; putc(48 + y); }',
+    'cursor(2, 0); if (x - 7) print("errado"); else print("certo");',
+    'cursor(3, 0); print(dobro(x) + 1, " ", 123, " ", rnd() != 0);',
+    'waitkey();',
+    'int dobro(int n) { return n * 2; }',
+  ].join('\n');
+  const com = roda(conta), sem = roda(conta, [], undefined, false);
+  confere(com.t.join('|') === sem.t.join('|') && com.t[0].startsWith('21 70 249 0 7') && com.t[1].startsWith('7 22 29210') &&
+    com.t[2].startsWith('certo') && com.t[3].startsWith('15 123 1'),
+    'otimizado mostra o mesmo que sem otimizar  [' + com.t.join('|') + ']');
+  confere(com.r.bytes < sem.r.bytes, 'otimizador: ' + sem.r.bytes + ' → ' + com.r.bytes + ' bytes');
   // programa grande: vários bancos, com saltos entre eles
   const longo = ['var t = 0;'];
   for (let i = 0; i < 40; i++) longo.push('if (t < 200) { t = t + ' + (i % 5 + 1) + '; }');

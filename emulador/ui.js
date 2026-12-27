@@ -358,7 +358,7 @@
     guarda('pc74mini-cbancos', JSON.stringify(extras));
     $('casm').textContent = r.asm;
     $('cstat').textContent = '"' + r.nome + '": ' + r.bytes + ' bytes em ' + r.bancos.length + (r.bancos.length > 1 ? ' bancos (' : ' banco (') +
-      r.bancos.map((b) => hex(b)).join(', ') + '), ' + r.celulas + ' de 72 células de RAM. É o item ' + r.item + ' do menu' + (r.item <= 9 ? ': o PC reinicia e o abre.' : ' (chegue a ele com as setas).');
+      r.bancos.map((b) => hex(b)).join(', ') + ')' + (r.economia > 0 ? ' (o otimizador tirou ' + r.economia + ' bytes)' : '') + ', ' + r.celulas + ' de 72 células de RAM. É o item ' + r.item + ' do menu' + (r.item <= 9 ? ': o PC reinicia e o abre.' : ' (chegue a ele com as setas).');
     stop();
     m.rom.set(r.rom);
     queue.length = 0;

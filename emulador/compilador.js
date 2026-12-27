@@ -302,7 +302,7 @@
   const letra = (c) => (c >= 0x20 && c < 0x7F && c !== 0x27 && c !== 0x5C ? "'" + String.fromCharCode(c) + "'" : String(c));
 
   // ------------------------------------------------------------ geração
-  function gerar(ast) {
+  function gerar(ast, usos) {
     const mem = new Memoria();
     const code = [];          // {lab} ou {m, a: [..], line}
     let nl = 0;
@@ -324,11 +324,19 @@
     const helpers = {};       // rotinas prontas usadas: nome → {label, cells}
     function helper(nome) {
       if (helpers[nome]) return helpers[nome];
-      const h = { label: 'cc_h_' + nome, ret: mem.fundo(2, 0), cel: {} };
+      // usada uma vez só (contado numa primeira passada): vai direto no lugar
+      const dentro = !!usos && usos[nome] === 1;
+      const h = { nome, dentro, label: 'cc_h_' + nome, ret: dentro ? null : mem.fundo(2, 0), cel: {} };
       const n = { pn: ['v', 'c', 'd'], mul: ['a', 'b', 'r', 'n'], div: ['a', 'b', 'q'], cur: ['l', 'c', 't'], tone: ['p', 'n'], delay: ['n'] }[nome];
       n.forEach((c) => { h.cel[c] = mem.fundo(1, 0); });
       helpers[nome] = h;
       return h;
+    }
+    const contagem = {};
+    const corpo = (h) => corpoDe(h, emit, label, L);
+    function usa(h) {
+      contagem[h.nome] = (contagem[h.nome] || 0) + 1;
+      if (h.dentro) corpo(h); else chama(h.label, h.ret);
     }
     let semente = null;
 
@@ -368,6 +376,25 @@
       if (e.k === 'id') { const v = acha(e.name, e.line); if (v.k === 'var') return { cell: v.cell }; }
       if (e.k === 'index') { const v = acha(e.name, e.line); const i = cte(e.i); if (v.k === 'arr' && i !== null) return { cell: v.cell + i }; }
       return null;
+    }
+    // sem efeito em células de rotinas ou de funções: pode ser calculada depois
+    // de outro argumento já estar no lugar
+    function puro(e) {
+      if (!e || typeof e !== 'object') return true;
+      if (e.k === 'call') return e.name === 'rnd';
+      if (e.k === 'bin' && (e.op === '*' || e.op === '/' || e.op === '%')) return false;
+      return ['a', 'b', 'i', 'e', 'target'].every((k) => puro(e[k]));
+    }
+    // dois argumentos para as células c0 e c1
+    function dois(a0, a1, c0, c1, d) {
+      if (puro(a1)) { valor(a0, d); emit('STA', h2(c0)); valor(a1, d); emit('STA', h2(c1)); return; }
+      const t = temp(d);
+      valor(a0, d + 1);
+      emit('STA', h2(t));
+      valor(a1, d + 1);
+      emit('STA', h2(c1));
+      emit('LDA', h2(t));
+      emit('STA', h2(c0));
     }
     const OPIMM = { '+': 'ADI', '-': 'SUI', '&': 'ANI', '|': 'ORI', '^': 'XRI' };
     const OPMEM = { '+': 'ADD', '-': 'SUB', '&': 'AND', '|': 'OR', '^': 'XOR' };
@@ -432,11 +459,19 @@
             return;
           }
           if (op === '*' || op === '/' || op === '%') {
+            if (op === '*' && cte(e.a) !== null && cte(e.b) === null) e = { k: 'bin', op, a: e.b, b: e.a, line: e.line };
             const k = cte(e.b);
             if (op === '*' && k !== null && (k & (k - 1)) === 0) {     // potência de 2: desloca
               if (k === 0) { valor(e.a, d); emit('LDI', 0); return; }
               valor(e.a, d);
               for (let i = 1; i < k; i <<= 1) emit('ASL');
+              return;
+            }
+            if (op === '*' && k !== null) {                              // número fixo: desloca e soma
+              const dir = direto(e.a);
+              let x;
+              if (dir && dir.cell !== undefined) { x = dir.cell; emit('LDA', h2(x)); } else { x = temp(d); valor(e.a, d + 1); emit('STA', h2(x)); }
+              for (let b = 30 - Math.clz32(k); b >= 0; b--) { emit('ASL'); if (k & (1 << b)) emit('ADD', h2(x)); }
               return;
             }
             if ((op === '/' || op === '%') && k !== null && k !== 0 && (k & (k - 1)) === 0) {
@@ -446,14 +481,8 @@
               return;
             }
             const h = helper(op === '*' ? 'mul' : 'div');
-            const t = temp(d);
-            valor(e.a, d + 1);
-            emit('STA', h2(t));
-            valor(e.b, d + 1);
-            emit('STA', h2(h.cel.b));
-            emit('LDA', h2(t));
-            emit('STA', h2(h.cel.a));
-            chama(h.label, h.ret);
+            dois(e.a, e.b, h.cel.a, h.cel.b, d);
+            usa(h);
             if (op === '%') emit('LDA', h2(h.cel.a));
             return;
           }
@@ -589,10 +618,12 @@
           case 'print':
             for (const a of e.args) {
               if (a.k === 'str') { a.v.forEach((ch) => emit('PRT', letra(ch))); continue; }
+              const c = cte(a);
+              if (c !== null) { String(c).split('').forEach((ch) => emit('PRT', "'" + ch + "'")); continue; }
               const h = helper('pn');
               valor(a, d);
               emit('STA', h2(h.cel.v));
-              chama(h.label, h.ret);
+              usa(h);
             }
             return;
           case 'putc': {
@@ -615,14 +646,8 @@
               return;
             }
             const h = helper('cur');
-            const t = temp(d);
-            valor(e.args[0], d + 1);
-            emit('STA', h2(t));
-            valor(e.args[1], d + 1);
-            emit('STA', h2(h.cel.c));
-            emit('LDA', h2(t));
-            emit('STA', h2(h.cel.l));
-            chama(h.label, h.ret);
+            dois(e.args[0], e.args[1], h.cel.l, h.cel.c, d);
+            usa(h);
             return;
           }
           case 'key': sistema('tc_tecla'); return;
@@ -631,18 +656,12 @@
           case 'tone': case 'delay': {
             const h = helper(nome);
             if (nome === 'tone') {
-              const t = temp(d);
-              valor(e.args[0], d + 1);
-              emit('STA', h2(t));
-              valor(e.args[1], d + 1);
-              emit('STA', h2(h.cel.n));
-              emit('LDA', h2(t));
-              emit('STA', h2(h.cel.p));
+              dois(e.args[0], e.args[1], h.cel.p, h.cel.n, d);
             } else {
               valor(e.args[0], d);
               emit('STA', h2(h.cel.n));
             }
-            chama(h.label, h.ret);
+            usa(h);
             return;
           }
           case 'rnd': {
@@ -659,7 +678,7 @@
       if (e.args.length !== f.node.params.length) throw new Erro(nome + ' recebe ' + f.node.params.length + ' valor(es)', e.line);
       if (ctx.f) ctx.f.calls.add(nome);
       prepara(f);
-      if (e.args.every((a) => direto(a))) {
+      if (e.args.every((a, i) => i === 0 || puro(a))) {
         e.args.forEach((a, i) => { valor(a, d); emit('STA', h2(f.params[i])); });
       } else {
         e.args.forEach((a, i) => { valor(a, d + i); emit('STA', h2(temp(d + i))); });
@@ -804,12 +823,23 @@
     };
     feitas.forEach((n) => visit(n, []));
 
-    // rotinas prontas
+    // rotinas prontas (as usadas uma vez já foram para o lugar da chamada)
     Object.keys(helpers).forEach((nome) => {
-      const h = helpers[nome], c = (k) => h2(h.cel[k]);
+      const h = helpers[nome];
+      if (h.dentro) return;
+      label(h.label);
+      corpo(h);
+      emit('JBM', h2(h.ret));
+    });
+    return { code, mem, contagem };
+  }
+
+  // ------------------------------------------------------------ rotinas prontas
+  // corpo de cada rotina; deixa o resultado em A
+  function corpoDe(h, emit, label, L) {
+      const nome = h.nome, c = (k) => h2(h.cel[k]);
       const a = (m, ...x) => emit(m, ...x);
       const l = () => L(nome);
-      label(h.label);
       if (nome === 'pn') {          // número em decimal, sem zeros à esquerda
         const l1 = l(), l2 = l(), l3 = l(), l4 = l(), l5 = l(), l6 = l(), l7 = l();
         a('LDI', 0); a('STA', c('c'));
@@ -854,9 +884,6 @@
         label(es); a('SUI', 1); a('JNZ', es); a('JMP', lp);
         label(fim);
       }
-      emit('JBM', h2(h.ret));
-    });
-    return { code, mem };
   }
 
   // ------------------------------------------------------------ bancos
@@ -916,12 +943,108 @@
     throw new Erro('Não consegui distribuir o programa pelos bancos', 0);
   }
 
-  function compile(src, bancos) {
+  // ------------------------------------------------------------ otimizador
+  // Passo final "olho mágico" sobre a lista de instruções, antes de dividir
+  // em bancos. Repete até nada mudar:
+  //  - rótulos que nenhum salto usa somem (assim o que se sabe de A segue adiante);
+  //  - o que vem depois de um salto incondicional, até o próximo rótulo, nunca roda;
+  //  - salto para a instrução seguinte some; salto para um JMP vai direto ao destino;
+  //  - "Jcc a; JMP b; a:" vira "Jinv b; a:";
+  //  - acompanha o que A guarda: LDA x, LDI n e STA x que não mudam nada somem;
+  //    CPI 0 antes de JZ/JNZ some quando a última conta já deixou Z valendo A = 0.
+  // Supõe o que o gerador faz: C só é lido logo depois de quem o calculou.
+  const MUDA_A_Z = new Set(['ADD', 'ADC', 'SUB', 'SBC', 'XOR', 'AND', 'OR', 'ADI', 'ACI', 'SUI', 'SCI', 'XRI', 'ANI', 'ORI', 'ASL', 'ROL', 'SHR', 'ROR', 'NOT']);
+  const CARREGA = new Set(['LDN', 'KEY', 'STAT1', 'STAT2', 'IN1']);       // A muda, flags ficam
+  const NEUTRAS = new Set(['OUT', 'OUTC', 'PRT', 'CMD1', 'BIP', 'PTR', 'PTRI', 'PTRM', 'NOP', 'STN', 'JZ', 'JNZ', 'JC', 'JNC']);
+  const num = (s) => (/^(0x[0-9a-f]+|\d+)$/i.test(s) ? String(Number(s) & 255) : s);
+  const assina = (c) => c.map((it) => (it.lab ? it.lab + ':' : it.m + ' ' + it.a.join(','))).join(';');
+  function otimiza(code, fixos) {
+    let c = code.slice();
+    for (let volta = 0; volta < 30; volta++) {
+      const antes = assina(c);
+      // rótulos usados (também os de LDI bank(x) / x & 255 das voltas)
+      const usados = new Set(fixos);
+      c.forEach((it) => { if (!it.lab) it.a.forEach((s) => (s.match(/[A-Za-z_]\w*/g) || []).forEach((w) => usados.add(w))); });
+      c = c.filter((it) => !it.lab || usados.has(it.lab));
+      // código que nunca roda
+      let morto = false;
+      c = c.filter((it) => {
+        if (it.lab) { morto = false; return true; }
+        if (morto) return false;
+        if (TERMINAL.has(it.m)) morto = true;
+        return true;
+      });
+      // salto para um JMP: vai direto
+      const onde = {};
+      c.forEach((it, i) => { if (it.lab) { let j = i; while (j < c.length && c[j].lab) j++; onde[it.lab] = c[j]; } });
+      c = c.map((it) => {
+        if (it.lab || !(SALTOS.has(it.m) || it.m === 'LJMP')) return it;
+        let l = it.a[0], t, n = 0;
+        while (n++ < 10 && (t = onde[l]) && t.m === 'JMP' && t.a[0] !== l) l = t.a[0];
+        return l === it.a[0] ? it : { m: it.m, a: [l] };
+      });
+      // salto para a seguinte; condicional que pula um JMP
+      const segue = (i) => { const s = new Set(); while (i < c.length && c[i].lab) s.add(c[i++].lab); return s; };
+      const sj = [];
+      for (let i = 0; i < c.length; i++) {
+        const it = c[i];
+        if (!it.lab && (SALTOS.has(it.m) || it.m === 'LJMP')) {
+          if (segue(i + 1).has(it.a[0])) continue;
+          const n1 = c[i + 1];
+          if (INV[it.m] && n1 && n1.m === 'JMP' && segue(i + 2).has(it.a[0])) { sj.push({ m: INV[it.m], a: [n1.a[0]] }); i++; continue; }
+        }
+        sj.push(it);
+      }
+      c = sj;
+      // o que A guarda: células iguais a A, o número em A e se Z diz "A = 0"
+      let cel = new Set(), k = null, zA = false;
+      const esquece = () => { cel = new Set(); k = null; zA = false; };
+      const fica = [];
+      for (let i = 0; i < c.length; i++) {
+        const it = c[i], a0 = it.a ? it.a[0] : null;
+        if (it.lab) { esquece(); fica.push(it); continue; }
+        if (it.m === 'LDA') {
+          if (cel.has(a0)) continue;
+          cel = new Set([a0]); k = null; zA = false;
+        } else if (it.m === 'LDI') {
+          if (k === num(a0)) continue;
+          cel = new Set(); k = num(a0); zA = false;
+        } else if (it.m === 'STA') {
+          if (cel.has(a0)) continue;
+          cel.add(a0);
+        } else if (it.m === 'CPI') {
+          const n1 = c[i + 1], n2 = c[i + 2];
+          if (num(a0) === '0' && zA && n1 && (n1.m === 'JZ' || n1.m === 'JNZ') && !(n2 && (n2.m === 'JC' || n2.m === 'JNC'))) continue;
+          zA = num(a0) === '0';
+        } else if (it.m === 'CMP' || it.m === 'CPN') {
+          zA = false;
+        } else if (MUDA_A_Z.has(it.m)) {
+          cel = new Set(); k = null; zA = true;
+        } else if (CARREGA.has(it.m)) {
+          cel = new Set(); k = null; zA = false;
+        } else if (!NEUTRAS.has(it.m)) {
+          esquece();
+        }
+        fica.push(it);
+      }
+      c = fica;
+      if (assina(c) === antes) break;
+    }
+    return c;
+  }
+
+  function compile(src, bancos, opts) {
     try {
       const ast = parse(lex(src));
-      const { code, mem } = gerar(ast);
-      const d = distribui(code, bancos);
-      return { ok: true, asm: d.txt, bancos: d.bancos, bytes: d.bytes, celulas: mem.usadas, errors: [] };
+      // duas passadas: a primeira conta quantas vezes cada rotina pronta é usada
+      const otimizar = !(opts && opts.otimizar === false);
+      const cru = gerar(ast, null);
+      const { code, mem } = otimizar ? gerar(ast, cru.contagem) : cru;
+      const fim = otimizar ? otimiza(code, ['cc_inicio']) : code;
+      const soma = (c) => c.reduce((s, it) => s + (it.lab ? 0 : tamanho(it)), 0);
+      const economia = soma(cru.code) - soma(fim);
+      const d = distribui(fim, bancos);
+      return { ok: true, asm: d.txt, bancos: d.bancos, bytes: d.bytes, economia, celulas: mem.usadas, errors: [] };
     } catch (e) {
       if (!(e instanceof Erro)) throw e;
       return { ok: false, errors: [{ line: e.line, msg: e.message }] };
@@ -961,7 +1084,7 @@
       if (b === 0x80 || base.bankEnd[b] || b === CAT) continue;
       if (rom[b * 256 + PC.VECTOR] === 0xFF && base.rom[b * 256 + PC.VECTOR] === 0xFF) livres.push(b);
     }
-    const c = compile(src, livres);
+    const c = compile(src, livres, opts);
     if (!c.ok) return c;
     const cat = '\n.bank ' + h2(CAT) + '\n.org ' + (slot & 255) + '\n    .byte bank(cc_inicio)\n    .ascii "' + nome.replace(/["\\]/g, '?') + '"\n';
     const tudo = PC.assemble(baseSrc + '\n; ---- programa compilado ----\n' + c.asm + cat);

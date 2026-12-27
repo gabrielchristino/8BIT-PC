@@ -317,6 +317,76 @@
     if (e.key === 'Tab') { e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText('    ', s, t.selectionEnd, 'end'); save(); }
   });
 
+  // ---------- Compilador C/JS ----------
+  const EXEMPLO = [
+    '// Conta de 0 a 9 e toca uma nota a cada número.',
+    '// "Compilar e carregar" põe o programa num banco livre e no menu.',
+    'print("Contando:");',
+    'for (var i = 0; i < 10; i++) {',
+    '  cursor(1, i * 2);',
+    '  print(i);',
+    '  tone(12 - i, 30);',
+    '  delay(10);',
+    '}',
+    'cursor(3, 0);',
+    'print("Tecla: volta");',
+    'waitkey();',
+    '',
+  ].join('\n');
+  const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } };
+  const le = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  $('csrc').value = le('pc74mini-csrc') || EXEMPLO;
+  $('cnome').value = le('pc74mini-cnome') || 'Meu programa';
+  $('csrc').addEventListener('input', () => guarda('pc74mini-csrc', $('csrc').value));
+  $('cnome').addEventListener('input', () => guarda('pc74mini-cnome', $('cnome').value));
+  $('csrc').addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') { e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText('  ', s, t.selectionEnd, 'end'); guarda('pc74mini-csrc', t.value); }
+  });
+  $('ccomp').onclick = () => {
+    const errs = $('cerrs');
+    errs.textContent = '';
+    let extras = {};
+    try { extras = JSON.parse(le('pc74mini-cbancos') || '{}'); } catch (e) { extras = {}; }
+    const nome = ($('cnome').value || 'Meu programa').trim();
+    const r = self.PCC.build($('src').value, $('csrc').value, { rom: m.rom, nome, antigos: extras[nome] });
+    if (!r.ok) {
+      r.errors.forEach((e) => { const li = document.createElement('li'); li.textContent = (e.line ? 'Linha ' + e.line + ': ' : '') + e.msg; errs.appendChild(li); });
+      $('cstat').textContent = '';
+      return;
+    }
+    extras[nome] = r.bancos.slice(1);
+    guarda('pc74mini-cbancos', JSON.stringify(extras));
+    $('casm').textContent = r.asm;
+    $('cstat').textContent = '"' + r.nome + '": ' + r.bytes + ' bytes em ' + r.bancos.length + (r.bancos.length > 1 ? ' bancos (' : ' banco (') +
+      r.bancos.map((b) => hex(b)).join(', ') + '), ' + r.celulas + ' de 72 células de RAM. É o item ' + r.item + ' do menu' + (r.item <= 9 ? ': o PC reinicia e o abre.' : ' (chegue a ele com as setas).');
+    stop();
+    m.rom.set(r.rom);
+    queue.length = 0;
+    m.reset();
+    render();
+    start();
+    if (r.item <= 9) press(String(r.item).charCodeAt(0));
+  };
+  $('cver').onclick = () => {
+    const pre = $('casm');
+    if (!pre.textContent) { pre.textContent = 'Compile primeiro.'; }
+    pre.hidden = !pre.hidden;
+    $('cver').textContent = pre.hidden ? 'Ver assembly gerado' : 'Esconder assembly';
+  };
+  $('cbins').onclick = () => {
+    // as EEPROMs como estão agora (com o que a IDE e o compilador gravaram)
+    [['programa.bin', m.rom.slice(0, 32768)], ['usuario.bin', m.rom.slice(32768)]].forEach(([nome, dados], i) => {
+      setTimeout(() => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([dados], { type: 'application/octet-stream' }));
+        a.download = nome;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      }, i * 400);
+    });
+  };
+
   // ---------- Tabela de instruções ----------
   $('isa').innerHTML = P.ISA.filter(Boolean).map((i) => {
     const st = typeof i.steps === 'function'

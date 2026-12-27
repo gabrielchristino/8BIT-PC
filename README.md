@@ -9,7 +9,8 @@ buzzer e
 programas em duas EEPROMs 28C256,
 divididos em bancos de 256 bytes. A ALU e o microcódigo também ficam em
 EEPROMs. A IDE do menu cria e altera os programas em mnemônicos, e o próprio
-computador grava na EEPROM, sem PC.
+computador grava na EEPROM, sem PC. Para programas maiores, o emulador tem um
+compilador de uma linguagem no estilo C/JS que gera os mesmos comandos.
 
 O projeto original, com 45 chips e 10 protoboards, está na branch `pc74xx`.
 A primeira versão do mini, com 22 chips e uma RAM 62256 no lugar do segundo
@@ -20,7 +21,7 @@ LCD, está no commit `cf52640` desta branch. A Rev. 9 (VGA, 74ACT, PCB) ficou na
 
 | Pasta | O que tem |
 |---|---|
-| `emulador/` | Emulador no nível do microcódigo, montador, programas (`programas.asm`), testes e a página do navegador (`index.html`) |
+| `emulador/` | Emulador no nível do microcódigo, montador, programas (`programas.asm`), compilador C/JS (`compilador.js`), testes e a página do navegador (`index.html`) |
 | `hardware/` | Pinagens (`pecas.py`), o circuito completo (`projeto.py`), o gerador do KiCad, o verificador e os geradores da montagem |
 | `hardware/kicad/` | Esquema gerado (não edite à mão: mude `projeto.py` e rode `gerar_kicad.py`) |
 | `simulacao/` | Simulador do netlist chip por chip, comparado com o emulador |
@@ -47,7 +48,7 @@ nada instalado no PC:
 1. **Emulador**: confere a ALU dividida nas duas EEPROMs, monta os programas
    e testa menu, calculadora, notas (o texto aparece no LCD de RAM), desenho
    (com a cópia das figuras no LCD de RAM), pontos, teste de RAM (com uma
-   célula defeituosa de propósito), a IDE e os limites de relógio (até 20 kHz;
+   célula defeituosa de propósito), a IDE, o compilador C/JS e os limites de relógio (até 20 kHz;
    a 40 kHz o LCD de RAM não acompanha e o emulador avisa). Grava os
    `.bin` das 6 EEPROMs como artefato.
 2. **Esquema**: confere se `hardware/kicad/` é exatamente o que `projeto.py`
@@ -154,3 +155,17 @@ KiCad só rodam no Actions.
   `;` é Shift + `,`), Fn+⌫ apaga a linha,
   → entra no banco de um `LJMP`, F1 roda e Esc volta. Inserir ou apagar
   linhas corrige os saltos do banco.
+- **Compilador C/JS**: na página do emulador, "Programa em C/JS". Variáveis
+  de 8 bits (`var x = 5;`, `var lista[8];`, `const N = 3;`), `if`/`else`,
+  `while`, `for`, `do`/`while`, funções com parâmetros e `return`, contas
+  (`+ - * / % & | ^ ~ << >>`), comparações e `&& || !`, e as prontas `cls()`,
+  `print("texto", x)`, `putc(c)`, `cursor(linha, coluna)`, `key()`,
+  `waitkey()`, `beep()`, `tone(periodo, vezes)`, `delay(n)`, `rnd()` e
+  `exit()`. "Compilar e carregar" põe o programa nos bancos livres, com uma
+  entrada no catálogo: ele aparece no menu e a IDE do PC o abre. As variáveis
+  ficam no LCD de RAM (72 células), não há recursão (cada função tem células
+  fixas) e programas grandes ocupam vários bancos, com `LJMP` entre eles.
+  Para o PC de verdade, "Baixar programa.bin e usuario.bin" entrega as duas
+  EEPROMs de programa como estão no emulador, para o gravador. Recompilar
+  com o mesmo nome substitui o programa; apagar na IDE libera só o primeiro
+  banco de um programa de vários bancos.

@@ -317,5 +317,85 @@ console.log('Velocidade do relógio');
   else confere(mm.warnings.length > 0, 'a ' + f / 1000 + ' kHz o emulador avisa que o LCD não acompanha');
 });
 
+// ---------- Compilador C/JS ----------
+console.log('Compilador C/JS');
+{
+  const PCC = require('./compilador.js');
+  // compila, grava nas EEPROMs como a página faz e roda pelo menu
+  const roda = (codigo, teclas, rom) => {
+    const r = PCC.build(src, codigo, { base: asm, rom, nome: 'Teste C' });
+    if (!r.ok) return { r, t: r.errors.map((e) => e.line + ': ' + e.msg) };
+    const mm = new PC.Machine();
+    mm.freq = 10000;
+    mm.load(r.rom, asm.symbols);
+    mm.reset();
+    ocioso(mm);
+    tecla(mm, String(r.item));
+    (teclas || []).forEach((k) => tecla(mm, k));
+    return { r, mm, t: tela(mm.lcd1) };
+  };
+  let x = roda([
+    'var x = 0;',
+    'while (x < 10) { print(x); x++; }',
+    'cursor(1, 0); print(7 * 9, " ", 200 / 7, " ", 200 % 7, " ", soma3(1, 3, 2));',
+    'var a[5];',
+    'for (let i = 0; i < 5; i++) a[i] = i * 3;',
+    'cursor(2, 0);',
+    'for (let i = 4; i < 255; i--) { print(a[i]); putc(\' \'); }',
+    'cursor(3, 0); print(x > 9 && !(x == 3), (5 - 7) == 254, 0x0F << 4 >> 6);',
+    'waitkey();',
+    'int quadrado(int n) { return n * n; }',
+    'int soma3(int a, int b, int c) { return a + quadrado(b) + c; }',
+  ].join('\n'));
+  confere(x.r.ok, 'compila: ' + (x.r.ok ? x.r.bytes + ' bytes em ' + x.r.bancos.length + ' bancos, item ' + x.r.item + ' do menu' : x.t.join('; ')));
+  if (x.mm) {
+    confere(x.t[0].startsWith('0123456789'), 'while, print e ++  [' + x.t[0] + ']');
+    confere(x.t[1].startsWith('63 28 4 12'), 'multiplicação, divisão, resto e funções aninhadas  [' + x.t[1] + ']');
+    confere(x.t[2].startsWith('12 9 6 3 0'), 'listas e for  [' + x.t[2] + ']');
+    confere(x.t[3].startsWith('113'), 'condições, contas de 8 bits e deslocamentos  [' + x.t[3] + ']');
+    confere(x.mm.warnings.length === 0, 'sem avisos de hardware: ' + avisos(x.mm).join('; '));
+  }
+  x = roda([
+    'var x = 5, y = 1, k = 0;',
+    'while (k != ESC) {',
+    '  cursor(y, x); putc(\'*\');',
+    '  k = waitkey();',
+    '  cursor(y, x); putc(\' \');',
+    '  if (k == LEFT && x > 0) x--; else if (k == RIGHT && x < 19) x++;',
+    '  else if (k == DOWN && y < 3) y += 1; else if (k == \' \') tone(10, 10);',
+    '  cursor(3, 15); print(x, ",", y, " ");',
+    '}',
+  ].join('\n'), [PC.K.RIGHT, PC.K.RIGHT, PC.K.DOWN, PC.K.DOWN, PC.K.LEFT]);
+  confere(x.t[3].startsWith('      *        6,3'), 'setas movem o asterisco  [' + x.t[3] + ']');
+  const b0 = x.mm.bips;
+  tecla(x.mm, ' ');
+  confere(x.mm.bips === b0 + 11, 'tone(10, 10): 10 cliques (mais o da tecla)  [' + (x.mm.bips - b0) + ']');
+  tecla(x.mm, PC.K.ESC);
+  confere(tela(x.mm.lcd1)[0].includes('PC 74XX MINI'), 'ao terminar, volta ao menu');
+  // programa grande: vários bancos, com saltos entre eles
+  const longo = ['var t = 0;'];
+  for (let i = 0; i < 40; i++) longo.push('if (t < 200) { t = t + ' + (i % 5 + 1) + '; }');
+  longo.push('print(t); waitkey();');
+  x = roda(longo.join('\n'));
+  confere(x.r.ok && x.r.bancos.length >= 3 && x.t[0].startsWith('120'), 'programa em ' + (x.r.bancos || []).length + ' bancos: os saltos de um banco a outro funcionam  [' + x.t[0] + ']');
+  // recompilar com o mesmo nome reaproveita a entrada e os bancos
+  const r1 = PCC.build(src, 'print("A"); waitkey();', { base: asm, nome: 'Mesmo' });
+  const r2 = PCC.build(src, 'print("B"); waitkey();', { base: asm, rom: r1.rom, nome: 'Mesmo', antigos: r1.bancos.slice(1) });
+  confere(r2.ok && r2.slot === r1.slot && r2.bancos[0] === r1.bancos[0], 'recompilar com o mesmo nome substitui o programa');
+  // erros com a linha
+  const erro = (c) => { const r = PCC.compile(c, [0x20, 0x21]); return r.ok ? 'ok' : r.errors[0].line + ': ' + r.errors[0].msg; };
+  confere(/^2: A variável y/.test(erro('var x;\nprint(y);')), 'erro de variável não criada mostra a linha');
+  confere(/Recursão/.test(erro('function f() { return g(); }\nfunction g() { return f(); }\nf();')), 'recursão é recusada');
+  // a IDE do PC abre o programa compilado
+  const r3 = PCC.build(src, 'print("Oi"); waitkey();', { base: asm, nome: 'Oi' });
+  m = new PC.Machine(); m.freq = 10000; m.load(r3.rom, asm.symbols); m.reset();
+  ocioso(m);
+  tecla(m, '7');
+  for (let i = 0; i < 5; i++) tecla(m, PC.K.DOWN);
+  tecla(m, PC.K.ENTER);
+  t = tela(m.lcd1);
+  confere(t[0].startsWith('03>CMD1  0C'), 'a IDE do PC abre o programa compilado  [' + t[0] + ']');
+}
+
 console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTudo certo');
 process.exit(falhas ? 1 : 0);

@@ -14,7 +14,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,sys
 h1,h2{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
 h1{font-size:clamp(28px,4vw,40px)}
 h2{font-size:20px;margin-bottom:12px}
-code,pre,textarea,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+code,pre,textarea,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none}
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 header p{color:var(--dim);margin:8px 0 0;max-width:70ch}
@@ -78,6 +78,13 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .foco{display:block;width:100%;margin:8px 0;padding:10px;border:2px dashed #e0b84a;background:#2a2410;color:#f3d77a;font:inherit;cursor:pointer;border-radius:8px}
 .foco[hidden]{display:none}
+.ctl input.nome{width:170px;height:44px;padding:0 10px;border-radius:8px;border:1px solid #3d444c;background:#111315;color:var(--ink);font:15px Inter,sans-serif}
+#cerrs{font-size:14px;color:var(--warn);margin:8px 0 0;padding-left:20px}
+.gerado{background:#111315;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px;line-height:1.45;max-height:420px;overflow:auto;margin:12px 0 0}
+.ref{font-size:15px}
+.ref p{margin:0 0 10px}
+.ref pre{background:#111315;border-radius:8px;padding:12px;font-size:13px;line-height:1.5;overflow-x:auto;margin:0 0 12px}
+.ref code{color:var(--warn)}
 </style>
 </head>
 <body>
@@ -124,6 +131,40 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
 
 <section class="band" style="padding-top:0"><div class="wrap lower">
   <div class="card">
+    <div class="row" style="margin-top:0"><h2 style="margin:0">Programa em C/JS</h2>
+      <div class="ctl"><input id="cnome" class="nome" maxlength="15" aria-label="Nome no menu" placeholder="Nome no menu"><button id="ccomp" class="go">Compilar e carregar</button></div></div>
+    <textarea id="csrc" spellcheck="false" aria-label="Código em C/JS" style="height:420px"></textarea>
+    <ul id="cerrs"></ul>
+    <p class="stat" id="cstat"></p>
+    <div class="ctl"><button id="cver">Ver assembly gerado</button><button id="cbins">Baixar programa.bin e usuario.bin</button></div>
+    <pre id="casm" class="gerado" hidden></pre>
+  </div>
+  <div class="card">
+    <h2>A linguagem</h2>
+    <div class="ref">
+      <p>Roda no seu computador e gera os comandos de sempre: o programa entra num banco livre das EEPROMs e aparece no menu e na IDE do PC, como se tivesse sido digitado lá. Números de 8 bits (0 a 255; as contas dão a volta).</p>
+      <pre>var x = 5;   let y;   int z = 1;
+const N = 10;          // número fixo
+var lista[8];          // até 40 itens
+x = x + 1;  x++;  x += 2;  lista[i] = x;
+
+if (x &gt; 3 &amp;&amp; y != 0) { ... } else { ... }
+while (x &lt; 10) { ... }
+for (let i = 0; i &lt; 5; i++) { ... }
+do { ... } while (k != ESC);
+break;  continue;
+
+function soma(a, b) { return a + b; }
+int dobro(int n) { return n * 2; }</pre>
+      <p><b>Contas:</b> <code>+ - * / %</code>, <code>&amp; | ^ ~</code>, <code>&lt;&lt; &gt;&gt;</code> (por número fixo), <code>== != &lt; &gt; &lt;= &gt;=</code>, <code>&amp;&amp; || !</code>. Multiplicação e divisão usam rotinas prontas (por potência de 2 viram deslocamentos).</p>
+      <p><b>Prontas:</b> <code>cls()</code> limpa a tela; <code>print("texto", x, ...)</code> escreve textos e números; <code>putc(c)</code> uma letra; <code>cursor(linha, coluna)</code> (0-3, 0-19); <code>key()</code> tecla ou 0; <code>waitkey()</code> espera uma tecla; <code>beep()</code> um clique; <code>tone(periodo, vezes)</code> uma nota (período maior, mais grave); <code>delay(n)</code> cerca de n × 10 ms a 10 kHz; <code>rnd()</code> número de 1 a 255; <code>exit()</code> volta ao menu.</p>
+      <p><b>Teclas:</b> <code>ESC ENTER BS LEFT RIGHT UP DOWN F1</code>…<code>F10</code>; letras como <code>'a'</code>.</p>
+      <p><b>Limites:</b> 72 células de RAM (as variáveis aparecem no LCD de RAM, a partir do canto de cima), sem recursão, e ao terminar o programa volta ao menu: use <code>waitkey()</code> no fim para ver o resultado. Programas grandes ocupam vários bancos sozinhos.</p>
+    </div>
+  </div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap lower">
+  <div class="card">
     <div class="row" style="margin-top:0"><h2 style="margin:0">Programa (assembly)</h2>
       <div class="ctl"><button id="asm" class="go">Montar e reiniciar</button><button id="orig">Voltar ao original</button></div></div>
     <textarea id="src" spellcheck="false" aria-label="Código assembly"></textarea>
@@ -138,6 +179,7 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
   </div>
 </div></section>
 <script src="core.js"></script>
+<script src="compilador.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

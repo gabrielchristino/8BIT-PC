@@ -499,5 +499,96 @@ console.log('Corrida (exemplo do compilador)');
   }
 }
 
+console.log('Estrada (exemplo do compilador)');
+{
+  const PCC = require('./compilador.js');
+  const EX = require('./exemplos.js');
+  const estrada = EX.find((x) => x.nome === 'Estrada').codigo;
+  const r = PCC.build(src, estrada, { base: asm, nome: 'Estrada' });
+  confere(r.ok, 'compila: ' + (r.ok ? r.bytes + ' bytes em ' + r.bancos.length + ' bancos, ' + r.celulas + ' células' : r.errors.map((e) => e.line + ': ' + e.msg).join('; ')));
+  if (r.ok) {
+    const M = r.mapa, op = PC.BY_NAME.CMD1.op;
+    let quadro = null;   // endereço do lcd(64): as figuras animadas, uma vez por quadro
+    r.bancos.forEach((b) => { for (let a = b * 256; a < b * 256 + 255; a++) if (r.rom[a] === op && r.rom[a + 1] === 0x40) quadro = a; });
+    const nova = (freq, turbo) => {
+      const mm = new PC.Machine(); mm.freq = freq; mm.turbo = !!turbo; mm.load(r.rom, asm.symbols); mm.reset();
+      ocioso(mm); tecla(mm, String(r.item)); return mm;
+    };
+    const ate = (mm, n, cada) => {
+      const ts = [];
+      for (let k = 0; k < 3e6 && ts.length < n; k++) { mm.clock(); if (mm.step === 0 && mm.instrPC === quadro) { ts.push(mm.time); if (cada) cada(ts.length); } }
+      return ts;
+    };
+    const ram = (mm, c) => mm.ramAt(c);
+    const letra = (mm, l, c) => mm.lcd1.ddram[mm.lcd1.cellAddr(l, c)];
+    let mm = nova(10000);
+    confere(tela(mm.lcd1)[0].includes('ESTRADA'), 'abertura  [' + tela(mm.lcd1)[0] + ']');
+    mm.pressKey(32);
+    const ts = ate(mm, 4);
+    const ms = (ts[3] - ts[1]) / 2 * 1000;
+    confere(ms < 250, 'um quadro leva ' + ms.toFixed(0) + ' ms a 10 kHz (com a espera do começo)');
+    const px = ram(mm, M.px);
+    confere(letra(mm, 0, 9) === 0 && letra(mm, 0, 11) === 1 && letra(mm, 3, 3) === 0 && letra(mm, 3, 17) === 1 && letra(mm, 3, px) === 6 && letra(mm, 3, px + 1) === 7,
+      'perspectiva: a estrada vai de 3 letras no horizonte a 15 embaixo, com o carro de trás (figuras 6 e 7)  [' + tela(mm.lcd1).join('|') + ']');
+    const fig = Array.from(mm.lcd1.cgram.slice(0, 8)).join(',');
+    ate(mm, 1);
+    confere(Array.from(mm.lcd1.cgram.slice(0, 8)).join(',') !== fig, 'as bordas mudam a cada quadro (listras andando)');
+    confere(mm.warnings.length === 0, 'sem avisos de hardware: ' + avisos(mm).join('; '));
+    // controles: segurando ←, o carro vai para a esquerda; segurando →, para a direita (reta do começo)
+    const poeRam = (mm, c, v) => { if (c & 0x80) mm.lcd2.ddram[c & 127] = v; else mm.lcd2.cgram[c & 63] = v; };
+    poeRam(mm, M.cnt, 200);   // fica na reta e sem outros carros durante o teste
+    const vazia = () => { poeRam(mm, M.el, 3); poeRam(mm, M.el + 1, 3); };
+    vazia();
+    const p0 = ram(mm, M.px);
+    mm.pressKey(PC.K.LEFT, true); ate(mm, 3, vazia); mm.releaseKey(PC.K.LEFT); ate(mm, 3, vazia);
+    const p1 = ram(mm, M.px);
+    mm.pressKey(PC.K.RIGHT, true); ate(mm, 4, vazia); mm.releaseKey(PC.K.RIGHT); ate(mm, 3, vazia);
+    const p2 = ram(mm, M.px);
+    confere(p1 <= p0 - 2 && p2 >= p1 + 1, '← segurado leva o carro para a esquerda, → para a direita  [' + p0 + ' → ' + p1 + ' → ' + p2 + ']');
+    mm = nova(10000);
+    mm.pressKey(32);
+    ate(mm, 2);
+    tecla(mm, PC.K.ESC);
+    confere(tela(mm.lcd1)[0].includes('PC 74XX MINI'), 'Esc volta ao menu  [' + tela(mm.lcd1).join('|') + ']');
+    // sempre dá para desviar: piloto perfeito (uma coluna por quadro, direto na RAM)
+    mm = nova(20000);
+    mm.pressKey(32);
+    const empurra = (cc, fr) => ((cc === 0 || cc === 4 ? fr & 1 : fr & 3) ? 0 : cc > 2 ? -1 : cc < 2 ? 1 : 0);
+    const cel = (c) => (c & 0x80 ? ['ddram', c & 127] : ['cgram', c & 63]);
+    const KEY = PC.BY_NAME.KEY.op;
+    let pend = null, semSaida = false, curvas = new Set();
+    const anda = (cars) => cars.map((o) => ({ z: o.z + 1 >= 8 ? -99 : o.z + 1, c: o.c }));
+    const bate = (cars, q) => q < 4 || q > 15 || cars.some((o) => o.c !== null && o.z >= 6 && Math.abs(o.c - q) <= 1);
+    const vivo = (p, f, d, cars, cc) => d === 6 || [0, -1, 1].some((k) => { const q = p + k + empurra(cc, f), nz = anda(cars); return !bate(nz, q) && vivo(q, f + 1, d + 1, nz, cc); });
+    for (let k = 0, n = 0; k < 4e7 && n < 400 && !semSaida; k++) {
+      mm.clock();
+      if (pend !== null && mm.step === 0 && mm.IR === KEY) { const [a, i] = cel(M.px); mm.lcd2[a][i] = pend; pend = null; }
+      if (!(mm.step === 0 && mm.instrPC === quadro)) continue;
+      n++;
+      const p = ram(mm, M.px), cc = ram(mm, M.cc), fr = ram(mm, M.fr);
+      curvas.add(cc);
+      const cars = [0, 1].map((i) => ({ z: ram(mm, M.ez + i), c: ram(mm, M.el + i) === 3 ? null : 6 + 3 * ram(mm, M.el + i) }));
+      const ok = [0, -1, 1].filter((k) => { const q = p + k + empurra(cc, fr + 1), nz = anda(cars); return !bate(nz, q) && vivo(q, fr + 2, 1, nz, cc); });
+      if (!ok.length) { semSaida = true; break; }
+      // entre as saídas, fica longe dos carros e da grama (a curva pode mudar e empurrar)
+      const nota = (k) => { const q = p + k; return Math.min(3, ...cars.filter((o) => o.c !== null && o.z >= 1).map((o) => Math.abs(o.c - q))) + (q >= 5 && q <= 14 ? 4 : 0) - Math.abs(q - 9.5) / 10; };
+      ok.sort((a, b) => nota(b) - nota(a));
+      pend = p + ok[0];
+    }
+    const pts = ram(mm, M.s2) * 100 + ram(mm, M.s1) * 10 + ram(mm, M.s0);
+    confere(!semSaida && !tela(mm.lcd1)[0].includes('BATIDA') && pts > 20, '400 quadros sem batida com um piloto perfeito: sempre dá para desviar  [' + pts + ' pontos]');
+    confere(curvas.size >= 3, 'a estrada faz curvas para os dois lados  [curvas: ' + [...curvas].sort().join(', ') + ']');
+    // sem ninguém no volante, bate e mostra os pontos
+    mm = nova(20000, true);
+    mm.pressKey(32);
+    for (let k = 0; k < 6e6 && !tela(mm.lcd1)[0].includes('BATIDA'); k++) mm.clock();
+    ocioso(mm);
+    const tb = tela(mm.lcd1);
+    confere(tb[0].includes('BATIDA') && /Pontos: \d{3}/.test(tb[1]), 'sem desviar, bate  [' + tb[0].trim() + ' / ' + tb[1].trim() + ']');
+    tecla(mm, ' ');
+    confere(tela(mm.lcd1)[0].includes('ESTRADA'), 'depois da batida, uma tecla volta à abertura');
+  }
+}
+
 console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTudo certo');
 process.exit(falhas ? 1 : 0);

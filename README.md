@@ -173,11 +173,15 @@ KiCad só rodam no Actions.
   lugar da chamada as rotinas prontas usadas uma vez só. Um `for` de
   contagem fixa é desenrolado, e aí `a[i]` vira célula direta.
 - **Exemplos do compilador** (`emulador/exemplos.js`, no seletor da página):
-  "Contar" e "Corrida", um jogo de pixels grandes no estilo dos primeiros
+  "Contar", "Corrida" e "Estrada". A Corrida é um jogo de pixels grandes no estilo dos primeiros
   consoles. A estrada de 20 × 8 pixels (4 figuras da CGRAM: nada, pixel de
   cima, de baixo, os dois) anda para a esquerda com curvas, e o seu carro
   desvia dos outros segurando as setas. Cada quadro leva cerca de 0,2 s a
-  10 kHz e fica mais rápido conforme os pontos sobem. No emulador, segurar
+  10 kHz e fica mais rápido conforme os pontos sobem. A "Estrada" é a mesma
+  ideia vista de trás do carro, em perspectiva: a estrada se estreita até o
+  horizonte, faz curvas que empurram o carro para fora e os outros carros
+  crescem ao se aproximar. As bordas e a faixa são figuras da CGRAM
+  redesenhadas a cada quadro, com listras que descem. No emulador, segurar
   uma tecla do seu teclado a mantém apertada no PC até soltar, como no
   teclado de verdade.
   Para o PC de verdade, "Baixar programa.bin e usuario.bin" entrega as duas

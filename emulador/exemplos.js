@@ -111,6 +111,159 @@ while (1) {
   waitkey();
 }
 ` },
+    { nome: 'Estrada', codigo: `// Estrada: a corrida vista de trás do carro, em perspectiva. A estrada se
+// estreita até o horizonte, faz curvas e os outros carros vêm de longe,
+// crescendo até chegar ao seu lado. Segure as setas para a esquerda e para a
+// direita; nas curvas o carro é empurrado para fora. Bater num carro ou sair
+// da estrada acaba a corrida. Esc volta ao menu.
+//
+// Figuras da CGRAM: 0, 1 e 2 = bordas inclinadas para um lado, para o outro e
+// retas; 3 = faixa do meio. As quatro mudam a cada quadro (as listras grossas
+// descem) e dão a sensação de andar.
+// 4 = carro longe, 5 = carro perto, 6 e 7 = carro visto de trás (2 letras).
+
+var cc, alvo, cnt;      // curva: 0 (esquerda) a 4 (direita), 2 = reta
+var px, np;             // seu carro: coluna da metade esquerda, na linha 3
+var ph, fr, dl, k, r, x, y, a;
+var cl, cr, cm;         // figuras das bordas e da faixa
+var s0, s1, s2;         // pontos, um dígito em cada
+var X[4];               // centro da estrada em cada linha
+var B[4] = {128, 192, 148, 212};   // comando do LCD para o começo de cada linha
+var ez[2], el[2];       // outros carros: distância (0-7) e faixa (0-2; 3 = nenhum)
+
+// centro de cada linha: quanto mais longe, mais a curva desloca a estrada
+function centros() { X[0] = 4 + cc * 3; X[1] = 6 + cc * 2; X[2] = 8 + cc; X[3] = 10; }
+
+// bordas e faixa das quatro linhas (a linha r tem meia largura 2r + 1)
+function estrada() {
+  for (r = 0; r < 4; r++) {
+    lcd(X[r] + (128 + (r & 1) * 64 + (r >> 1) * 20 - 2 * r - 1)); putc(cl);
+    lcd(X[r] + (128 + (r & 1) * 64 + (r >> 1) * 20 + 2 * r + 1)); putc(cr);
+  }
+}
+function faixa() {
+  for (r = 1; r < 4; r++) { lcd(X[r] + (128 + (r & 1) * 64 + (r >> 1) * 20)); putc(cm); }
+}
+
+// onde fica um carro: comando do LCD em a, coluna em x; devolve a linha
+function onde(z, l) {
+  r = z >> 1;
+  x = X[r];
+  if (l == 0) x = x - r; else if (l == 2) x = x + r;
+  if (r == 3) x--;
+  a = B[r] + x;
+  return r;
+}
+function apaga(z, l) {
+  if (l != 3) { if (onde(z, l) == 3) { lcd(a); putc(32); putc(32); } else { lcd(a); putc(32); } }
+  return 0;
+}
+function poe(z, l) {
+  if (l != 3) {
+    r = onde(z, l);
+    lcd(a);
+    if (r == 3) { putc(6); putc(7); } else if (r == 2) putc(5); else putc(4);
+  }
+  return 0;
+}
+function bate(z, l) {
+  if (l != 3 && z >= 6) { onde(z, l); if (x + 1 >= px && px + 1 >= x) return 1; }
+  return 0;
+}
+function ponto() {
+  s0++;
+  if (s0 == 10) { s0 = 0; s1++; if (dl > 1) dl--; if (s1 == 10) { s1 = 0; s2++; } }
+  return 0;
+}
+
+while (1) {
+  cls();
+  print("      ESTRADA");
+  cursor(1, 0); print("Segure as setas");
+  cursor(2, 0); print("esquerda e direita");
+  cursor(3, 0); print("Tecla: largar");
+  while (key() == 0) rnd();
+
+  // figuras fixas: carros
+  lcd(96);
+  putc(0); putc(0); putc(0); putc(0); putc(0); putc(14); putc(31); putc(17);
+  putc(0); putc(0); putc(0); putc(14); putc(17); putc(31); putc(31); putc(27);
+  putc(0); putc(3); putc(4); putc(15); putc(31); putc(19); putc(31); putc(28);
+  putc(0); putc(24); putc(4); putc(30); putc(31); putc(25); putc(31); putc(7);
+
+  cls();
+  cc = 2; alvo = 2; cnt = 10; px = 9; ph = 0; fr = 0; dl = 5;
+  s0 = 0; s1 = 0; s2 = 0;
+  ez[0] = 0; el[0] = 3; ez[1] = 4; el[1] = 3;
+  centros();
+  cl = 0; cr = 1; cm = 3;
+  estrada();
+  lcd(128); putc('0'); putc('0'); putc('0');
+
+  while (1) {
+    if (pressed(ESC)) exit();
+    apaga(ez[0], el[0]);
+    apaga(ez[1], el[1]);
+
+    // curvas: um novo destino de tempos em tempos; a estrada muda aos poucos
+    if (cnt) cnt--;
+    else { cnt = 8 + (rnd() & 7); k = rnd() & 7; if (k > 4) k = 2; alvo = k; }
+    if ((fr & 3) == 0 && cc != alvo) {
+      cl = 32; cr = 32; cm = 32; estrada(); faixa(); cm = 3;
+      if (cc < alvo) cc++; else cc--;
+      centros();
+      if (cc >= 2) cl = 0; else cl = 2;
+      if (cc <= 2) cr = 1; else cr = 2;
+      estrada();
+    }
+
+    // seu carro: as setas e a força da curva
+    np = px;
+    if (pressed(LEFT)) np--;
+    if (pressed(RIGHT)) np++;
+    k = fr & 3;                                 // empurra a cada 2 quadros na curva forte,
+    if (cc == 0 || cc == 4) k = fr & 1;         // a cada 4 na suave
+    if (k == 0) { if (cc > 2) np--; if (cc < 2) np++; }
+    if (np != px) { lcd(212 + px); putc(32); putc(32); px = np; }
+
+    // os outros carros chegam mais perto; quem passa vale um ponto
+    ez[0]++;
+    if (ez[0] == 8) { ez[0] = 0; if (el[0] != 3) ponto(); el[0] = rnd() & 3; }
+    ez[1]++;
+    if (ez[1] == 8) { ez[1] = 0; if (el[1] != 3) ponto(); el[1] = rnd() & 3; }
+
+    faixa();
+    poe(ez[0], el[0]);
+    poe(ez[1], el[1]);
+    lcd(212 + px); putc(6); putc(7);
+    lcd(128); putc('0' + s2); putc('0' + s1); putc('0' + s0);
+
+    // bordas e faixa andam: listras grossas descem a cada quadro
+    ph = ph + 2;
+    lcd(64);
+    for (y = 0; y < 8; y++) if ((y - ph) & 4) putc(1 << (y * 5 >> 3)); else putc(3 << (y * 5 >> 3) & 31);
+    for (y = 0; y < 8; y++) if ((y - ph) & 4) putc(16 >> (y * 5 >> 3)); else putc(24 >> (y * 5 >> 3));
+    for (y = 0; y < 8; y++) if ((y - ph) & 4) putc(4); else putc(14);
+    for (y = 0; y < 8; y++) if ((y - ph) & 4) putc(0); else putc(4);
+
+    if (px < 4 || px > 15) break;              // saiu da estrada
+    if (bate(ez[0], el[0])) break;             // bateu num carro
+    if (bate(ez[1], el[1])) break;
+    fr++;
+    delay(dl);
+  }
+
+  tone(20, 40);
+  delay(30);
+  cls();
+  print("      BATIDA!");
+  cursor(1, 0); print("Pontos: ");
+  putc('0' + s2); putc('0' + s1); putc('0' + s0);
+  cursor(3, 0); print("Tecla: de novo");
+  delay(50);
+  waitkey();
+}
+` },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = EXEMPLOS;
   else root.EXEMPLOS = EXEMPLOS;

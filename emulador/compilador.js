@@ -295,7 +295,7 @@
 
   const TECLAS = { ESC: 0x1B, ENTER: 0x0D, BS: 0x08, LEFT: 0x1C, RIGHT: 0x1D, UP: 0x1E, DOWN: 0x1F, CLEAR: 0x0C };
   for (let i = 1; i <= 10; i++) TECLAS['F' + i] = 0x80 + i;
-  const PRONTAS = { cls: 0, print: -1, putc: 1, cursor: 2, key: 0, waitkey: 0, beep: 0, tone: 2, delay: 1, rnd: 0, exit: 0 };
+  const PRONTAS = { cls: 0, print: -1, putc: 1, cursor: 2, key: 0, waitkey: 0, beep: 0, tone: 2, delay: 1, rnd: 0, exit: 0, lcd: 1, pressed: 1 };
   const ROW = [0x00, 0x40, 0x14, 0x54];
   const h2 = (v) => '0x' + (v & 255).toString(16).toUpperCase().padStart(2, '0');
   // letra visível entre aspas (fica legível no assembly), senão o número
@@ -342,7 +342,8 @@
 
     // ---- contexto de função
     let ctx = null;
-    function novoCtx(nome, f) { return { nome, f, scope: { vars: {}, parent: globais }, loops: [], temps: f ? f.temps : [] }; }
+    // o programa principal declara direto nas globais: as funções também as veem
+    function novoCtx(nome, f) { return { nome, f, scope: f ? { vars: {}, parent: globais } : globais, loops: [], temps: f ? f.temps : [] }; }
     function temp(d) { while (ctx.temps.length <= d) ctx.temps.push(mem.fundo(1, 0)); return ctx.temps[d]; }
     function acha(name, line) {
       for (let s = ctx.scope; s; s = s.parent) if (s.vars[name]) return s.vars[name];
@@ -455,6 +456,10 @@
             if (k === null) throw new Erro('Deslocamento só por número fixo (x << 2)', e.line);
             valor(e.a, d);
             if (k >= 8) { emit('LDI', 0); return; }
+            if (op === '>>' && k >= 6) {        // 2 bits de cima: girar para a esquerda é mais curto
+              emit('ASL'); for (let i = 7; i > k; i--) emit('ROL'); emit('ROL'); emit('ANI', 255 >> k);
+              return;
+            }
             for (let i = 0; i < k; i++) emit(op === '<<' ? 'ASL' : 'SHR');
             return;
           }
@@ -653,6 +658,19 @@
           case 'key': sistema('tc_tecla'); return;
           case 'waitkey': sistema('tc_espera'); return;
           case 'beep': emit('BIP'); return;
+          case 'pressed': {             // tecla segurada agora (1) ou não (0): lê a linha dela direto, sem esperar
+            const c = cte(e.args[0]);
+            const w = c === null ? null : PC.KEY_WHERE[c];
+            if (!w || w.shift || w.fn) throw new Erro('pressed(tecla) precisa de uma tecla fixa sem Shift, como UP ou \'a\'', e.line);
+            emit('LDI', w.row); emit('KEY'); emit('ANI', 1 << w.col); emit('XRI', 1 << w.col);
+            if (querValor && w.col) for (let i = 0; i < w.col; i++) emit('SHR');
+            return;
+          }
+          case 'lcd': {                 // comando direto ao LCD principal (ex.: 64 = figuras da CGRAM)
+            const c = cte(e.args[0]);
+            if (c !== null) emit('CMD1', h2(c)); else { valor(e.args[0], d); emit('OUTC'); }
+            return;
+          }
           case 'tone': case 'delay': {
             const h = helper(nome);
             if (nome === 'tone') {
@@ -720,6 +738,61 @@
       ctx.scope.vars[s.name] = v;
       emit('STA', h2(v.cell));
     }
+    // for de contagem fixa (for (i = 0; i < 20; i++) ...): repete o corpo com i
+    // já valendo cada número. Sem a variável na RAM, a[i] vira célula direta
+    // e o laço deixa de gastar tempo com comparações e saltos.
+    function nos(e, f) {                  // visita a árvore; f devolve true para parar
+      if (!e || typeof e !== 'object') return false;
+      if (Array.isArray(e)) return e.some((x) => nos(x, f));
+      if (f(e)) return true;
+      return Object.keys(e).some((k) => k !== 'line' && typeof e[k] === 'object' && nos(e[k], f));
+    }
+    function desenrola(s) {
+      let V, v0, novo = false;
+      const ini = s.init;
+      if (!ini || !s.c || !s.step) return false;
+      if (ini.k === 'var' && ini.init) { V = ini.name; v0 = cte(ini.init); novo = true; }
+      else if (ini.k === 'expr' && ini.e.k === 'assign' && ini.e.op === '=' && ini.e.target.k === 'id') { V = ini.e.target.name; v0 = cte(ini.e.e); }
+      else return false;
+      if (v0 === null) return false;
+      let cel = null;
+      if (!novo) { let x; try { x = acha(V, s.line); } catch (er) { return false; } if (x.k !== 'var') return false; cel = x.cell; }
+      // passo: V++, V--, V += n, V -= n
+      const st = s.step.e;
+      let passo = null;
+      if (st.k === 'post' && st.target.k === 'id' && st.target.name === V) passo = st.op === '++' ? 1 : 255;
+      else if (st.k === 'assign' && st.target.k === 'id' && st.target.name === V && (st.op === '+=' || st.op === '-=')) {
+        const n = cte(st.e); if (n === null) return false; passo = st.op === '+=' ? n : (256 - n) & 255;
+      }
+      if (passo === null) return false;
+      // o corpo não pode mudar V, sair do meio, criar variáveis nem chamar funções (que veriam V)
+      let usos = 0;
+      const ruim = nos(s.body, (e) => {
+        usos++;
+        if (e.k === 'break' || e.k === 'continue' || e.k === 'var' || e.k === 'arr' || e.k === 'multi' || e.k === 'const') return true;
+        if ((e.k === 'assign' || e.k === 'post') && e.target.k === 'id' && e.target.name === V) return true;
+        if (e.k === 'call' && PRONTAS[e.name] === undefined) return true;
+        return false;
+      });
+      if (ruim) return false;
+      const antes = ctx.scope;
+      const vale = (x) => { ctx.scope = { vars: { [V]: { k: 'const', v: x } }, parent: antes }; };
+      const vals = [];
+      let x = v0;
+      for (;;) {
+        vale(x);
+        const c = cte(s.c);
+        if (c === null) { ctx.scope = antes; return false; }
+        if (!c) break;
+        vals.push(x);
+        if (vals.length > 32 || vals.length * usos > 600) { ctx.scope = antes; return false; }
+        x = (x + passo) & 255;
+      }
+      vals.forEach((n) => { vale(n); cmd(s.body); });
+      ctx.scope = antes;
+      if (cel !== null) { emit('LDI', x); emit('STA', h2(cel)); }   // V fica com o valor do fim
+      return true;
+    }
     function cmd(s) {
       switch (s.k) {
         case 'func': return;
@@ -747,6 +820,7 @@
           return;
         }
         case 'while': case 'for': case 'dowhile': {
+          if (s.k === 'for' && desenrola(s)) return;
           const antes = ctx.scope;
           ctx.scope = { vars: {}, parent: antes };
           if (s.k === 'for' && s.init) cmd(s.init);
@@ -831,7 +905,9 @@
       corpo(h);
       emit('JBM', h2(h.ret));
     });
-    return { code, mem, contagem };
+    const mapa = {};                // variáveis globais → célula (r(n) no LCD de RAM)
+    Object.keys(globais.vars).forEach((n) => { const v = globais.vars[n]; if (v.k !== 'const') mapa[n] = v.cell; });
+    return { code, mem, contagem, mapa };
   }
 
   // ------------------------------------------------------------ rotinas prontas
@@ -1018,6 +1094,9 @@
           zA = num(a0) === '0';
         } else if (it.m === 'CMP' || it.m === 'CPN') {
           zA = false;
+        } else if (it.m === 'ANI' && fica.length && fica[fica.length - 1].m === 'ANI' && /^\d+$/.test(num(a0)) && /^\d+$/.test(num(fica[fica.length - 1].a[0]))) {
+          fica[fica.length - 1] = { m: 'ANI', a: [String(Number(num(a0)) & Number(num(fica[fica.length - 1].a[0])))] };   // ANI a; ANI b → ANI a&b
+          continue;
         } else if (MUDA_A_Z.has(it.m)) {
           cel = new Set(); k = null; zA = true;
         } else if (CARREGA.has(it.m)) {
@@ -1039,12 +1118,12 @@
       // duas passadas: a primeira conta quantas vezes cada rotina pronta é usada
       const otimizar = !(opts && opts.otimizar === false);
       const cru = gerar(ast, null);
-      const { code, mem } = otimizar ? gerar(ast, cru.contagem) : cru;
+      const { code, mem, mapa } = otimizar ? gerar(ast, cru.contagem) : cru;
       const fim = otimizar ? otimiza(code, ['cc_inicio']) : code;
       const soma = (c) => c.reduce((s, it) => s + (it.lab ? 0 : tamanho(it)), 0);
       const economia = soma(cru.code) - soma(fim);
       const d = distribui(fim, bancos);
-      return { ok: true, asm: d.txt, bancos: d.bancos, bytes: d.bytes, economia, celulas: mem.usadas, errors: [] };
+      return { ok: true, asm: d.txt, bancos: d.bancos, bytes: d.bytes, economia, mapa, celulas: mem.usadas, errors: [] };
     } catch (e) {
       if (!(e instanceof Erro)) throw e;
       return { ok: false, errors: [{ line: e.line, msg: e.message }] };

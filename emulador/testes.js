@@ -389,6 +389,18 @@ console.log('Compilador C/JS');
     com.t[2].startsWith('certo') && com.t[3].startsWith('15 123 1'),
     'otimizado mostra o mesmo que sem otimizar  [' + com.t.join('|') + ']');
   confere(com.r.bytes < sem.r.bytes, 'otimizador: ' + sem.r.bytes + ' → ' + com.r.bytes + ' bytes');
+  // laços de contagem fixa desenrolados, globais nas funções e >> 6 / >> 7
+  x = roda([
+    'var a[4], s = 0, i, g = 200;',
+    'for (i = 0; i < 4; i++) a[i] = i * 3;',
+    'for (i = 0; i < 4; i++) s = s + a[i];',
+    'print(s, " ", i, " ", g >> 6, " ", g >> 7, " ", mais());',
+    'for (let j = 9; j >= 7; j--) print(" ", j);',
+    'waitkey();',
+    'function mais() { return s + 1; }',
+  ].join('\n'));
+  confere(x.t[0].startsWith('18 4 3 1 19 9 8 7'), 'for desenrolado, variável global numa função, >> 6 e >> 7  [' + x.t[0] + ']');
+  confere(!/cc_laco/.test(PCC.compile('var a[3], i; for (i = 0; i < 3; i++) a[i] = 1;', [0x20]).asm), 'for de contagem fixa vira código sem laço');
   // programa grande: vários bancos, com saltos entre eles
   const longo = ['var t = 0;'];
   for (let i = 0; i < 40; i++) longo.push('if (t < 200) { t = t + ' + (i % 5 + 1) + '; }');
@@ -412,6 +424,79 @@ console.log('Compilador C/JS');
   tecla(m, PC.K.ENTER);
   t = tela(m.lcd1);
   confere(t[0].startsWith('03>CMD1  0C'), 'a IDE do PC abre o programa compilado  [' + t[0] + ']');
+}
+
+// ---------- Exemplo: Corrida ----------
+console.log('Corrida (exemplo do compilador)');
+{
+  const PCC = require('./compilador.js');
+  const EX = require('./exemplos.js');
+  const corrida = EX.find((x) => x.nome === 'Corrida').codigo;
+  const r = PCC.build(src, corrida, { base: asm, nome: 'Corrida' });
+  confere(r.ok, 'compila: ' + (r.ok ? r.bytes + ' bytes em ' + r.bancos.length + ' bancos, ' + r.celulas + ' células' : r.errors.map((e) => e.line + ': ' + e.msg).join('; ')));
+  if (r.ok) {
+    const M = r.mapa, op = PC.BY_NAME.CMD1.op;
+    let quadro = null;   // endereço do cursor(0, 0): começo do desenho de cada quadro
+    r.bancos.forEach((b) => { for (let a = b * 256; a < b * 256 + 255; a++) if (r.rom[a] === op && r.rom[a + 1] === 0x80) quadro = a; });
+    const nova = (freq, turbo) => {
+      const mm = new PC.Machine(); mm.freq = freq; mm.turbo = !!turbo; mm.load(r.rom, asm.symbols); mm.reset();
+      ocioso(mm); tecla(mm, String(r.item)); return mm;
+    };
+    const ate = (mm, n, cada) => {   // roda n quadros; devolve os instantes
+      const ts = [];
+      for (let k = 0; k < 3e6 && ts.length < n; k++) { mm.clock(); if (mm.step === 0 && mm.instrPC === quadro) { ts.push(mm.time); if (cada) cada(ts.length); } }
+      return ts;
+    };
+    const ram = (mm, c) => mm.ramAt(c);
+    let mm = nova(10000);
+    confere(tela(mm.lcd1)[0].includes('CORRIDA'), 'abertura  [' + tela(mm.lcd1)[0] + ']');
+    mm.pressKey(32);
+    const ts = ate(mm, 4);
+    const ms = (ts[3] - ts[1]) / 2 * 1000;
+    confere(ms < 250, 'um quadro leva ' + ms.toFixed(0) + ' ms a 10 kHz (com a espera do começo)');
+    confere(tela(mm.lcd1).join('').includes('#'), 'a estrada aparece em pixels (figuras da CGRAM)  [' + tela(mm.lcd1)[0] + ']');
+    confere(mm.warnings.length === 0, 'sem avisos de hardware: ' + avisos(mm).join('; '));
+    // controles: um toque move uma linha; segurando, move de novo a partir do terceiro quadro
+    const y0 = ram(mm, M.y);
+    mm.pressKey(PC.K.DOWN);
+    ate(mm, 4);
+    const y1 = ram(mm, M.y);
+    mm.pressKey(PC.K.UP, true);
+    ate(mm, 3);
+    mm.releaseKey(PC.K.UP);
+    ate(mm, 3);
+    const y2 = ram(mm, M.y);
+    confere(y1 === y0 + 1 && y2 === y1 - 2, 'toque em ↓ desce 1; ↑ segurado por 3 quadros sobe 2  [' + y0 + ' → ' + y1 + ' → ' + y2 + ']');
+    mm = nova(10000);
+    mm.pressKey(32);
+    ate(mm, 2);
+    tecla(mm, PC.K.ESC);
+    confere(tela(mm.lcd1)[0].includes('PC 74XX MINI'), 'Esc volta ao menu  [' + tela(mm.lcd1).join('|') + ']');
+    // a estrada sempre tem saída: piloto perfeito, uma linha por quadro, direto na RAM
+    mm = nova(20000, true);
+    mm.pressKey(32);
+    let semSaida = false;
+    const cel = (c) => (c & 0x80 ? ['ddram', c & 127] : ['cgram', c & 63]);
+    ate(mm, 400, () => {
+      const y = ram(mm, M.y), cs = Array.from({ length: 16 }, (_, i) => ram(mm, M.col + 3 + i));
+      const livre = (c, l) => l >= 0 && l < 8 && !(c & (1 << l));
+      const memo = {};
+      const vivo = (l, n) => (memo[l * 32 + n] !== undefined ? memo[l * 32 + n] : (memo[l * 32 + n] = n >= 16 || (livre(cs[n], l) && [l, l - 1, l + 1].some((x) => vivo(x, n + 1)))));
+      const nx = [y, y - 1, y + 1].find((l) => vivo(l, 0));
+      if (nx === undefined) { semSaida = true; return; }
+      const [k, i] = cel(M.y); mm.lcd2[k][i] = nx;
+    });
+    confere(!semSaida && !tela(mm.lcd1)[0].includes('BATIDA'), '400 quadros sem batida com um piloto perfeito: a estrada sempre tem saída  [' + (ram(mm, M.hi) * 100 + ram(mm, M.lo)) + ' pontos]');
+    // sem ninguém no volante, bate e mostra os pontos
+    mm = nova(20000, true);
+    mm.pressKey(32);
+    for (let k = 0; k < 4e6 && !tela(mm.lcd1)[0].includes('BATIDA'); k++) mm.clock();
+    ocioso(mm);
+    const tb = tela(mm.lcd1);
+    confere(tb[0].includes('BATIDA') && /Pontos: \d+/.test(tb[1]), 'sem desviar, bate  [' + tb[0].trim() + ' / ' + tb[1].trim() + ']');
+    tecla(mm, ' ');
+    confere(tela(mm.lcd1)[0].includes('CORRIDA'), 'depois da batida, uma tecla volta à abertura');
+  }
 }
 
 console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTudo certo');

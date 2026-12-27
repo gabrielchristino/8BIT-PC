@@ -581,11 +581,18 @@
     }
     // Fila de teclas: cada uma fica apertada até o programa ler a linha dela
     // algumas vezes (e pelo menos 30 ms), e depois solta do mesmo jeito.
-    pressKey(code) {
+    // segura = true: continua apertada até releaseKey (a tecla de verdade
+    // segurada na página), para jogos que leem a linha com pressed().
+    pressKey(code, segura) {
       const w = KEY_WHERE[code & 255];
       if (!w) { this.warn('Tecla 0x' + hex(code) + ' não existe no teclado'); return; }
-      this.keyQueue.push(w);
+      this.keyQueue.push(Object.assign({}, w, { code: code & 255, segura: !!segura }));
       this.idleScans = 0;
+    }
+    releaseKey(code) {
+      const solta = (w) => { if (w.code === (code & 255)) w.segura = false; };
+      this.keyQueue.forEach(solta);
+      if (this.keyNow) solta(this.keyNow.w);
     }
     keyBusy() { return this.keyQueue.length > 0 || this.keyNow !== null; }
     keyScan(row) {
@@ -600,7 +607,7 @@
         } else if (row === 7) this.idleScans++;
       } else if (row === k.w.row) {
         k.lidas++;
-        if (k.lidas >= 3 && this.time - k.desde >= 0.03) {
+        if (k.lidas >= 3 && this.time - k.desde >= 0.03 && !(k.fase === 0 && k.w.segura)) {
           if (k.fase === 0) { this.kbd.fill(0); k.fase = 1; k.lidas = 0; k.desde = this.time; }
           else this.keyNow = null;
         }

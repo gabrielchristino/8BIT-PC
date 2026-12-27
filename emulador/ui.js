@@ -88,8 +88,8 @@
   // Fila: o emulador aperta uma tecla de cada vez, até o programa a ler
   const queue = { get length() { return m.keyQueue.length; }, set length(v) { m.keyQueue.length = v; } };
   function feed() { }
-  function press(v) {
-    if (m.keyQueue.length < 32) m.pressKey(typeof v === 'string' ? v.charCodeAt(0) : v);
+  function press(v, segura) {
+    if (m.keyQueue.length < 32) m.pressKey(typeof v === 'string' ? v.charCodeAt(0) : v, segura);
     if (m.halted) { $('stat').textContent = 'Parado (HLT): aperte Reiniciar'; return; }
     if (!running) start();
   }
@@ -129,8 +129,17 @@
     }
     if (v === undefined) return;
     e.preventDefault();
-    press(v);
+    if (e.repeat) return;           // segurar não repete: a tecla fica apertada até soltar
+    press(v, true);
+    segurando[e.code] = v;
   });
+  const segurando = {};
+  document.addEventListener('keyup', (e) => {
+    if (segurando[e.code] === undefined) return;
+    m.releaseKey(segurando[e.code]);
+    delete segurando[e.code];
+  });
+  window.addEventListener('blur', () => { Object.keys(segurando).forEach((c) => { m.releaseKey(segurando[c]); delete segurando[c]; }); });
 
   // ---------- Painéis ----------
   $('bus').innerHTML = Array.from({ length: 8 }, () => '<i class="led"></i>').join('');
@@ -318,26 +327,25 @@
   });
 
   // ---------- Compilador C/JS ----------
-  const EXEMPLO = [
-    '// Conta de 0 a 9 e toca uma nota a cada número.',
-    '// "Compilar e carregar" põe o programa num banco livre e no menu.',
-    'print("Contando:");',
-    'for (var i = 0; i < 10; i++) {',
-    '  cursor(1, i * 2);',
-    '  print(i);',
-    '  tone(12 - i, 30);',
-    '  delay(10);',
-    '}',
-    'cursor(3, 0);',
-    'print("Tecla: volta");',
-    'waitkey();',
-    '',
-  ].join('\n');
+  const EXEMPLO = self.EXEMPLOS[0].codigo;
   const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } };
   const le = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   $('csrc').value = le('pc74mini-csrc') || EXEMPLO;
   $('cnome').value = le('pc74mini-cnome') || 'Meu programa';
   $('csrc').addEventListener('input', () => guarda('pc74mini-csrc', $('csrc').value));
+  // exemplos: troca o texto do editor (pergunta antes se ele tem algo que não é exemplo)
+  self.EXEMPLOS.forEach((x, i) => { const o = document.createElement('option'); o.value = i; o.textContent = x.nome; $('cexemplo').appendChild(o); });
+  $('cexemplo').addEventListener('change', (e) => {
+    const x = self.EXEMPLOS[e.target.value];
+    e.target.value = '';
+    if (!x) return;
+    const atual = $('csrc').value;
+    if (atual.trim() && !self.EXEMPLOS.some((y) => y.codigo === atual) && !confirm('Trocar o programa do editor pelo exemplo "' + x.nome + '"?')) return;
+    $('csrc').value = x.codigo;
+    $('cnome').value = x.nome;
+    guarda('pc74mini-csrc', x.codigo);
+    guarda('pc74mini-cnome', x.nome);
+  });
   $('cnome').addEventListener('input', () => guarda('pc74mini-cnome', $('cnome').value));
   $('csrc').addEventListener('keydown', (e) => {
     if (e.key === 'Tab') { e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText('  ', s, t.selectionEnd, 'end'); guarda('pc74mini-csrc', t.value); }

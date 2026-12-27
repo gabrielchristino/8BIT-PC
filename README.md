@@ -21,7 +21,7 @@ LCD, está no commit `cf52640` desta branch. A Rev. 9 (VGA, 74ACT, PCB) ficou na
 
 | Pasta | O que tem |
 |---|---|
-| `emulador/` | Emulador no nível do microcódigo, montador, programas (`programas.asm`), compilador C/JS (`compilador.js`), testes e a página do navegador (`index.html`) |
+| `emulador/` | Emulador no nível do microcódigo, montador, programas (`programas.asm`), compilador C/JS (`compilador.js`) e exemplos (`exemplos.js`), testes e a página do navegador (`index.html`) |
 | `hardware/` | Pinagens (`pecas.py`), o circuito completo (`projeto.py`), o gerador do KiCad, o verificador e os geradores da montagem |
 | `hardware/kicad/` | Esquema gerado (não edite à mão: mude `projeto.py` e rode `gerar_kicad.py`) |
 | `simulacao/` | Simulador do netlist chip por chip, comparado com o emulador |
@@ -160,8 +160,9 @@ KiCad só rodam no Actions.
   `while`, `for`, `do`/`while`, funções com parâmetros e `return`, contas
   (`+ - * / % & | ^ ~ << >>`), comparações e `&& || !`, e as prontas `cls()`,
   `print("texto", x)`, `putc(c)`, `cursor(linha, coluna)`, `key()`,
-  `waitkey()`, `beep()`, `tone(periodo, vezes)`, `delay(n)`, `rnd()` e
-  `exit()`. "Compilar e carregar" põe o programa nos bancos livres, com uma
+  `waitkey()`, `beep()`, `tone(periodo, vezes)`, `delay(n)`, `rnd()`,
+  `exit()`, `pressed(tecla)` (a tecla está segurada agora? para jogos) e
+  `lcd(comando)` (por exemplo, desenhar figuras na CGRAM do LCD principal). "Compilar e carregar" põe o programa nos bancos livres, com uma
   entrada no catálogo: ele aparece no menu e a IDE do PC o abre. As variáveis
   ficam no LCD de RAM (72 células), não há recursão (cada função tem células
   fixas) e programas grandes ocupam vários bancos, com `LJMP` entre eles.
@@ -169,7 +170,16 @@ KiCad só rodam no Actions.
   nada, `CPI 0` quando a última conta já deixou a flag Z certa, saltos para a
   linha seguinte e código que nunca roda; multiplica por número fixo com
   deslocamentos e somas, escreve números fixos direto com `PRT` e põe no
-  lugar da chamada as rotinas prontas usadas uma vez só.
+  lugar da chamada as rotinas prontas usadas uma vez só. Um `for` de
+  contagem fixa é desenrolado, e aí `a[i]` vira célula direta.
+- **Exemplos do compilador** (`emulador/exemplos.js`, no seletor da página):
+  "Contar" e "Corrida", um jogo de pixels grandes no estilo dos primeiros
+  consoles. A estrada de 20 × 8 pixels (4 figuras da CGRAM: nada, pixel de
+  cima, de baixo, os dois) anda para a esquerda com curvas, e o seu carro
+  desvia dos outros segurando as setas. Cada quadro leva cerca de 0,2 s a
+  10 kHz e fica mais rápido conforme os pontos sobem. No emulador, segurar
+  uma tecla do seu teclado a mantém apertada no PC até soltar, como no
+  teclado de verdade.
   Para o PC de verdade, "Baixar programa.bin e usuario.bin" entrega as duas
   EEPROMs de programa como estão no emulador, para o gravador. Recompilar
   com o mesmo nome substitui o programa; apagar na IDE libera só o primeiro

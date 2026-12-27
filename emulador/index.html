@@ -132,7 +132,7 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
 <section class="band" style="padding-top:0"><div class="wrap lower">
   <div class="card">
     <div class="row" style="margin-top:0"><h2 style="margin:0">Programa em C/JS</h2>
-      <div class="ctl"><input id="cnome" class="nome" maxlength="15" aria-label="Nome no menu" placeholder="Nome no menu"><button id="ccomp" class="go">Compilar e carregar</button></div></div>
+      <div class="ctl"><select id="cexemplo" aria-label="Exemplos"><option value="">Exemplos…</option></select><input id="cnome" class="nome" maxlength="15" aria-label="Nome no menu" placeholder="Nome no menu"><button id="ccomp" class="go">Compilar e carregar</button></div></div>
     <textarea id="csrc" spellcheck="false" aria-label="Código em C/JS" style="height:420px"></textarea>
     <ul id="cerrs"></ul>
     <p class="stat" id="cstat"></p>
@@ -156,8 +156,9 @@ break;  continue;
 
 function soma(a, b) { return a + b; }
 int dobro(int n) { return n * 2; }</pre>
-      <p><b>Contas:</b> <code>+ - * / %</code>, <code>&amp; | ^ ~</code>, <code>&lt;&lt; &gt;&gt;</code> (por número fixo), <code>== != &lt; &gt; &lt;= &gt;=</code>, <code>&amp;&amp; || !</code>. Multiplicação e divisão usam rotinas prontas (por potência de 2 viram deslocamentos).</p>
-      <p><b>Prontas:</b> <code>cls()</code> limpa a tela; <code>print("texto", x, ...)</code> escreve textos e números; <code>putc(c)</code> uma letra; <code>cursor(linha, coluna)</code> (0-3, 0-19); <code>key()</code> tecla ou 0; <code>waitkey()</code> espera uma tecla; <code>beep()</code> um clique; <code>tone(periodo, vezes)</code> uma nota (período maior, mais grave); <code>delay(n)</code> cerca de n × 10 ms a 10 kHz; <code>rnd()</code> número de 1 a 255; <code>exit()</code> volta ao menu.</p>
+      <p><b>Contas:</b> <code>+ - * / %</code>, <code>&amp; | ^ ~</code>, <code>&lt;&lt; &gt;&gt;</code> (por número fixo), <code>== != &lt; &gt; &lt;= &gt;=</code>, <code>&amp;&amp; || !</code>. Multiplicação e divisão usam rotinas prontas (por potência de 2 viram deslocamentos; multiplicar por número fixo vira deslocamentos e somas). Um <code>for</code> de contagem fixa sem chamadas de funções é desenrolado: <code>a[i]</code> vira célula direta e o laço fica bem mais rápido.</p>
+      <p><b>Prontas:</b> <code>cls()</code> limpa a tela; <code>print("texto", x, ...)</code> escreve textos e números; <code>putc(c)</code> uma letra; <code>cursor(linha, coluna)</code> (0-3, 0-19); <code>key()</code> tecla ou 0; <code>waitkey()</code> espera uma tecla; <code>beep()</code> um clique; <code>tone(periodo, vezes)</code> uma nota (período maior, mais grave); <code>delay(n)</code> cerca de n × 10 ms a 10 kHz; <code>rnd()</code> número de 1 a 255; <code>exit()</code> volta ao menu; <code>pressed(UP)</code> 1 se a tecla está segurada agora (lê a linha dela direto, para jogos); <code>lcd(n)</code> manda um comando ao LCD (<code>lcd(64)</code> e depois <code>putc</code> de 8 bytes desenham a figura 0 da CGRAM, que aparece com <code>putc(0)</code>).</p>
+      <p><b>Exemplos:</b> no seletor ao lado do nome. A <b>Corrida</b> desenha uma estrada de 20 × 8 pixels grandes com 4 figuras da CGRAM; segure as setas para desviar.</p>
       <p><b>Teclas:</b> <code>ESC ENTER BS LEFT RIGHT UP DOWN F1</code>…<code>F10</code>; letras como <code>'a'</code>.</p>
       <p><b>Limites:</b> 72 células de RAM (as variáveis aparecem no LCD de RAM, a partir do canto de cima), sem recursão, e ao terminar o programa volta ao menu: use <code>waitkey()</code> no fim para ver o resultado. Programas grandes ocupam vários bancos sozinhos.</p>
     </div>
@@ -180,6 +181,7 @@ int dobro(int n) { return n * 2; }</pre>
 </div></section>
 <script src="core.js"></script>
 <script src="compilador.js"></script>
+<script src="exemplos.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

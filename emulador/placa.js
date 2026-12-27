@@ -53,6 +53,7 @@
       this._freq = 10000;
       this.turbo = false;
       this.randomPowerOn = true;
+      this.amostrar = false;     // a vista da placa pede a média de cada rede entre dois desenhos
       this.reset();
     }
     get freq() { return this._freq; }
@@ -100,6 +101,8 @@
       this.lcd2 = s.lcd(2);
       this.passoAntes = this.step;
       this.bipsSim = s.bips || 0;
+      this.soma = new Float32Array(s.netName.length);
+      this.amostras = 0;
       this.drena();
     }
 
@@ -156,6 +159,22 @@
       }
       if (s.bips !== this.bipsSim) { this.bipsSim = s.bips; this.bips++; this.bipP = s.time - this.bipT; this.bipT = s.time; }
       if (this.keyNow || this.keyQueue.length) this.dedo();
+      // um meio período a cada 3 (3 e os 8 meios períodos do passo não têm
+      // divisor comum, então todas as fases entram na média)
+      if (this.amostrar && this.meios % 3 === 0) {
+        const v = s.val, a = this.soma;
+        for (let i = 0; i < a.length; i++) a[i] += v[i];
+        this.amostras++;
+      }
+    }
+    // Nível de cada rede para desenhar: a fração do tempo em 1 desde a última
+    // vez (ou o nível agora, se a placa não rodou); zera a média
+    niveis(saida) {
+      const v = this.sim.val, a = this.soma, n = this.amostras;
+      for (let i = 0; i < a.length; i++) saida[i] = n ? a[i] / n : v[i];
+      a.fill(0);
+      this.amostras = 0;
+      return saida;
     }
     // Um meio período do oscilador (o botão "Meio período" da vista de pinos)
     halfClock() { this.meio(); this.drena(); }

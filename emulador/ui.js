@@ -217,7 +217,7 @@
     drawRam();
     updatePanels();
     updateWarns();
-    if (m === placa) drawPinos();
+    if (m === placa) { drawPinos(); if (vista) vista.desenha(); }
   }
 
   // ---------- Som do buzzer ----------
@@ -432,16 +432,23 @@
   function carregaJson(urls) {
     return urls.reduce((p, u) => p.catch(() => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); })), Promise.reject(new Error('')));
   }
-  let netlist = null;
+  let netlist = null, vista = null;
   async function preparaPlaca() {
     if (placa) return placa;
     if (!self.NETSIM) await carregaScript(['netsim.js', '../simulacao/netsim.js']);
+    if (!self.DEFINITIVA) await carregaScript(['definitiva.js', '../montagem/definitiva.js']);
     if (!netlist) netlist = await carregaJson(['projeto.json', '../hardware/projeto.json']);
     placa = new self.Placa(netlist, self.NETSIM, rapida.rom);
     placa.livre = rapida.livre; placa.catalogo = rapida.catalogo;
     const sel = $('chip');
     sel.innerHTML = placa.chips().map((c) => '<option value="' + c.ref + '">' + c.ref + ' · ' + c.tipo + ' · ' + c.funcao + '</option>').join('');
     sel.value = 'U12';
+    $('placaviva').hidden = false;      // o canvas precisa estar à mostra para medir a largura
+    vista = new self.VistaPlaca($('vplaca'), $('vinfo'), self.DEFINITIVA, placa, (ref) => {
+      $('chip').value = ref; pinosSig = ''; drawPinos();
+    });
+    vista.sel = 'U12';
+    vista.telas = $('vtelas').checked;
     return placa;
   }
   async function modo(fios) {
@@ -462,6 +469,8 @@
     queue.length = 0;
     m.reset();
     $('fios').hidden = !fios;
+    $('placaviva').hidden = !fios;
+    if (placa) placa.amostrar = fios;
     guarda('pc74mini-modo', fios ? 'fios' : 'rapido');
     pinosSig = '';
     spT = 0; speedText = '';
@@ -469,7 +478,15 @@
     if (rodando || fios) start();
   }
   $('modo').addEventListener('change', (e) => modo(e.target.value === 'fios'));
-  $('chip').addEventListener('change', () => { pinosSig = ''; drawPinos(); });
+  $('chip').addEventListener('change', () => { pinosSig = ''; if (vista) vista.sel = $('chip').value; drawPinos(); if (vista) vista.desenha(); });
+  $('vtelas').addEventListener('change', () => { if (vista) { vista.telas = $('vtelas').checked; vista.desenha(); } });
+  // aproximar: o canvas fica 2 ou 3 vezes mais largo, dentro de uma área com rolagem
+  $('vtam').addEventListener('change', () => {
+    const k = +$('vtam').value, rola = $('vrola');
+    const cx = (rola.scrollLeft + rola.clientWidth / 2) / rola.scrollWidth, cy = (rola.scrollTop + rola.clientHeight / 2) / rola.scrollHeight;
+    $('vplaca').style.width = k * 100 + '%';
+    requestAnimationFrame(() => { rola.scrollLeft = cx * rola.scrollWidth - rola.clientWidth / 2; rola.scrollTop = cy * rola.scrollHeight - rola.clientHeight / 2; });
+  });
   $('meio').onclick = () => { if (m !== placa) return; stop(); placa.halfClock(); som(); render(); };
 
   // O CI escolhido como um DIP visto de cima: pino 1 no alto à esquerda, os

@@ -107,6 +107,8 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
 .nv.x{background:var(--warn);box-shadow:0 0 6px var(--warn)}
 .legenda{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--dim);margin-top:10px;align-items:center}
 .legenda span{display:flex;gap:5px;align-items:center}
+.vrola{overflow:auto;margin-top:10px;border-radius:8px;max-height:80vh}
+.vplaca{display:block;width:100%;border-radius:8px;background:#1a1d21}
 </style>
 </head>
 <body>
@@ -158,6 +160,14 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
   </div>
 </div>
 </div></header>
+
+<section class="band" id="placaviva" hidden style="padding-top:0"><div class="wrap"><div class="card">
+  <div class="row" style="margin-top:0"><h2 style="margin:0">A placa ao vivo</h2>
+    <div class="ctl"><select id="vtam" aria-label="Tamanho da placa"><option value="1">Placa inteira</option><option value="2">Aproximar 2×</option><option value="3">Aproximar 3×</option></select><label><input type="checkbox" id="vtelas">Mostrar os LCDs por cima</label></div></div>
+  <p class="note" style="margin-top:6px">A placa de 20 × 30 cm do guia de montagem, como se desse para ver através dela: os fios de baixo aparecem por cima das peças. Cada fio brilha conforme o tempo que a rede dele passou em 1 desde o último desenho; um fio meio aceso, como o do oscilador, vive trocando. Os pinos fazem o mesmo, e a tecla apertada afunda. Pause e use "Meio período" para ver um sinal de cada vez.</p>
+  <div class="vrola" id="vrola"><canvas id="vplaca" class="vplaca" role="img" aria-label="Placa definitiva com fios e pinos acesos pelo nível de cada rede"></canvas></div>
+  <div class="mono note" id="vinfo"></div>
+</div></div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap lower">
   <div class="card">
@@ -211,6 +221,7 @@ int dobro(int n) { return n * 2; }</pre>
 </div></section>
 <script src="core.js"></script>
 <script src="placa.js"></script>
+<script src="vista.js"></script>
 <script src="compilador.js"></script>
 <script src="exemplos.js"></script>
 <script src="ui.js"></script>

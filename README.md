@@ -194,7 +194,13 @@ KiCad só rodam no Actions.
   fecham as chaves da matriz (com os diodos) e o buzzer, os registradores e o
   barramento são lidos dos fios. Um painel mostra qualquer CI como um DIP
   visto de cima, com o nível de cada pino, a rede ligada nele e quem está
-  dirigindo; "Meio período" avança o oscilador meio ciclo. Roda a uns 60 mil
+  dirigindo; "Meio período" avança o oscilador meio ciclo. "A placa ao vivo"
+  desenha a placa definitiva do guia de montagem (`montagem/definitiva.js`)
+  vista através: os 459 fios acendem conforme o tempo que a rede de cada um
+  passou em 1 desde o último quadro, os pinos idem, a tecla apertada afunda e
+  o buzzer pisca a cada clique (`emulador/vista.js`). Dá para aproximar 2× ou
+  3×, passar o mouse num pino para ver a rede e clicar num chip para abrir os
+  pinos dele. Roda a uns 60 mil
   passos/s num computador comum, então os jogos andam no tempo da placa
   (10 a 20 kHz). As EEPROMs são as mesmas do modo rápido: o que se compila
   ou grava na IDE vale nos dois.

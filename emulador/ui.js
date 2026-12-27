@@ -3,7 +3,9 @@
   const P = self.PC;
   const $ = (id) => document.getElementById(id);
   const hex = P.hex;
-  const m = new P.Machine();
+  const rapida = new P.Machine();
+  let m = rapida;          // a máquina rápida ou a placa simulada fio a fio (modo "Fios e pinos")
+  let placa = null;
   let original = '';
   let running = false;
   let shift = false, fn = false;
@@ -21,11 +23,11 @@
   }
   const css = getComputedStyle(document.documentElement);
   const look = [
-    { c: setupCanvas($('lcd1')), lcd: m.lcd1, bg: css.getPropertyValue('--lcd1').trim(), on: css.getPropertyValue('--lcd1-on').trim(), off: 'rgba(255,255,255,0.08)' },
-    { c: setupCanvas($('lcd2')), lcd: m.lcd2, bg: css.getPropertyValue('--lcd2').trim(), on: css.getPropertyValue('--lcd2-on').trim(), off: 'rgba(0,0,0,0.07)' },
+    { c: setupCanvas($('lcd1')), n: 1, bg: css.getPropertyValue('--lcd1').trim(), on: css.getPropertyValue('--lcd1-on').trim(), off: 'rgba(255,255,255,0.08)' },
+    { c: setupCanvas($('lcd2')), n: 2, bg: css.getPropertyValue('--lcd2').trim(), on: css.getPropertyValue('--lcd2-on').trim(), off: 'rgba(0,0,0,0.07)' },
   ];
   function drawLcd(v) {
-    const { ctx, w, h } = v.c, lcd = v.lcd;
+    const { ctx, w, h } = v.c, lcd = v.n === 1 ? m.lcd1 : m.lcd2;
     ctx.fillStyle = v.bg;
     ctx.fillRect(0, 0, w, h);
     for (let r = 0; r < 4; r++) for (let c = 0; c < 20; c++) {
@@ -215,6 +217,7 @@
     drawRam();
     updatePanels();
     updateWarns();
+    if (m === placa) drawPinos();
   }
 
   // ---------- Som do buzzer ----------
@@ -274,13 +277,18 @@
     lastFrame = now;
     blinkOn = (now % 1000) < 500;
     if (m.turbo) {
-      const end = performance.now() + 12;
-      while (performance.now() < end && !m.halted) { feed(); m.run(2000); }
+      const end = performance.now() + 12, lote = m === placa ? 100 : 2000;
+      while (performance.now() < end && !m.halted) { feed(); m.run(lote); }
     } else {
       credit += m.freq * dt;
       const n = Math.floor(credit);
       credit -= n;
-      for (let done = 0; done < n && !m.halted; done += 100) { feed(); m.run(Math.min(100, n - done)); }
+      // a placa fio a fio pode não acompanhar a frequência: no máximo 30 ms por quadro
+      const fim = performance.now() + 30;
+      for (let done = 0; done < n && !m.halted; done += 100) {
+        feed(); m.run(Math.min(100, n - done));
+        if (performance.now() > fim) { credit = 0; break; }
+      }
     }
     if (m.halted) stop();
     measure(now);
@@ -312,7 +320,8 @@
     }).join('');
     if (a.errors.length) return false;
     stop();
-    m.load(a.rom, a.symbols);
+    rapida.load(a.rom, a.symbols);
+    if (m !== rapida) m.load(rapida.rom, a.symbols);
     m.reset();
     render();
     if (autoStart) start();
@@ -404,7 +413,97 @@
     return '<tr><td>' + hex(i.op) + '</td><td>' + esc(i.m + (i.args.length ? ' ' + i.args.join(',') : '')) + '</td><td>' + esc(i.desc) + '</td><td>' + st + '</td></tr>';
   }).join('');
 
-  self.emulador = { m, press, queue }; // para inspecionar pelo console
+  // ---------- Fios e pinos: a placa simulada pelo netlist do esquema ----------
+  // Carrega o simulador e o netlist só quando o modo é escolhido. Na pasta do
+  // repositório eles ficam em ../simulacao e ../hardware; publicados, ao lado.
+  function carregaScript(urls) {
+    return new Promise((ok, falha) => {
+      const tenta = (i) => {
+        if (i >= urls.length) { falha(new Error('não achei ' + urls[0])); return; }
+        const s = document.createElement('script');
+        s.src = urls[i];
+        s.onload = () => ok();
+        s.onerror = () => { s.remove(); tenta(i + 1); };
+        document.head.appendChild(s);
+      };
+      tenta(0);
+    });
+  }
+  function carregaJson(urls) {
+    return urls.reduce((p, u) => p.catch(() => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); })), Promise.reject(new Error('')));
+  }
+  let netlist = null;
+  async function preparaPlaca() {
+    if (placa) return placa;
+    if (!self.NETSIM) await carregaScript(['netsim.js', '../simulacao/netsim.js']);
+    if (!netlist) netlist = await carregaJson(['projeto.json', '../hardware/projeto.json']);
+    placa = new self.Placa(netlist, self.NETSIM, rapida.rom);
+    placa.livre = rapida.livre; placa.catalogo = rapida.catalogo;
+    const sel = $('chip');
+    sel.innerHTML = placa.chips().map((c) => '<option value="' + c.ref + '">' + c.ref + ' · ' + c.tipo + ' · ' + c.funcao + '</option>').join('');
+    sel.value = 'U12';
+    return placa;
+  }
+  async function modo(fios) {
+    const rodando = running;
+    stop();
+    if (fios) {
+      $('modo').disabled = true;
+      $('stat').textContent = 'Carregando o netlist do esquema…';
+      try { await preparaPlaca(); } catch (e) {
+        $('stat').textContent = 'Não consegui carregar o simulador do esquema (' + e.message + ')';
+        $('modo').value = 'rapido'; $('modo').disabled = false; return;
+      }
+      $('modo').disabled = false;
+      m = placa;
+    } else m = rapida;
+    m.freq = +$('freq').value;
+    m.turbo = $('turbo').checked;
+    queue.length = 0;
+    m.reset();
+    $('fios').hidden = !fios;
+    guarda('pc74mini-modo', fios ? 'fios' : 'rapido');
+    pinosSig = '';
+    spT = 0; speedText = '';
+    render();
+    if (rodando || fios) start();
+  }
+  $('modo').addEventListener('change', (e) => modo(e.target.value === 'fios'));
+  $('chip').addEventListener('change', () => { pinosSig = ''; drawPinos(); });
+  $('meio').onclick = () => { if (m !== placa) return; stop(); placa.halfClock(); som(); render(); };
+
+  // O CI escolhido como um DIP visto de cima: pino 1 no alto à esquerda, os
+  // outros descendo e subindo pelo lado direito. Cada pino com o nível da rede
+  // (aceso = 1), se o CI o está dirigindo e a rede ligada nele.
+  let pinosSig = '';
+  function drawPinos() {
+    const ref = $('chip').value;
+    if (!ref || !placa) return;
+    const ps = placa.pinos(ref);
+    const sig = ref + ps.map((p) => p.nivel + '' + p.dir + (p.conflito ? 'x' : '')).join('');
+    $('fase').textContent = 'fase ' + placa.fase + ' · passo ' + placa.step;
+    if (sig === pinosSig) return;
+    pinosSig = sig;
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const nome = (n) => esc(n).replace(/^~/, '/');
+    const pino = (p, lado) => {
+      const nv = p.conflito ? 'x' : p.nivel === null ? 'n' : p.dir === 0 ? 'z' : p.nivel ? 'h' : 'l';
+      const titulo = nome(p.nome) + ' (pino ' + p.num + '): ' + (p.rede ? 'rede ' + esc(p.rede) + ', nível ' + p.nivel : 'sem ligação') +
+        (p.dir === 1 ? ', o CI dirige' : p.dir === 0 ? ', saída desligada (alta impedância)' : '') + (p.conflito ? ', CONFLITO' : '');
+      const partes = ['<span class="rede">' + (p.rede ? esc(p.rede) : '—') + '</span>', '<i class="nv ' + nv + '"></i>',
+        '<span class="num">' + p.num + '</span>', '<span class="nome' + (p.dir === 1 ? ' sai' : '') + '">' + nome(p.nome) + '</span>'];
+      return '<div class="pino" title="' + titulo + '">' + (lado ? partes.reverse() : partes).join('') + '</div>';
+    };
+    const c = placa.chips().find((x) => x.ref === ref);
+    const corpo = '<div class="corpo"><b>' + ref + '</b><span>' + esc(c.tipo) + '</span><em>' + esc(c.funcao) + '</em></div>';
+    if (/^LCD/.test(ref)) { $('dip').innerHTML = '<div class="pinos">' + ps.map((p) => pino(p, 0)).join('') + '</div>' + corpo; return; }
+    const meia = ps.length / 2;
+    const esq = ps.slice(0, meia), dir = ps.slice(meia).reverse();
+    $('dip').innerHTML = '<div class="pinos">' + esq.map((p) => pino(p, 0)).join('') + '</div>' + corpo +
+      '<div class="pinos dir">' + dir.map((p) => pino(p, 1)).join('') + '</div>';
+  }
+
+  self.emulador = { get m() { return m; }, rapida, get placa() { return placa; }, press, queue }; // para inspecionar pelo console
 
   // ---------- Partida ----------
   const hot = self.claude && self.claude.hot;
@@ -415,6 +514,7 @@
       if (!src) { try { src = localStorage.getItem('pc74mini-src'); } catch (e) { src = null; } }
       $('src').value = src || txt;
       if (!assemble(true)) { $('src').value = txt; assemble(true); }
+      if (le('pc74mini-modo') === 'fios') { $('modo').value = 'fios'; modo(true); }
     }).catch(() => { $('errs').textContent = 'Não consegui carregar programas.txt'; });
     render();
   }

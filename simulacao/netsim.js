@@ -8,7 +8,8 @@
 // peças afetadas leem as redes como estavam no começo da onda e só depois as
 // saídas são aplicadas. Assim um flip-flop vê o D de antes da borda.
 'use strict';
-const PC = require('../emulador/core.js');
+// Roda no Node (testes da CI) e no navegador (modo "Fios e pinos" do emulador)
+const PC = typeof module !== 'undefined' && module.exports ? require('../emulador/core.js') : self.PC;
 
 class Sim {
   constructor(netlist, conteudo, opts = {}) {
@@ -40,8 +41,13 @@ class Sim {
     }
     this.grupo = Int32Array.from({ length: n }, (_, i) => i);
     this.membros = null;
+    this.conflito = new Uint8Array(n);
+    this.marca = new Uint8Array(n);       // rede já anotada como mudada nesta onda
+    this.mudadas = [];                    // redes cujas saídas mudaram nesta onda
+    this.dirty = [];                      // peças a reavaliar na próxima onda
+    for (const p of this.parts) p.sujo = false;
     this.reagrupar();
-    this.dirty = new Set(this.parts.filter((p) => p.eval));
+    for (const p of this.parts) if (p.eval) this.sujar(p);
     // Primeira acomodação, no instante em que a fonte liga: pulsos espúrios em E
     // caem na janela de 15 ms em que o HD44780 ainda está se reiniciando.
     this.assentar();
@@ -57,11 +63,12 @@ class Sim {
 
   criarPeca(p, conteudo) {
     const t = this.tipos[p.peca];
-    const part = { ref: p.ref, tipo: p.peca, valor: p.valor, net: {}, pinTipo: {}, pin: {}, out: {}, last: {}, st: {} };
+    const part = { ref: p.ref, tipo: p.peca, valor: p.valor, net: {}, pinTipo: {}, pin: {}, idx: {}, out: {}, last: {}, st: {} };
     for (const [num, nome, tipo] of t.pinos) {
       part.net[num] = this.id(p.redes[String(num)]);
       part.pinTipo[num] = tipo;
       part.pin[nome] = num;
+      part.idx[nome] = part.net[num];     // rede de cada pino, pelo nome
     }
     // O diodo das teclas: o catodo em nível baixo (dirigido por alguém) puxa o anodo
     if (p.peca === 'DIODO') { part.pinTipo[part.pin.A] = 'open_collector'; part.pinTipo[part.pin.K] = 'input'; }
@@ -88,8 +95,21 @@ class Sim {
   }
 
   // ---- leitura e escrita pelas peças ----
-  v(part, nome) { const net = part.net[part.pin[nome]]; return net < 0 ? 1 : this.val[net]; }
-  out(part, nome, valor) { part.out[part.pin[nome]] = valor; } // 0, 1 ou null (alta impedância)
+  // Pelo nome do pino (modelos simples) ou pelo número (modelos que resolvem
+  // os pinos uma vez no init, mais rápidos). Pino sem ligação lê 1.
+  v(part, nome) { const net = part.idx[nome]; return net < 0 ? 1 : this.val[net]; }
+  out(part, nome, valor) { this.w(part, part.pin[nome], valor); }
+  r(part, num) { const net = part.net[num]; return net < 0 ? 1 : this.val[net]; }
+  le(part, nums) { let x = 0; for (let i = 0; i < nums.length; i++) x |= this.r(part, nums[i]) << i; return x; }
+  sobe(part, num) { const x = this.r(part, num), s = part.last[num] === 0 && x === 1; part.last[num] = x; return s; }
+  // 0, 1 ou null (alta impedância). A rede só é revista se a saída mudou.
+  w(part, num, valor) {
+    if (part.out[num] === valor) return;
+    part.out[num] = valor;
+    const net = part.net[num];
+    if (net >= 0 && !this.marca[net]) { this.marca[net] = 1; this.mudadas.push(net); }
+  }
+  sujar(p) { if (!p.sujo) { p.sujo = true; this.dirty.push(p); } }
   rising(part, nome) { const x = this.v(part, nome), r = part.last[nome] === 0 && x === 1; part.last[nome] = x; return r; }
   falling(part, nome) { const x = this.v(part, nome), r = part.last[nome] === 1 && x === 0; part.last[nome] = x; return r; }
   bus(part, prefixo, n) { let x = 0; for (let i = 0; i < n; i++) x |= this.v(part, prefixo + i) << i; return x; }
@@ -125,13 +145,13 @@ class Sim {
       if (this.pull[k] >= 0) fraco = this.pull[k];
     }
     if (forte < 0) forte = fraco >= 0 ? fraco : this.val[net]; // sem ninguém: mantém o último valor
-    const mudou = [];
     for (const k of nets) {
-      this.conflito = this.conflito || {};
-      if (conflito) this.conflito[k] = true; else delete this.conflito[k];
-      if (this.val[k] !== forte || inicial) { this.val[k] = forte; mudou.push(k); }
+      this.conflito[k] = conflito ? 1 : 0;
+      if (this.val[k] !== forte || inicial) {
+        this.val[k] = forte;
+        for (const p of this.fanout[k]) this.sujar(p);
+      }
     }
-    return mudou;
   }
 
   forcar(nome, valor) {
@@ -147,30 +167,38 @@ class Sim {
     if (!p) throw new Error('chave não existe: ' + ref);
     p.fechada = fechada;
     this.reagrupar();
-    for (const q of this.parts) if (q.eval) this.dirty.add(q);
+    for (const q of this.parts) if (q.eval) this.sujar(q);
     this.assentar();
   }
 
   aplicarRedes(nets) {
-    for (const net of nets) for (const k of this.resolver(net)) for (const p of this.fanout[k]) this.dirty.add(p);
+    for (const net of nets) this.resolver(net);
   }
 
+  // Ondas até nada mais mudar. Numa onda, cada peça lê as redes como estavam
+  // no começo dela; as saídas novas só valem na onda seguinte.
   assentar() {
-    let ondas = 0;
-    while (this.dirty.size) {
+    let ondas = 0, houveConflito = false;
+    while (this.dirty.length) {
       if (++ondas > 2000) throw new Error('o circuito não estabiliza (oscilação?) em t=' + this.time);
-      const lista = [...this.dirty];
-      this.dirty.clear();
-      const antes = lista.map((p) => Object.assign({}, p.out));
+      const lista = this.dirty;
+      this.dirty = [];
+      for (const p of lista) p.sujo = false;
       for (const p of lista) p.eval(this, p);
-      const redes = new Set();
-      lista.forEach((p, i) => {
-        for (const num of Object.keys(p.out)) if (p.out[num] !== antes[i][num] && p.net[num] >= 0) redes.add(p.net[num]);
-      });
-      this.aplicarRedes(redes);
+      const redes = this.mudadas;
+      this.mudadas = [];
+      for (const net of redes) {
+        this.marca[net] = 0;
+        this.resolver(net);
+        if (this.conflito[net]) houveConflito = true;
+      }
     }
     // conflito que sobra depois de estabilizar é real
-    for (const k of Object.keys(this.conflito || {})) {
+    if (!houveConflito && !this.conflitoAntes) return;
+    this.conflitoAntes = false;
+    for (let k = 0; k < this.conflito.length; k++) {
+      if (!this.conflito[k]) continue;
+      this.conflitoAntes = true;
       const nome = this.netName[k];
       const quem = this.drivers[k].filter(([p, num]) => p.out[num] !== null && p.out[num] !== undefined).map(([p]) => p.ref);
       this.conflitos.push({ t: this.time, rede: nome, quem });
@@ -225,6 +253,10 @@ class Sim {
 }
 
 const rnd = (sim, n) => (sim.random ? (Math.random() * n) | 0 : 0);
+// Números dos pinos pelo nome: pinos(p, 'A B') → {A, B}; pinosL → [A, B]; seq(p, 'D', 8) → [D0..D7]
+const pinosL = (p, nomes) => nomes.split(' ').map((n) => { if (!(n in p.pin)) throw new Error(p.ref + ': sem pino ' + n); return p.pin[n]; });
+const pinos = (p, nomes) => { const l = pinosL(p, nomes); return Object.fromEntries(nomes.split(' ').map((n, i) => [n, l[i]])); };
+const seq = (p, pre, n) => pinosL(p, Array.from({ length: n }, (_, i) => pre + i).join(' '));
 
 // ------------------------------------------------------------------------
 // Modelos dos CIs
@@ -234,23 +266,29 @@ function portas(fn, n = 4) {
 }
 const MODELOS = {
   '74HC132': portas((a, b) => (a & b ? 0 : 1)),
+  // Os modelos dos chips do PC mini resolvem os números dos pinos no init
+  // (p.k) e leem/escrevem por número: é o que deixa a simulação rápida.
   DIODO: {
-    eval(s, p) {
-      s.out(p, 'A', s.v(p, 'K') ? null : 0);
-    },
+    init(p) { p.k = pinos(p, 'A K'); },
+    eval(s, p) { s.w(p, p.k.A, s.r(p, p.k.K) ? null : 0); },
   },
-  '74HC14': { eval(s, p) { for (let g = 1; g <= 6; g++) s.out(p, g + 'Y', 1 - s.v(p, g + 'A')); } },
+  '74HC14': {
+    init(p) { p.k = { A: [1, 2, 3, 4, 5, 6].map((g) => p.pin[g + 'A']), Y: [1, 2, 3, 4, 5, 6].map((g) => p.pin[g + 'Y']) }; },
+    eval(s, p) { const { A, Y } = p.k; for (let g = 0; g < 6; g++) s.w(p, Y[g], 1 - s.r(p, A[g])); },
+  },
   '74HC138': {
+    init(p) { p.k = pinos(p, 'G1 ~G2A ~G2B'); p.k.S = pinosL(p, 'A B C'); p.k.Y = seq(p, 'Y', 8); },
     eval(s, p) {
-      const sel = s.v(p, 'A') | (s.v(p, 'B') << 1) | (s.v(p, 'C') << 2);
-      const en = s.v(p, 'G1') && !s.v(p, '~G2A') && !s.v(p, '~G2B');
-      for (let k = 0; k < 8; k++) s.out(p, 'Y' + k, en && sel === k ? 0 : 1);
+      const k = p.k, sel = s.le(p, k.S);
+      const en = s.r(p, k.G1) && !s.r(p, k['~G2A']) && !s.r(p, k['~G2B']);
+      for (let i = 0; i < 8; i++) s.w(p, k.Y[i], en && sel === i ? 0 : 1);
     },
   },
   '74HC541': {
+    init(p) { p.k = pinos(p, '~OE1 ~OE2'); p.k.A = seq(p, 'A', 8); p.k.Y = seq(p, 'Y', 8); },
     eval(s, p) {
-      const en = !s.v(p, '~OE1') && !s.v(p, '~OE2');
-      for (let i = 0; i < 8; i++) s.out(p, 'Y' + i, en ? s.v(p, 'A' + i) : null);
+      const k = p.k, en = !s.r(p, k['~OE1']) && !s.r(p, k['~OE2']);
+      for (let i = 0; i < 8; i++) s.w(p, k.Y[i], en ? s.r(p, k.A[i]) : null);
     },
   },
   62256: {
@@ -295,53 +333,60 @@ const MODELOS = {
     },
   },
   '74HCT74': {
-    init(p, s) { p.st.q = [rnd(s, 2), rnd(s, 2)]; },
+    init(p, s) {
+      p.st.q = [rnd(s, 2), rnd(s, 2)];
+      p.k = [1, 2].map((h) => ({ CLK: p.pin[h + 'CLK'], D: p.pin[h + 'D'], PRE: p.pin[h + '~PRE'], CLR: p.pin[h + '~CLR'], Q: p.pin[h + 'Q'], QN: p.pin[h + '~Q'] }));
+    },
     eval(s, p) {
-      for (const h of [1, 2]) {
-        if (s.rising(p, h + 'CLK')) p.st.q[h - 1] = s.v(p, h + 'D');
-        const pre = !s.v(p, h + '~PRE'), clr = !s.v(p, h + '~CLR');
-        if (pre) p.st.q[h - 1] = 1; else if (clr) p.st.q[h - 1] = 0;
-        s.out(p, h + 'Q', pre && clr ? 1 : p.st.q[h - 1]);
-        s.out(p, h + '~Q', pre && clr ? 1 : 1 - p.st.q[h - 1]);
+      for (let h = 0; h < 2; h++) {
+        const k = p.k[h];
+        if (s.sobe(p, k.CLK)) p.st.q[h] = s.r(p, k.D);
+        const pre = !s.r(p, k.PRE), clr = !s.r(p, k.CLR);
+        if (pre) p.st.q[h] = 1; else if (clr) p.st.q[h] = 0;
+        s.w(p, k.Q, pre && clr ? 1 : p.st.q[h]);
+        s.w(p, k.QN, pre && clr ? 1 : 1 - p.st.q[h]);
       }
     },
   },
   '74HC161': {
-    init(p, s) { p.st.q = rnd(s, 16); },
+    init(p, s) { p.st.q = rnd(s, 16); p.k = pinos(p, '~CLR CLK ~LOAD ENP ENT RCO'); p.k.D = pinosL(p, 'A B C D'); p.k.Q = pinosL(p, 'QA QB QC QD'); },
     eval(s, p) {
-      if (s.rising(p, 'CLK')) {
-        if (!s.v(p, '~LOAD')) p.st.q = s.v(p, 'A') | (s.v(p, 'B') << 1) | (s.v(p, 'C') << 2) | (s.v(p, 'D') << 3);
-        else if (s.v(p, 'ENP') && s.v(p, 'ENT')) p.st.q = (p.st.q + 1) & 15;
+      const k = p.k;
+      if (s.sobe(p, k.CLK)) {
+        if (!s.r(p, k['~LOAD'])) p.st.q = s.le(p, k.D);
+        else if (s.r(p, k.ENP) && s.r(p, k.ENT)) p.st.q = (p.st.q + 1) & 15;
       }
-      if (!s.v(p, '~CLR')) p.st.q = 0;
-      'ABCD'.split('').forEach((c, i) => s.out(p, 'Q' + c, (p.st.q >> i) & 1));
-      s.out(p, 'RCO', s.v(p, 'ENT') && p.st.q === 15 ? 1 : 0);
+      if (!s.r(p, k['~CLR'])) p.st.q = 0;
+      for (let i = 0; i < 4; i++) s.w(p, k.Q[i], (p.st.q >> i) & 1);
+      s.w(p, k.RCO, s.r(p, k.ENT) && p.st.q === 15 ? 1 : 0);
     },
   },
   '74HCT377': {
-    init(p, s) { p.st.q = rnd(s, 256); },
+    init(p, s) { p.st.q = rnd(s, 256); p.k = pinos(p, '~E CLK'); p.k.D = seq(p, 'D', 8); p.k.Q = seq(p, 'Q', 8); },
     eval(s, p) {
-      if (s.rising(p, 'CLK') && !s.v(p, '~E')) p.st.q = s.bus(p, 'D', 8);
-      for (let i = 0; i < 8; i++) s.out(p, 'Q' + i, (p.st.q >> i) & 1);
+      const k = p.k;
+      if (s.sobe(p, k.CLK) && !s.r(p, k['~E'])) p.st.q = s.le(p, k.D);
+      for (let i = 0; i < 8; i++) s.w(p, k.Q[i], (p.st.q >> i) & 1);
     },
   },
   // S1 = S0 = 1 carrega os I/O na subida de CP (saídas desligadas); 00 guarda
   '74HC299': {
-    init(p, s) { p.st.q = rnd(s, 256); },
+    init(p, s) { p.st.q = rnd(s, 256); p.k = pinos(p, 'S0 S1 CP ~MR ~OE1 ~OE2'); p.k.IO = seq(p, 'IO', 8); },
     eval(s, p) {
-      const s0 = s.v(p, 'S0'), s1 = s.v(p, 'S1');
-      if (s.rising(p, 'CP') && s0 && s1) p.st.q = s.bus(p, 'IO', 8);
-      if (!s.v(p, '~MR')) p.st.q = 0;
-      const en = !s.v(p, '~OE1') && !s.v(p, '~OE2') && !(s0 && s1);
-      for (let i = 0; i < 8; i++) s.out(p, 'IO' + i, en ? (p.st.q >> i) & 1 : null);
+      const k = p.k, s0 = s.r(p, k.S0), s1 = s.r(p, k.S1);
+      if (s.sobe(p, k.CP) && s0 && s1) p.st.q = s.le(p, k.IO);
+      if (!s.r(p, k['~MR'])) p.st.q = 0;
+      const en = !s.r(p, k['~OE1']) && !s.r(p, k['~OE2']) && !(s0 && s1);
+      for (let i = 0; i < 8; i++) s.w(p, k.IO[i], en ? (p.st.q >> i) & 1 : null);
     },
   },
   '74HCT574': {
-    init(p, s) { p.st.q = rnd(s, 256); },
+    init(p, s) { p.st.q = rnd(s, 256); p.k = pinos(p, '~OE CLK'); p.k.D = seq(p, 'D', 8); p.k.Q = seq(p, 'Q', 8); },
     eval(s, p) {
-      if (s.rising(p, 'CLK')) p.st.q = s.bus(p, 'D', 8);
-      const en = !s.v(p, '~OE');
-      for (let i = 0; i < 8; i++) s.out(p, 'Q' + i, en ? (p.st.q >> i) & 1 : null);
+      const k = p.k;
+      if (s.sobe(p, k.CLK)) p.st.q = s.le(p, k.D);
+      const en = !s.r(p, k['~OE']);
+      for (let i = 0; i < 8; i++) s.w(p, k.Q[i], en ? (p.st.q >> i) & 1 : null);
     },
   },
   '74LS241': {
@@ -360,12 +405,13 @@ const MODELOS = {
     },
   },
   '74LS156': {
+    init(p) { p.k = pinos(p, '1~G 1C 2~G 2~C'); p.k.S = pinosL(p, 'A B'); p.k.Y1 = seq(p, '1Y', 4); p.k.Y2 = seq(p, '2Y', 4); },
     eval(s, p) {
-      const sel = s.v(p, 'A') | (s.v(p, 'B') << 1);
-      const e1 = !s.v(p, '1~G') && s.v(p, '1C'), e2 = !s.v(p, '2~G') && !s.v(p, '2~C');
-      for (let k = 0; k < 4; k++) {
-        s.out(p, '1Y' + k, e1 && sel === k ? 0 : null);
-        s.out(p, '2Y' + k, e2 && sel === k ? 0 : null);
+      const k = p.k, sel = s.le(p, k.S);
+      const e1 = !s.r(p, k['1~G']) && s.r(p, k['1C']), e2 = !s.r(p, k['2~G']) && !s.r(p, k['2~C']);
+      for (let i = 0; i < 4; i++) {
+        s.w(p, k.Y1[i], e1 && sel === i ? 0 : null);
+        s.w(p, k.Y2[i], e2 && sel === i ? 0 : null);
       }
     },
   },
@@ -381,20 +427,21 @@ const MODELOS = {
       p.st.mem = conteudo[p.ref];
       if (!p.st.mem) throw new Error('sem conteúdo para a EEPROM ' + p.ref);
       p.st.ocupada = 0;
+      p.k = pinos(p, '~CE ~OE ~WE'); p.k.A = seq(p, 'A', 15); p.k.IO = seq(p, 'IO', 8);
     },
     eval(s, p) {
-      const ce = !s.v(p, '~CE'), we = s.v(p, '~WE'), antes = p.last.WE;
+      const k = p.k, ce = !s.r(p, k['~CE']), we = s.r(p, k['~WE']), antes = p.last.WE;
       p.last.WE = we;
       // Gravação: endereço travado na descida de /WE, dado na subida
-      if (ce && antes === 1 && we === 0) p.st.endereco = s.bus(p, 'A', 15);
+      if (ce && antes === 1 && we === 0) p.st.endereco = s.le(p, k.A);
       if (ce && antes === 0 && we === 1 && p.st.endereco !== undefined) {
         if (s.time < p.st.ocupada) s.warnings.push({ t: s.time, msg: p.ref + ': gravação antes de terminar a anterior' });
-        p.st.mem[p.st.endereco] = s.bus(p, 'IO', 8);
+        p.st.mem[p.st.endereco] = s.le(p, k.IO);
         p.st.ocupada = s.time + PC.T_WRITE;
         p.st.endereco = undefined;
       }
-      const en = ce && !s.v(p, '~OE') && we;
-      let d = p.st.mem[s.bus(p, 'A', 15)];
+      const en = ce && !s.r(p, k['~OE']) && we;
+      let d = p.st.mem[s.le(p, k.A)];
       if (en && s.time < p.st.ocupada) {
         // DATA polling: o bit 7 vem invertido até terminar. LER faz isso de
         // propósito; buscar instrução ali seria erro.
@@ -402,20 +449,20 @@ const MODELOS = {
         if (s.valor('IR', 8) !== PC.BY_NAME.LER.op && !s.warnings.some((w) => w.msg === msg)) s.warnings.push({ t: s.time, msg });
         d ^= 0x80;
       }
-      for (let i = 0; i < 8; i++) s.out(p, 'IO' + i, en ? (d >> i) & 1 : null);
+      for (let i = 0; i < 8; i++) s.w(p, k.IO[i], en ? (d >> i) & 1 : null);
     },
   },
   LCD2004: {
-    init(p, s) { p.st.lcd = new PC.HD44780(p.valor, (m) => s.warnings.push({ t: s.time, msg: m })); p.st.lido = null; },
+    init(p, s) { p.st.lcd = new PC.HD44780(p.valor, (m) => s.warnings.push({ t: s.time, msg: m })); p.st.lido = null; p.k = pinos(p, 'RS RW E'); p.k.D = seq(p, 'D', 8); },
     eval(s, p) {
-      const lcd = p.st.lcd, rw = s.v(p, 'RW'), rs = s.v(p, 'RS');
-      const e = s.v(p, 'E'), antes = p.last.E;
+      const k = p.k, lcd = p.st.lcd, rw = s.r(p, k.RW), rs = s.r(p, k.RS);
+      const e = s.r(p, k.E), antes = p.last.E;
       p.last.E = e;
       if (antes === 0 && e === 1 && rw) p.st.lido = lcd.read(rs, s.time, false);
-      if (antes === 1 && e === 0 && !rw) lcd.write(rs, s.bus(p, 'D', 8), s.time, false);
-      const dirige = s.v(p, 'E') && rw && p.st.lido !== null;
-      if (!s.v(p, 'E')) p.st.lido = null;
-      for (let i = 0; i < 8; i++) s.out(p, 'D' + i, dirige ? (p.st.lido >> i) & 1 : null);
+      if (antes === 1 && e === 0 && !rw) lcd.write(rs, s.le(p, k.D), s.time, false);
+      const dirige = e && rw && p.st.lido !== null;
+      if (!e) p.st.lido = null;
+      for (let i = 0; i < 8; i++) s.w(p, k.D[i], dirige ? (p.st.lido >> i) & 1 : null);
     },
   },
 };
@@ -428,4 +475,5 @@ function conteudoPadrao(rom) {
   return { U12: rom.slice(0, 32768), U13: rom.slice(32768), U6: mc.roms[0], U7: mc.roms[1], U17: alu.lo, U18: alu.hi };
 }
 
-module.exports = { Sim, MODELOS, conteudoPadrao };
+if (typeof module !== 'undefined' && module.exports) module.exports = { Sim, MODELOS, conteudoPadrao };
+else self.NETSIM = { Sim, MODELOS, conteudoPadrao };

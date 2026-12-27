@@ -85,12 +85,34 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
 .ref p{margin:0 0 10px}
 .ref pre{background:#111315;border-radius:8px;padding:12px;font-size:13px;line-height:1.5;overflow-x:auto;margin:0 0 12px}
 .ref code{color:var(--warn)}
+.dip{display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);gap:0;margin-top:12px;align-items:stretch}
+.dip .pinos{display:grid;gap:3px;align-content:start}
+.dip .corpo{background:#111315;border:1px solid #3d444c;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px 4px;gap:4px;position:relative}
+.dip .corpo::before{content:"";position:absolute;top:-1px;left:50%;width:18px;height:9px;margin-left:-9px;border:1px solid #3d444c;border-top:0;border-radius:0 0 9px 9px;background:var(--panel)}
+.dip .corpo b{font:700 18px "Space Grotesk",sans-serif}
+.dip .corpo span{font:600 12px "JetBrains Mono",monospace;color:var(--dim)}
+.dip .corpo em{font:400 12px/1.3 Inter,sans-serif;color:var(--warn);font-style:normal}
+.dip .pino{display:grid;grid-template-columns:minmax(0,1fr) 12px 18px 38px;gap:4px;align-items:center;font:12px/1.2 "JetBrains Mono",monospace;height:22px}
+.dip .pinos.dir .pino{grid-template-columns:38px 18px 12px minmax(0,1fr)}
+.dip .pinos:not(.dir) .pino .rede{text-align:right}
+.dip .pinos.dir .pino .nome{text-align:right}
+.dip .rede{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.dip .num{color:#6c737b;text-align:center}
+.dip .nome.sai{color:var(--warn)}
+.nv{width:12px;height:12px;border-radius:50%;display:inline-block}
+.nv.h{background:var(--led);box-shadow:0 0 6px var(--led)}
+.nv.l{background:var(--led-off)}
+.nv.z{border:2px solid #6c737b;background:transparent}
+.nv.n{background:#2c3137}
+.nv.x{background:var(--warn);box-shadow:0 0 6px var(--warn)}
+.legenda{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--dim);margin-top:10px;align-items:center}
+.legenda span{display:flex;gap:5px;align-items:center}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap">
 <h1>PC 74xx mini: emulador</h1>
-<p>Simula ciclo a ciclo o computador de 8 bits de 20 chips: microcódigo em 2 EEPROMs, ALU em outras 2, dois LCDs HD44780 (um é a tela, o outro é a RAM, com os tempos reais de cada comando) e o teclado lido por software. Os avisos mostram o que daria errado no hardware de verdade.</p>
+<p>Simula ciclo a ciclo o computador de 8 bits de 20 chips: microcódigo em 2 EEPROMs, ALU em outras 2, dois LCDs HD44780 (um é a tela, o outro é a RAM, com os tempos reais de cada comando) e o teclado lido por software. Os avisos mostram o que daria errado no hardware de verdade. No modo "Fios e pinos", roda o próprio esquema, CI por CI.</p>
 <div class="bench">
   <div class="card">
     <div class="screens">
@@ -115,6 +137,7 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
         <option value="1">1 Hz</option><option value="10">10 Hz</option><option value="100">100 Hz</option>
         <option value="1000">1 kHz</option><option value="10000" selected>10 kHz</option><option value="20000">20 kHz (máximo)</option><option value="40000">40 kHz (rápido demais)</option>
       </select>
+      <select id="modo" aria-label="Modo de simulação"><option value="rapido">Rápido: instrução a instrução</option><option value="fios">Fios e pinos: CI por CI</option></select>
       <label><input type="checkbox" id="turbo">Turbo (ignora o tempo do LCD)</label>
       <label><input type="checkbox" id="som">Som do buzzer</label>
     </div>
@@ -125,6 +148,13 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
     <div class="stat mono" id="stat"></div>
     <h2 style="margin-top:18px">Avisos de hardware</h2>
     <ul id="warns"></ul>
+    <div id="fios" hidden>
+      <h2 style="margin-top:18px">Fios e pinos</h2>
+      <p class="note" style="margin-top:0">Neste modo o PC é o esquema do KiCad: os 20 CIs e os 2 LCDs, cada um pela tabela do datasheet, ligados pelas 150 redes do netlist. O oscilador vira a cada meio período e os sinais correm de pino em pino; as teclas fecham as chaves da matriz, com os diodos. Um fio trocado no esquema quebraria o programa aqui.</p>
+      <div class="ctl"><select id="chip" aria-label="CI"></select><button id="meio">Meio período</button><span class="mono" id="fase"></span></div>
+      <div class="dip" id="dip"></div>
+      <div class="legenda"><span><i class="nv h"></i>1</span><span><i class="nv l"></i>0</span><span><i class="nv z"></i>saída desligada</span><span><i class="nv x"></i>conflito</span><span><b style="color:var(--warn);font-weight:400" class="mono">nome</b> o CI dirige</span></div>
+    </div>
   </div>
 </div>
 </div></header>
@@ -180,6 +210,7 @@ int dobro(int n) { return n * 2; }</pre>
   </div>
 </div></section>
 <script src="core.js"></script>
+<script src="placa.js"></script>
 <script src="compilador.js"></script>
 <script src="exemplos.js"></script>
 <script src="ui.js"></script>

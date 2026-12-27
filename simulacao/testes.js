@@ -208,6 +208,70 @@ console.log('Controle negativo: BUS0 e BUS1 trocados na saída do 74HC541 (A →
   confere(diverge >= 0, 'o simulador percebe o erro (diverge na instrução ' + diverge + ')');
 }
 
+// ---------- 6. A placa da página do emulador (modo "Fios e pinos") ----------
+console.log('Placa do emulador (modo "Fios e pinos"): o mesmo simulador por trás da página');
+{
+  const { Placa } = require('../emulador/placa.js');
+  const NS = require('./netsim.js');
+  const nova = (rom, random) => {
+    const r = new Uint8Array(65536);
+    r.set(rom);
+    const p = new Placa(netlist, NS, r);
+    p.randomPowerOn = random;
+    p.load(rom, asm.symbols);
+    p.reset();
+    return p;
+  };
+  let menus = 0;
+  const avisos = [];
+  for (let k = 0; k < 8; k++) {
+    const p = nova(asm.rom, true);
+    p.run(30000);
+    if (tela(p.lcd1)[0].includes('PC 74XX MINI')) menus++;
+    avisos.push(...p.warnings.map((w) => w.msg));
+  }
+  confere(menus === 8 && avisos.length === 0, 'ligar com lixo 8 vezes: menu em ' + menus + ', avisos: ' + avisos.slice(0, 3).join('; '));
+  const p = nova(asm.rom, false);
+  const t0 = Date.now();
+  p.run(20000);
+  console.log('  ' + Math.round(20000 / ((Date.now() - t0) / 1000)).toLocaleString('pt-BR') + ' passos/s neste computador');
+  for (const ch of '1') p.pressKey(ch.charCodeAt(0));
+  p.run(20000);
+  for (const ch of '12+30=') p.pressKey(ch.charCodeAt(0));
+  p.run(60000);
+  confere(tela(p.lcd1)[1].startsWith('= 42'), 'Calculadora pela fila de teclas da página (chaves da matriz)  [' + tela(p.lcd1)[1] + ']');
+  confere(p.instructions > 0 && p.bips >= 7 && p.drivers !== undefined && p.pinos('U12').length === 28, 'instruções, cliques, quem dirige o barramento e os 28 pinos da U12');
+
+  // Estrada: compilada, jogada segurando as setas
+  const PCC = require('../emulador/compilador.js');
+  const EX = require('../emulador/exemplos.js');
+  const fonte = fs.readFileSync(path.join(__dirname, '..', 'emulador', 'programas.asm'), 'utf8');
+  const r = PCC.build(fonte, EX.find((x) => x.nome === 'Estrada').codigo, { base: asm, nome: 'Estrada' });
+  const e = nova(r.rom, false);
+  e.run(30000);
+  e.pressKey(String(r.item).charCodeAt(0));
+  e.run(30000);
+  confere(tela(e.lcd1)[0].includes('ESTRADA'), 'Estrada abre  [' + tela(e.lcd1)[0] + ']');
+  e.pressKey(32);
+  e.run(6000);
+  const cel = r.mapa.cnt;
+  const poe = (c, v) => { if (c & 0x80) e.lcd2.ddram[c & 127] = v; else e.lcd2.cgram[c & 63] = v; };
+  poe(cel, 200);                       // fica na reta durante o teste
+  const px0 = e.ramAt(r.mapa.px);
+  e.pressKey(PC.K.LEFT, true);
+  e.run(5500);
+  e.releaseKey(PC.K.LEFT);
+  e.run(1700);
+  const px1 = e.ramAt(r.mapa.px);
+  e.pressKey(PC.K.RIGHT, true);
+  e.run(5500);
+  e.releaseKey(PC.K.RIGHT);
+  e.run(1700);
+  const px2 = e.ramAt(r.mapa.px);
+  confere(px1 < px0 && px2 > px1, 'segurando ← e → o carro anda pela matriz: ' + px0 + ' → ' + px1 + ' → ' + px2 + '  [' + tela(e.lcd1)[3] + ']');
+  confere(e.warnings.length === 0, 'sem conflitos nem avisos: ' + e.warnings.map((w) => w.msg).slice(0, 3).join('; '));
+}
+
 console.log('\n' + ((Date.now() - inicio) / 1000).toFixed(1) + ' s');
 if (falhas) { console.log(falhas + ' falha(s)'); process.exit(1); }
 console.log('Tudo certo');

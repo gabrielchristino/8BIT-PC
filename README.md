@@ -24,7 +24,7 @@ LCD, está no commit `cf52640` desta branch. A Rev. 9 (VGA, 74ACT, PCB) ficou na
 | `emulador/` | Emulador no nível do microcódigo, montador, programas (`programas.asm`), compilador C/JS (`compilador.js`) e exemplos (`exemplos.js`), testes e a página do navegador (`index.html`) |
 | `hardware/` | Pinagens (`pecas.py`), o circuito completo (`projeto.py`), o gerador do KiCad, o verificador e os geradores da montagem |
 | `hardware/kicad/` | Esquema gerado (não edite à mão: mude `projeto.py` e rode `gerar_kicad.py`) |
-| `simulacao/` | Simulador do netlist chip por chip, comparado com o emulador |
+| `simulacao/` | Simulador do netlist chip por chip (`netsim.js`), comparado com o emulador; também roda na página, no modo "Fios e pinos" |
 | `lista/` | Lista de compras com preços por loja |
 | `montagem/` | Guia de montagem: a placa de 20 × 30 cm em 6 etapas com teste, com o teclado (chaves tácteis 12 × 12, montado como teclado feito à mão) e os fios em ângulo reto, todos por baixo (`hardware/definitiva.py`), e o gravador na protoboard (`hardware/montagem.py`); os dois geradores conferem com o esquema |
 | `hardware/REVISAO.md` | Revisão para montagem: o que é conferido automaticamente, o que mudou em 24/12/2026 e o roteiro de teste na bancada, etapa por etapa |
@@ -68,14 +68,17 @@ nada instalado no PC:
      teste dos 144 bytes do LCD de RAM;
    - partida com lixo nos registradores, na RAM e no banco;
    - a IDE digitando um programa, gravando nas duas EEPROMs e rodando com F1;
-   - um fio trocado de propósito, que precisa ser percebido.
+   - um fio trocado de propósito, que precisa ser percebido;
+   - a placa do modo "Fios e pinos" da página (`emulador/placa.js`): partidas
+     com lixo sem avisos, a calculadora pela fila de teclas e a Estrada jogada
+     segurando ← e →.
 
 Os relatórios, o PDF e os SVGs do esquema ficam no artefato `esquema` de
 cada execução.
 
 Para rodar localmente: `node emulador/testes.js`,
 `python hardware/gerar_kicad.py`, `python hardware/verificar.py` e
-`node simulacao/testes.js` (uns 12 minutos). O ERC e o netlist exportado pelo
+`node simulacao/testes.js` (cerca de 1 minuto). O ERC e o netlist exportado pelo
 KiCad só rodam no Actions.
 
 ## Decisões do circuito
@@ -184,6 +187,17 @@ KiCad só rodam no Actions.
   redesenhadas a cada quadro, com listras que descem. No emulador, segurar
   uma tecla do seu teclado a mantém apertada no PC até soltar, como no
   teclado de verdade.
+- **Fios e pinos** (seletor de modo na página): em vez do emulador rápido,
+  roda o próprio esquema do KiCad. Os 20 CIs e os 2 LCDs são simulados pela
+  tabela do datasheet (`simulacao/netsim.js`), ligados pelas 150 redes de
+  `hardware/projeto.json`; o oscilador vira a cada meio período, as teclas
+  fecham as chaves da matriz (com os diodos) e o buzzer, os registradores e o
+  barramento são lidos dos fios. Um painel mostra qualquer CI como um DIP
+  visto de cima, com o nível de cada pino, a rede ligada nele e quem está
+  dirigindo; "Meio período" avança o oscilador meio ciclo. Roda a uns 60 mil
+  passos/s num computador comum, então os jogos andam no tempo da placa
+  (10 a 20 kHz). As EEPROMs são as mesmas do modo rápido: o que se compila
+  ou grava na IDE vale nos dois.
   Para o PC de verdade, "Baixar programa.bin e usuario.bin" entrega as duas
   EEPROMs de programa como estão no emulador, para o gravador. Recompilar
   com o mesmo nome substitui o programa; apagar na IDE libera só o primeiro

@@ -7,7 +7,7 @@
 'use strict';
 {
   const CORES = { vermelho: '#e5484d', preto: '#111111', amarelo: '#f5d90a', laranja: '#f76b15', verde: '#30a46c', azul: '#3e8ef7' };
-  const PECA = { R: '#d8c29a', C: '#d9a441', CP: '#2b4c8c', R_POT: '#3e7fd6', R_NET9: '#1c1c1c', SW: '#444', SW_SPDT: '#444', BORNE2: '#2f8f4e' };
+  const PECA = { R: '#d8c29a', C: '#d9a441', CP: '#2b4c8c', R_POT: '#3e7fd6', R_NET9: '#1c1c1c', SW: '#444', SW_SPDT: '#444', BORNE2: '#2f8f4e', Q_NPN: '#202020' };
   const M = 2.2;          // margem em furos
   const NIVEIS = 6;       // brilhos diferentes (os fios são desenhados em lotes por cor e brilho)
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -116,7 +116,7 @@
           g.fillText(p.tipo, x0 + ww / 2, y0 + hh / 2 + s * 0.6);
         } else if (p.forma === 'barra') {
           g.fillStyle = '#111'; g.strokeStyle = '#666';
-          g.beginPath(); g.rect(X(x) - s / 2, Y(y) - s / 2, w * s + s, s); g.fill(); g.stroke();
+          g.beginPath(); g.rect(X(x) - s / 2, Y(y) - s / 2, w * s + s, h * s + s); g.fill(); g.stroke();
         } else if (p.forma === 'tecla') {
           const [cx, cy] = p.centro;
           g.fillStyle = 'rgba(233,228,214,0.16)';

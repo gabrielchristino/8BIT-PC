@@ -134,10 +134,10 @@ def construir():
         "2D": "QA", "2CLK": "CLK", "2~PRE": VCC, "2~CLR": "RESET_N", "2Q": "QB", "2~Q": "QB_N",
     })
     # Pulsos só na fase S1 (QA = 1, QB = 0): código P2 P1 P0 = 1 E, 2 E do LCD de RAM,
-    # 3 /WE da EEPROM, 4 L, 5 teclado, 6 buzzer
+    # 3 /WE da EEPROM, 4 L, 5 teclado, 6 buzzer, 7 E da tela gráfica (opcional)
     chip("U3", "74HCT138", pl, **{
         "A": "P0", "B": "P1", "C": "P2", "G1": "QA", "~G2A": "QB", "~G2B": GND,
-        "Y0": None, "Y1": "E_N", "Y2": "E2_N", "Y3": "RWE_N", "Y4": "LCLK", "Y5": "KO_N", "Y6": "BZ_N", "Y7": None,
+        "Y0": None, "Y1": "E_N", "Y2": "E2_N", "Y3": "RWE_N", "Y4": "LCLK", "Y5": "KO_N", "Y6": "BZ_N", "Y7": "E3_N",
     })
     # Disco piezo (buzzer passivo): cada BIP é um pulso no Y6 (um clique); num
     # laço vira um tom. O resistor limita a corrente de carga do piezo na saída do 138.
@@ -191,6 +191,15 @@ def construir():
           **{f"D{i}": f"BUS{i}" for i in range(8)}, **{"LED+": "BL", "LED-": GND})
     d.add("RV2", "R_POT", pl, "10k", **{"1": VCC, "W": "V0", "3": GND})
     d.add("R5", "R", pl, "47", **{"1": VCC, "2": "BL"})
+    # Tela gráfica opcional (ST7920 128x64): mesmos RS, RW e dados da LCD principal; o E vem
+    # do Y7 do 74HCT138 (ativo em baixo), invertido por um transistor (as 6 portas do 74HC14
+    # estão em uso). Sem a tela no conector, nada muda.
+    d.add("Q1", "Q_NPN", pl, "BC547", C="LCD3_E", B="Q1_B", E=GND)
+    d.add("R8", "R", pl, "10k", **{"1": "E3_N", "2": "Q1_B"})
+    d.add("R9", "R", pl, "10k", **{"1": VCC, "2": "LCD3_E"})
+    d.add("LCD3", "LCD12864", pl, "LCD 128x64 ST7920 (opcional)", RS="IR0", RW="IR1", E="LCD3_E",
+          **{f"D{i}": f"BUS{i}" for i in range(8)}, PSB=VCC, NC=None, V0=None, VOUT=None,
+          **{"~RST": "RESET_N", "LED+": VCC, "LED-": GND})
     d.add("J1", "BORNE2", pl, "5V", **{"+": VCC, "-": GND})
     d.add("C_BULK", "CP", pl, "470uF", **{"+": VCC, "-": GND})
 

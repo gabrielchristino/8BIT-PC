@@ -5,6 +5,7 @@ self.LISTA = {
   lojas: {
     mult: { nome: 'Mult Comercial', site: 'https://www.multcomercial.com.br/' },
     proesi: { nome: 'Proesi', site: 'https://proesi.com.br/', obs: 'pedido mínimo de R$ 50' },
+    ml: { nome: 'Mercado Livre (segunda compra: tela gráfica)', site: 'https://www.mercadolivre.com.br/', obs: 'a Mult não tem o ST7920 (só o Winstar com KS0108, e indisponível)' },
     outros: { nome: 'Shopee ou loja de materiais', site: '' },
   },
   itens: [
@@ -49,7 +50,7 @@ self.LISTA = {
     ['mult', 'passivos', 'Capacitor eletrolítico 10 µF 25 V', 2, 0.27, 'reset'],
     ['mult', 'passivos', 'Capacitor poliéster 10 nF 63 V', 2, 0.41, 'oscilador do relógio'],
     ['mult', 'passivos', 'Rede resistiva 9 pinos 10 kΩ', 3, 2.25, 'pull-ups do barramento (RN1) e das linhas do microcódigo que vão a chips HC (RN2), e 1 de reserva'],
-    ['mult', 'passivos', 'Resistor 1/4 W (10 kΩ ×4, 100 kΩ ×2, 3,3 kΩ ×2, 47 Ω ×2)', 10, 0.05, 'relógio, botões, reset e luz dos LCDs'],
+    ['mult', 'passivos', 'Resistor 1/4 W (10 kΩ ×4, 100 kΩ ×2, 3,3 kΩ ×2, 47 Ω ×2)', 10, 0.05, 'relógio, botões, reset e luz dos LCDs; os 2 de 10 kΩ que sobravam viram R8 e R9 da tela gráfica'],
     ['mult', 'passivos', 'Trimpot vertical mini 10 kΩ', 1, 3.24, 'contraste de um LCD (a Mult só tinha 1)'],
     ['mult', 'passivos', 'Trimpot 3296W 10 kΩ (25 voltas)', 1, 2.34, 'contraste do outro LCD; pinos em linha, cabe na furação'],
     ['mult', 'passivos', 'Trimpot vertical mini 100 kΩ', 1, 1.80, 'velocidade do relógio (não havia o de 100 kΩ com botão; gira com chave de fenda ou um botão impresso em 3D)'],
@@ -64,7 +65,11 @@ self.LISTA = {
     ['proesi', 'telas', 'LCD 20×4 2004A azul', 1, 65.82, 'a tela'],
     ['proesi', 'telas', 'LCD 20×4 2004A verde', 1, 63.39, 'a RAM: 80 bytes na tela e 64 nas figuras (CGRAM)'],
     ['proesi', 'chips', '74HCT377 (registrador de 8 bits)', 4, 1.41, 'IR, banco, A e flags; HCT (a EEPROM comanda). A Mult só tinha 1 (a reserva)'],
-    // ---- Mercado Livre ----
+    // ---- Mercado Livre: tela gráfica (segunda compra, 27/12/2026) ----
+    ['ml', 'grafica', 'Display LCD gráfico 128×64 com ST7920 (12864B, 20 pinos, azul)', 1, 50.99, 'a tela gráfica opcional; no anúncio tem de estar escrito ST7920 ou ter o pino 15 marcado PSB. O HG1286416-B não serve (é KS0108)'],
+    ['ml', 'grafica', 'Transistor NPN BC547 (ou BC548, 2N3904, BC337)', 2, 0.50, 'Q1: inverte o pulso Y7 do 74HCT138 para o E da tela (e 1 de reserva); costuma vir em pacote de 10', true],
+    ['ml', 'grafica', 'Kit 40 jumpers fêmea-fêmea 20 cm', 1, 12.00, 'os 20 fios da barra J_LCD3 até a tela (dos 40 da primeira compra, as duas LCDs usam 32)', true],
+    ['ml', 'grafica', 'Barra de pinos macho 1×40', 1, 3.00, '20 na placa (J_LCD3) e 20 na tela, se ela vier sem; sobram 16 da primeira compra', true],
     // ---- Outros ----
     // Fio rígido: cabo de rede CAT5e sólido (uns 5 m = 40 m de fio em 8 cores; a placa usa uns 27 m), que você já tem.
   ],

@@ -23,6 +23,14 @@ class Sim {
     this.freq = opts.freq || 10000;
     this.random = !!opts.random;
     this.parts = netlist.pecas.map((p) => this.criarPeca(p, conteudo));
+    // Transistor: a base é ligada por um resistor; o modelo lê direto a rede do outro lado dele
+    for (const q of this.parts) {
+      if (q.tipo !== 'Q_NPN') continue;
+      const b = q.net[q.pin.B];
+      const r = this.parts.find((p) => p.tipo === 'R' && (p.net[1] === b || p.net[2] === b));
+      q.net.BX = r ? (r.net[1] === b ? r.net[2] : r.net[1]) : -1;
+      q.pinTipo.BX = 'input';
+    }
     const n = this.netName.length;
     this.val = new Uint8Array(n);
     this.val[1] = 1;
@@ -450,6 +458,24 @@ const MODELOS = {
         d ^= 0x80;
       }
       for (let i = 0; i < 8; i++) s.w(p, k.IO[i], en ? (d >> i) & 1 : null);
+    },
+  },
+  // NPN em emissor comum: base em 1 (pelo resistor) → coletor em 0; senão solto (pull-up)
+  Q_NPN: {
+    init(p) { p.k = { c: p.pin.C }; },
+    eval(s, p) { s.w(p, p.k.c, s.r(p, 'BX') ? 0 : null); },
+  },
+  LCD12864: {
+    init(p, s) { p.st.lcd = new PC.ST7920(p.valor, (m) => s.warnings.push({ t: s.time, msg: m })); p.st.lido = null; p.k = pinos(p, 'RS RW E'); p.k.D = seq(p, 'D', 8); },
+    eval(s, p) {
+      const k = p.k, lcd = p.st.lcd, rw = s.r(p, k.RW), rs = s.r(p, k.RS);
+      const e = s.r(p, k.E), antes = p.last.E;
+      p.last.E = e;
+      if (antes === 0 && e === 1 && rw) p.st.lido = lcd.read(rs, s.time, false);
+      if (antes === 1 && e === 0 && !rw) lcd.write(rs, s.le(p, k.D), s.time, false);
+      const dirige = e && rw && p.st.lido !== null;
+      if (!e) p.st.lido = null;
+      for (let i = 0; i < 8; i++) s.w(p, k.D[i], dirige ? (p.st.lido >> i) & 1 : null);
     },
   },
   LCD2004: {

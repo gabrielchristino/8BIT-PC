@@ -922,6 +922,112 @@
     ]
    ]
   },
+  "LCD12864": {
+   "familia": "TTL_IN",
+   "colunas": 0,
+   "pinos": [
+    [
+     1,
+     "VSS",
+     "power_in"
+    ],
+    [
+     2,
+     "VDD",
+     "power_in"
+    ],
+    [
+     3,
+     "V0",
+     "passive"
+    ],
+    [
+     4,
+     "RS",
+     "input"
+    ],
+    [
+     5,
+     "RW",
+     "input"
+    ],
+    [
+     6,
+     "E",
+     "input"
+    ],
+    [
+     7,
+     "D0",
+     "bidirectional"
+    ],
+    [
+     8,
+     "D1",
+     "bidirectional"
+    ],
+    [
+     9,
+     "D2",
+     "bidirectional"
+    ],
+    [
+     10,
+     "D3",
+     "bidirectional"
+    ],
+    [
+     11,
+     "D4",
+     "bidirectional"
+    ],
+    [
+     12,
+     "D5",
+     "bidirectional"
+    ],
+    [
+     13,
+     "D6",
+     "bidirectional"
+    ],
+    [
+     14,
+     "D7",
+     "bidirectional"
+    ],
+    [
+     15,
+     "PSB",
+     "input"
+    ],
+    [
+     16,
+     "NC",
+     "passive"
+    ],
+    [
+     17,
+     "~RST",
+     "input"
+    ],
+    [
+     18,
+     "VOUT",
+     "passive"
+    ],
+    [
+     19,
+     "LED+",
+     "passive"
+    ],
+    [
+     20,
+     "LED-",
+     "passive"
+    ]
+   ]
+  },
   "LCD2004": {
    "familia": "TTL_IN",
    "colunas": 0,
@@ -1004,6 +1110,27 @@
     [
      16,
      "LED-",
+     "passive"
+    ]
+   ]
+  },
+  "Q_NPN": {
+   "familia": "",
+   "colunas": 0,
+   "pinos": [
+    [
+     1,
+     "C",
+     "open_collector"
+    ],
+    [
+     2,
+     "B",
+     "passive"
+    ],
+    [
+     3,
+     "E",
      "passive"
     ]
    ]
@@ -1469,7 +1596,7 @@
     "4": "QB",
     "5": "GND",
     "6": "QA",
-    "7": null,
+    "7": "E3_N",
     "8": "GND",
     "9": "BZ_N",
     "10": "KO_N",
@@ -1988,6 +2115,65 @@
    "redes": {
     "1": "+5V",
     "2": "BL"
+   }
+  },
+  {
+   "ref": "Q1",
+   "peca": "Q_NPN",
+   "placa": "PC_ROM",
+   "valor": "BC547",
+   "redes": {
+    "1": "LCD3_E",
+    "2": "Q1_B",
+    "3": "GND"
+   }
+  },
+  {
+   "ref": "R8",
+   "peca": "R",
+   "placa": "PC_ROM",
+   "valor": "10k",
+   "redes": {
+    "1": "E3_N",
+    "2": "Q1_B"
+   }
+  },
+  {
+   "ref": "R9",
+   "peca": "R",
+   "placa": "PC_ROM",
+   "valor": "10k",
+   "redes": {
+    "1": "+5V",
+    "2": "LCD3_E"
+   }
+  },
+  {
+   "ref": "LCD3",
+   "peca": "LCD12864",
+   "placa": "PC_ROM",
+   "valor": "LCD 128x64 ST7920 (opcional)",
+   "redes": {
+    "1": "GND",
+    "2": "+5V",
+    "3": null,
+    "4": "IR0",
+    "5": "IR1",
+    "6": "LCD3_E",
+    "7": "BUS0",
+    "8": "BUS1",
+    "9": "BUS2",
+    "10": "BUS3",
+    "11": "BUS4",
+    "12": "BUS5",
+    "13": "BUS6",
+    "14": "BUS7",
+    "15": "+5V",
+    "16": null,
+    "17": "RESET_N",
+    "18": null,
+    "19": "+5V",
+    "20": "GND"
    }
   },
   {

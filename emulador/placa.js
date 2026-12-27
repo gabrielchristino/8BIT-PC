@@ -25,7 +25,7 @@
   }));
 
   // Nome de quem dirige o barramento, como no emulador rápido
-  const NO_BARRAMENTO = { U12: 'ROM', U13: 'ROM nova', U15: 'A', U9: 'L', U14: 'B', LCD1: 'LCD', LCD2: 'LCD de RAM' };
+  const NO_BARRAMENTO = { U12: 'ROM', U13: 'ROM nova', U15: 'A', U9: 'L', U14: 'B', LCD1: 'LCD', LCD2: 'LCD de RAM', LCD3: 'Tela gráfica' };
 
   // O que cada CI faz, para a vista de pinos
   const FUNCAO = {
@@ -35,7 +35,7 @@
     U10: 'Contador de programa, bits 0 a 3', U11: 'Contador de programa, bits 4 a 7',
     U12: 'EEPROM de programa (sistema)', U13: 'EEPROM nova (bancos 128 a 255)', U14: 'Registrador B',
     U15: 'A → barramento', U16: 'Linhas do teclado', U17: 'ALU, metade baixa', U18: 'ALU, metade alta',
-    U19: 'Registrador A', U20: 'Flags C e Z', LCD1: 'LCD da tela', LCD2: 'LCD de RAM',
+    U19: 'Registrador A', U20: 'Flags C e Z', LCD1: 'LCD da tela', LCD2: 'LCD de RAM', LCD3: 'Tela gráfica ST7920 (opcional)',
   };
 
   class Placa {
@@ -99,6 +99,7 @@
       s.warnings.length = 0;
       this.lcd1 = s.lcd(1);
       this.lcd2 = s.lcd(2);
+      this.lcd3 = s.parts.some((p) => p.ref === 'LCD3') ? s.lcd(3) : null;
       this.passoAntes = this.step;
       this.bipsSim = s.bips || 0;
       this.soma = new Float32Array(s.netName.length);

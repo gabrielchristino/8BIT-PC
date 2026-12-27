@@ -12,6 +12,10 @@
 //   Prontas: cls(), print("texto", x, ...), putc(c), cursor(linha, coluna),
 //   key(), waitkey(), beep(), tone(periodo, vezes), delay(n), rnd(), exit()
 //   Teclas: ESC, ENTER, BS, LEFT, RIGHT, UP, DOWN, F1..F10
+//   Tela gráfica (ST7920, 128x64): gcls() liga e apaga; gpos(coluna 0-7, y 0-63)
+//   e gbyte(b) escrevem 8 pixels de uma vez (dois gbyte por coluna de 16);
+//   pixel(x, y) acende um ponto; gcursor(linha 0-3, coluna 0-15), gprint(...)
+//   e gputc(c) escrevem no texto da tela gráfica (16x4, por cima do desenho).
 // Não há recursão (cada função tem as suas células fixas na RAM).
 (function (root) {
   const PC = root.PC || (typeof require !== 'undefined' ? require('./core.js') : null);
@@ -295,7 +299,8 @@
 
   const TECLAS = { ESC: 0x1B, ENTER: 0x0D, BS: 0x08, LEFT: 0x1C, RIGHT: 0x1D, UP: 0x1E, DOWN: 0x1F, CLEAR: 0x0C };
   for (let i = 1; i <= 10; i++) TECLAS['F' + i] = 0x80 + i;
-  const PRONTAS = { cls: 0, print: -1, putc: 1, cursor: 2, key: 0, waitkey: 0, beep: 0, tone: 2, delay: 1, rnd: 0, exit: 0, lcd: 1, pressed: 1 };
+  const PRONTAS = { cls: 0, print: -1, putc: 1, cursor: 2, key: 0, waitkey: 0, beep: 0, tone: 2, delay: 1, rnd: 0, exit: 0, lcd: 1, pressed: 1,
+    gcls: 0, gpos: 2, gbyte: 1, pixel: 2, gcursor: 2, gprint: -1, gputc: 1 };
   const ROW = [0x00, 0x40, 0x14, 0x54];
   const h2 = (v) => '0x' + (v & 255).toString(16).toUpperCase().padStart(2, '0');
   // letra visível entre aspas (fica legível no assembly), senão o número
@@ -327,8 +332,9 @@
       // usada uma vez só (contado numa primeira passada): vai direto no lugar
       const dentro = !!usos && usos[nome] === 1;
       const h = { nome, dentro, label: 'cc_h_' + nome, ret: dentro ? null : mem.fundo(2, 0), cel: {} };
-      const n = { pn: ['v', 'c', 'd'], mul: ['a', 'b', 'r', 'n'], div: ['a', 'b', 'q'], cur: ['l', 'c', 't'], tone: ['p', 'n'], delay: ['n'] }[nome];
+      const n = { pn: ['v', 'c', 'd'], pn3: ['v', 'c', 'd'], gcl: [], gp: ['c', 'y'], px: ['x', 'y', 'k', 'm'], mul: ['a', 'b', 'r', 'n'], div: ['a', 'b', 'q'], cur: ['l', 'c', 't'], tone: ['p', 'n'], delay: ['n'] }[nome];
       n.forEach((c) => { h.cel[c] = mem.fundo(1, 0); });
+      if (nome === 'px') { const b = mem.fundo(2, 0); h.cel.hi = b; h.cel.lo = b + 1; }   // duas células seguidas: IN3 avança o ponteiro
       helpers[nome] = h;
       return h;
     }
@@ -689,6 +695,59 @@
             return;
           }
           case 'exit': emit('LJMP', 'menu'); return;
+          case 'gcls': usa(helper('gcl')); return;
+          case 'gbyte': {
+            const c = cte(e.args[0]);
+            if (c !== null) emit('PRT3', h2(c)); else { valor(e.args[0], d); emit('OUT3'); }
+            return;
+          }
+          case 'gpos': {
+            const c = cte(e.args[0]), y = cte(e.args[1]);
+            if (c !== null && y !== null) {
+              if (c > 7 || y > 63) throw new Erro('gpos(coluna 0-7, y 0-63)', e.line);
+              emit('CMD3', 0x36); emit('CMD3', h2(0x80 | (y & 31))); emit('CMD3', h2(0x80 | (c + (y & 32 ? 8 : 0))));
+              return;
+            }
+            const h = helper('gp');
+            dois(e.args[0], e.args[1], h.cel.c, h.cel.y, d);
+            usa(h);
+            return;
+          }
+          case 'pixel': {
+            const h = helper('px');
+            dois(e.args[0], e.args[1], h.cel.x, h.cel.y, d);
+            usa(h);
+            return;
+          }
+          case 'gcursor': {
+            const l = cte(e.args[0]), c = cte(e.args[1]);
+            if (l === null || l > 3) throw new Erro('gcursor(linha fixa 0-3, coluna 0-15)', e.line);
+            emit('CMD3', 0x30);
+            if (c !== null) {
+              if (c > 15) throw new Erro('gcursor(linha 0-3, coluna 0-15)', e.line);
+              emit('CMD3', h2(0x80 | (PC.ROW3[l] + (c >> 1))));
+              if (c & 1) emit('PRT3', 0x20);   // o ST7920 começa nas colunas pares: um espaço antes
+              return;
+            }
+            valor(e.args[1], d); emit('SHR'); emit('ADI', h2(0x80 | PC.ROW3[l])); emit('OUTC3');
+            return;
+          }
+          case 'gprint':
+            for (const a of e.args) {
+              if (a.k === 'str') { a.v.forEach((ch) => emit('PRT3', letra(ch))); continue; }
+              const c = cte(a);
+              if (c !== null) { String(c).split('').forEach((ch) => emit('PRT3', "'" + ch + "'")); continue; }
+              const h = helper('pn3');
+              valor(a, d);
+              emit('STA', h2(h.cel.v));
+              usa(h);
+            }
+            return;
+          case 'gputc': {
+            const c = cte(e.args[0]);
+            if (c !== null) emit('PRT3', letra(c)); else { valor(e.args[0], d); emit('OUT3'); }
+            return;
+          }
         }
       }
       const f = funcs[nome];
@@ -916,16 +975,44 @@
       const nome = h.nome, c = (k) => h2(h.cel[k]);
       const a = (m, ...x) => emit(m, ...x);
       const l = () => L(nome);
-      if (nome === 'pn') {          // número em decimal, sem zeros à esquerda
+      if (nome === 'pn' || nome === 'pn3') {   // número em decimal, sem zeros à esquerda
+        const OUT = nome === 'pn' ? 'OUT' : 'OUT3';
         const l1 = l(), l2 = l(), l3 = l(), l4 = l(), l5 = l(), l6 = l(), l7 = l();
         a('LDI', 0); a('STA', c('c'));
         label(l1); a('LDA', c('v')); a('CPI', 100); a('JNC', l2); a('SUI', 100); a('STA', c('v')); a('LDA', c('c')); a('ADI', 1); a('STA', c('c')); a('JMP', l1);
         label(l2); a('LDI', 0); a('STA', c('d'));
         label(l3); a('LDA', c('v')); a('CPI', 10); a('JNC', l4); a('SUI', 10); a('STA', c('v')); a('LDA', c('d')); a('ADI', 1); a('STA', c('d')); a('JMP', l3);
-        label(l4); a('LDA', c('c')); a('CPI', 0); a('JZ', l5); a('ADI', 0x30); a('OUT'); a('LDA', c('d')); a('JMP', l6);
+        label(l4); a('LDA', c('c')); a('CPI', 0); a('JZ', l5); a('ADI', 0x30); a(OUT); a('LDA', c('d')); a('JMP', l6);
         label(l5); a('LDA', c('d')); a('CPI', 0); a('JZ', l7);
-        label(l6); a('ADI', 0x30); a('OUT');
-        label(l7); a('LDA', c('v')); a('ADI', 0x30); a('OUT');
+        label(l6); a('ADI', 0x30); a(OUT);
+        label(l7); a('LDA', c('v')); a('ADI', 0x30); a(OUT);
+      } else if (nome === 'gcl') {  // liga a tela gráfica e apaga o texto e os 1024 bytes de pixels
+        const w = l(), lp = l();
+        a('CMD3', 0x30); a('CMD3', 0x0C); a('CMD3', 1);
+        a('LDI', 12); label(w); a('SUI', 1); a('JNZ', w);            // apagar o texto leva 1,6 ms
+        a('CMD3', 0x34); a('CMD3', 0x36);
+        a('LDI', 0x80);                                              // A = endereço vertical (0x80-0x9F)
+        label(lp); a('OUTC3'); a('CMD3', 0x80);
+        for (let i = 0; i < 32; i++) a('PRT3', 0);                   // 16 palavras: metade de cima e de baixo
+        a('ADI', 1); a('CPI', 0xA0); a('JNZ', lp);
+      } else if (nome === 'gp') {   // gpos com valores calculados
+        a('CMD3', 0x36);
+        a('LDA', c('y')); a('ANI', 31); a('ORI', 0x80); a('OUTC3');
+        a('LDA', c('y')); a('ANI', 32); a('SHR'); a('SHR'); a('ADD', c('c')); a('ORI', 0x80); a('OUTC3');
+      } else if (nome === 'px') {   // pixel(x, y): lê a palavra de 16 pontos, acende um e grava de volta
+        const lp = l(), ok = l(), baixo = l(), grava = l();
+        a('CMD3', 0x36);
+        a('LDA', c('y')); a('ANI', 32); a('SHR'); a('SHR'); a('STA', c('k'));
+        a('LDA', c('x')); a('SHR'); a('SHR'); a('SHR'); a('SHR'); a('ADD', c('k')); a('ORI', 0x80); a('STA', c('k'));   // k = horizontal
+        a('LDA', c('y')); a('ANI', 31); a('ORI', 0x80); a('STA', c('y')); a('OUTC3'); a('LDA', c('k')); a('OUTC3');
+        a('PTRI', c('hi')); a('IN3'); a('PTRI', c('hi')); a('IN3'); a('IN3');   // a primeira leitura é falsa
+        a('LDI', 0x80); a('STA', c('m')); a('LDA', c('x')); a('ANI', 15); a('STA', c('x'));
+        label(lp); a('LDA', c('x')); a('ANI', 7); a('JZ', ok); a('LDA', c('x')); a('SUI', 1); a('STA', c('x'));
+        a('LDA', c('m')); a('SHR'); a('STA', c('m')); a('JMP', lp);
+        label(ok); a('LDA', c('x')); a('ANI', 8); a('JNZ', baixo);
+        a('LDA', c('hi')); a('OR', c('m')); a('STA', c('hi')); a('JMP', grava);
+        label(baixo); a('LDA', c('lo')); a('OR', c('m')); a('STA', c('lo'));
+        label(grava); a('LDA', c('y')); a('OUTC3'); a('LDA', c('k')); a('OUTC3'); a('LDA', c('hi')); a('OUT3'); a('LDA', c('lo')); a('OUT3');
       } else if (nome === 'mul') {  // r = a × b, oito somas com deslocamento
         const lp = l(), sk = l();
         a('LDI', 0); a('STA', c('r')); a('LDI', 8); a('STA', c('n'));
@@ -1031,7 +1118,7 @@
   // Supõe o que o gerador faz: C só é lido logo depois de quem o calculou.
   const MUDA_A_Z = new Set(['ADD', 'ADC', 'SUB', 'SBC', 'XOR', 'AND', 'OR', 'ADI', 'ACI', 'SUI', 'SCI', 'XRI', 'ANI', 'ORI', 'ASL', 'ROL', 'SHR', 'ROR', 'NOT']);
   const CARREGA = new Set(['LDN', 'KEY', 'STAT1', 'STAT2', 'IN1']);       // A muda, flags ficam
-  const NEUTRAS = new Set(['OUT', 'OUTC', 'PRT', 'CMD1', 'BIP', 'PTR', 'PTRI', 'PTRM', 'NOP', 'STN', 'JZ', 'JNZ', 'JC', 'JNC']);
+  const NEUTRAS = new Set(['OUT', 'OUTC', 'PRT', 'CMD1', 'OUT3', 'OUTC3', 'PRT3', 'CMD3', 'BIP', 'PTR', 'PTRI', 'PTRM', 'NOP', 'STN', 'JZ', 'JNZ', 'JC', 'JNC']);
   const num = (s) => (/^(0x[0-9a-f]+|\d+)$/i.test(s) ? String(Number(s) & 255) : s);
   const assina = (c) => c.map((it) => (it.lab ? it.lab + ':' : it.m + ' ' + it.a.join(','))).join(';');
   function otimiza(code, fixos) {

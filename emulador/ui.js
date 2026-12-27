@@ -26,6 +26,28 @@
     { c: setupCanvas($('lcd1')), n: 1, bg: css.getPropertyValue('--lcd1').trim(), on: css.getPropertyValue('--lcd1-on').trim(), off: 'rgba(255,255,255,0.08)' },
     { c: setupCanvas($('lcd2')), n: 2, bg: css.getPropertyValue('--lcd2').trim(), on: css.getPropertyValue('--lcd2-on').trim(), off: 'rgba(0,0,0,0.07)' },
   ];
+  // Tela gráfica: 128x64 pontos, redesenhada só quando muda
+  const G = 4, gcv = $('lcd3'), gctx = gcv.getContext('2d');
+  gcv.width = 128 * G + 16; gcv.height = 64 * G + 16;
+  const gimg = gctx.createImageData(128 * G, 64 * G), gpx = new Uint8Array(8192);
+  const cor = (s) => { const n = parseInt(s.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const GBG = cor('#1f3fd8'), GON = cor('#f4f7ff'), GOFF = [40, 72, 225];
+  let gVisto = null;
+  function drawGrafica() {
+    const l = m.lcd3;
+    if (!l) { gctx.fillStyle = '#0c0d0f'; gctx.fillRect(0, 0, gcv.width, gcv.height); gVisto = null; return; }
+    if (gVisto === l && !l.mudou) return;
+    gVisto = l; l.mudou = 0;
+    l.pixels(gpx);
+    const d = gimg.data, W = 128 * G;
+    for (let y = 0; y < 64 * G; y++) for (let x = 0; x < W; x++) {
+      const gap = (x % G === G - 1) || (y % G === G - 1);
+      const c = gap ? GBG : gpx[(y / G | 0) * 128 + (x / G | 0)] ? GON : GOFF, i = (y * W + x) * 4;
+      d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+    }
+    gctx.fillStyle = '#1f3fd8'; gctx.fillRect(0, 0, gcv.width, gcv.height);
+    gctx.putImageData(gimg, 8, 8);
+  }
   function drawLcd(v) {
     const { ctx, w, h } = v.c, lcd = v.n === 1 ? m.lcd1 : m.lcd2;
     ctx.fillStyle = v.bg;
@@ -214,6 +236,7 @@
   }
   function render() {
     look.forEach(drawLcd);
+    drawGrafica();
     drawRam();
     updatePanels();
     updateWarns();

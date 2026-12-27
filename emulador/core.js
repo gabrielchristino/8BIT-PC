@@ -42,10 +42,11 @@
     ['RS2', 'RS do LCD de RAM (0 = comando/ponteiro, 1 = dado)'],
     ['RW2', 'RW do LCD de RAM (1 = leitura)'],
     ['BZ', 'Pulso do buzzer (um clique)'],
+    ['E3', 'Pulso de enable da tela gráfica ST7920 (RS = IR0, RW = IR1), saída Y7 do 74HCT138'],
   ];
   const S = {};
   SIGNALS.forEach(([n], i) => { S[n] = 1 << i; });
-  const PULSES = ['E', 'E2', 'WR', 'LI', 'KO', 'BZ'];   // códigos 1 a 6 no 74HCT138
+  const PULSES = ['E', 'E2', 'WR', 'LI', 'KO', 'BZ', 'E3'];   // códigos 1 a 7 no 74HCT138
 
   function sig(list) {
     return list.split(/\s+/).filter(Boolean).reduce((acc, n) => {
@@ -222,6 +223,14 @@
   I(0x35, 'PRT', ['n'], ['RO E CE SR'], 'Escreve o caractere n no LCD');
   I(0x36, 'LJMP', ['b', 'a'], ['RO BI CE', 'RO J', 'BO BK SR'], 'Salta para outro banco (usa B)');
   I(0x37, 'CALL', ['a'], ['RO BI CE', 'LI', 'BO J SR'], 'Chama sub-rotina (1 nível; usa B)');
+  // Tela gráfica ST7920 (128x64), no pulso E3. Como na LCD principal, RS = IR0 e RW = IR1.
+  // A leitura vai para a RAM (por B): os opcodes livres com RW = 1 não têm a operação PASS da ALU.
+  I(0x38, 'OUTC3', [], ['AO E3 SR'], 'Envia A como comando à tela gráfica');
+  I(0x39, 'OUT3', [], ['AO E3 SR'], 'Escreve A na tela gráfica (letra ou 8 pixels)');
+  I(0x3A, 'STAT3', [], ['E3 BI', 'BO ' + DW + ' SR'], 'RAM[ponteiro] ← ocupado (bit 7) e endereço da tela gráfica; ponteiro avança');
+  I(0x3B, 'IN3', [], ['E3 BI', 'BO ' + DW + ' SR'], 'RAM[ponteiro] ← byte lido da tela gráfica; ponteiro avança');
+  I(0x3C, 'CMD3', ['n'], ['RO E3 CE SR'], 'Envia o comando n à tela gráfica');
+  I(0x3D, 'PRT3', ['n'], ['RO E3 CE SR'], 'Escreve n na tela gráfica (letra ou 8 pixels)');
   I(0x3E, 'STAT1', [], ['E BI', 'BO AI SR'], 'A ← ocupado (bit 7) e posição do cursor do LCD');
   I(0x3F, 'IN1', [], ['E BI', 'BO AI SR'], 'A ← caractere sob o cursor do LCD; cursor avança');
 
@@ -232,7 +241,7 @@
     const opn = ALU_OPS[ins.op & 15];
     if (all.some((s) => /\bAI\b/.test(s))) {
       const loads = all.filter((s) => /\bAI\b/.test(s));
-      const fromBus = loads.some((s) => /\b(RO|BO|KO|LO|E|RW2)\b/.test(s));
+      const fromBus = loads.some((s) => /\b(RO|BO|KO|LO|E|E3|RW2)\b/.test(s));
       if (ins.m === 'HLT') { if (opn !== 'DECB') throw new Error('HLT precisa da operação DECB'); }
       else if (fromBus && UNARY.has(opn)) throw new Error(ins.m + ': operação ' + opn + ' ignora o barramento');
       else if (!fromBus && !UNARY.has(opn)) throw new Error(ins.m + ': operação ' + opn + ' sem barramento');
@@ -241,6 +250,10 @@
       const rw = (ins.op >> 1) & 1;
       const reads = all.some((s) => /\bE\b/.test(s) && /\b(AI|BI)\b/.test(s));
       if (rw !== (reads ? 1 : 0)) throw new Error(ins.m + ': RW (bit 1 do opcode) errado');
+    }
+    if (all.some((s) => /\bE3\b/.test(s))) {
+      const reads = all.some((s) => /\bE3\b/.test(s) && /\b(AI|BI)\b/.test(s));
+      if (((ins.op >> 1) & 1) !== (reads ? 1 : 0)) throw new Error(ins.m + ': RW (bit 1 do opcode) errado');
     }
   });
 
@@ -276,6 +289,7 @@
       const drv = ['RO', 'AO', 'KO', 'LO', 'BO'].filter((d) => w & S[d]);
       if ((w & S.E2) && (w & S.RW2)) drv.push('LCD de RAM');
       if ((w & S.E) && ((a >> 5) & 2)) drv.push('LCD principal');   // RW do LCD principal = IR1
+      if ((w & S.E3) && ((a >> 5) & 2)) drv.push('tela gráfica');
       if (drv.length > 1) throw new Error('Dois no barramento: ' + drv.join(' e '));
       if ((w & (S.RS2 | S.RW2)) && !(w & S.E2)) throw new Error('RS2/RW2 sem E2');
       if ((w & S.E2) && (w & S.RW2) && (w & S.J)) throw new Error('Salto com dado do LCD de RAM: o PC carrega em S3, quando o LCD já soltou o barramento (passe por B)');
@@ -490,6 +504,126 @@
 
 
   // ---------------------------------------------------------------------
+  // ST7920 (LCD gráfico 128x64, modo paralelo de 8 bits). Instruções básicas
+  // (RE = 0): texto de 16x4 em letras de 8x16; estendidas (RE = 1): a memória
+  // gráfica (GDRAM). Cada endereço guarda 16 bits (2 bytes, o da esquerda
+  // primeiro). Na GDRAM, o endereço vertical (0-31) vem antes do horizontal
+  // (0-15): 0-7 é a metade de cima da tela e 8-15 a de baixo. Depois de mudar o
+  // endereço, a primeira leitura é falsa. O texto e o gráfico se somam (XOR).
+  // ---------------------------------------------------------------------
+  const T3_CMD = 72e-6, T3_CLEAR = 1.6e-3, T3_POWER = 40e-3;
+  const ROW3 = [0x00, 0x10, 0x08, 0x18];
+  class ST7920 {
+    constructor(name, warn) { this.name = name; this.warn = warn; this.reset(); }
+    reset() {
+      const lixo = (n) => { const a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = (Math.random() * 256) | 0; return a; };
+      this.ddram = new Uint8Array(64).fill(0x20);
+      this.cgram = lixo(128);
+      this.gdram = lixo(64 * 32);       // 64 linhas de endereço × 16 palavras × 2 bytes; começa com lixo
+      this.ac = 0; this.half = 0; this.modo = 'dd'; this.re = 0; this.g = 0;
+      this.disp = 0; this.cur = 0; this.blink = 0; this.id = 1;
+      this.gv = 0; this.gh = 0; this.gpasso = 0; this.falsa = true; this.trava = 0xFF;
+      this.busyUntil = T3_POWER;
+      this.accesses = 0; this.mudou = 1;
+    }
+    idx() {
+      if (this.modo === 'gd') return ((this.gv & 63) * 16 + (this.gh & 15)) * 2 + this.half;
+      return (this.ac & (this.modo === 'cg' ? 63 : 31)) * 2 + this.half;
+    }
+    mem() { return this.modo === 'gd' ? this.gdram : this.modo === 'cg' ? this.cgram : this.ddram; }
+    avanca() {
+      this.half ^= 1;
+      if (this.half) return;
+      if (this.modo === 'gd') this.gh = (this.gh + 1) & 15;
+      else this.ac = (this.ac + (this.id ? 1 : -1)) & (this.modo === 'cg' ? 63 : 31);
+    }
+    write(rs, v, t, turbo) {
+      this.accesses++;
+      if (!turbo && t < this.busyUntil) {
+        this.warn(this.name + ': ' + (rs ? 'escrita de dado' : 'comando 0x' + hex(v)) + ' com a tela ocupada (faltavam ' + ((this.busyUntil - t) * 1e6).toFixed(0) + ' µs)');
+        return;
+      }
+      this.busyUntil = t + T3_CMD;
+      this.mudou = 1;
+      if (rs) { this.mem()[this.idx()] = v; this.avanca(); this.falsa = true; return; }
+      if (!(this.re && (v & 0x80))) this.gpasso = 0;
+      if (v & 0x80) {
+        if (this.re) {
+          if (this.gpasso === 0) { this.gv = v & 63; this.gpasso = 1; }
+          else { this.gh = v & 15; this.gpasso = 0; }
+          this.modo = 'gd';
+        } else {
+          if ((v & 0x7F) > 0x1F) this.warn(this.name + ': endereço de texto 0x' + hex(v & 0x7F) + ' não existe (0x00-0x1F)');
+          this.ac = v & 0x1F; this.modo = 'dd';
+        }
+        this.half = 0; this.falsa = true;
+      } else if (v & 0x40) {
+        if (!this.re) { this.ac = v & 0x3F; this.modo = 'cg'; this.half = 0; this.falsa = true; }
+      } else if (v & 0x20) {
+        if (!(v & 0x10)) this.warn(this.name + ': função em modo 4 bits, mas o barramento é de 8 bits');
+        this.re = (v >> 2) & 1;
+        if (this.re) this.g = (v >> 1) & 1;
+      } else if (this.re) {
+        // estendidas de 0x01 a 0x1F (espera, rolagem, inversão, sono): sem uso aqui
+      } else if (v & 0x10) {
+        if (!(v & 0x08)) { this.avanca(); this.avanca(); }
+      } else if (v & 0x08) {
+        this.disp = (v >> 2) & 1; this.cur = (v >> 1) & 1; this.blink = v & 1;
+      } else if (v & 0x04) {
+        this.id = (v >> 1) & 1;
+      } else if (v & 0x02) {
+        this.ac = 0; this.half = 0; this.modo = 'dd';
+      } else if (v & 0x01) {
+        this.ddram.fill(0x20); this.ac = 0; this.half = 0; this.modo = 'dd'; this.id = 1;
+        this.busyUntil = t + T3_CLEAR;
+      }
+    }
+    read(rs, t, turbo) {
+      this.accesses++;
+      if (!rs) return ((!turbo && t < this.busyUntil) ? 0x80 : 0) | (this.ac & 0x7F);
+      if (!turbo && t < this.busyUntil) { this.warn(this.name + ': leitura com a tela ocupada'); return 0xFF; }
+      this.busyUntil = t + T3_CMD;
+      const v = this.trava;
+      if (this.falsa) this.falsa = false; else this.avanca();
+      this.trava = this.mem()[this.idx()];
+      return v;
+    }
+    // 128x64 pontos (1 = aceso), texto XOR gráfico
+    pixels(out) {
+      out.fill(0);
+      if (!this.disp) return out;
+      for (let l = 0; l < 4; l++) {
+        for (let w = 0; w < 8; w++) {
+          const a = (ROW3[l] + w) * 2, hi = this.ddram[a], lo = this.ddram[a + 1];
+          const x0 = w * 16, y0 = l * 16;
+          if (hi === 0 && !(lo & 0xF9)) {            // 0x0000, 0x0002, 0x0004, 0x0006: figura 16x16 da CGRAM
+            const b = (lo >> 1) * 32;
+            for (let r = 0; r < 16; r++) { const p = (this.cgram[b + r * 2] << 8) | this.cgram[b + r * 2 + 1]; for (let c = 0; c < 16; c++) if (p & (0x8000 >> c)) out[(y0 + r) * 128 + x0 + c] = 1; }
+          } else if (hi >= 0xA1) {                   // ideograma chinês (fonte de 16x16 da ROM): um quadrado
+            for (let r = 1; r < 15; r++) for (let c = 1; c < 15; c++) if (r === 1 || r === 14 || c === 1 || c === 14 || r === c) out[(y0 + r) * 128 + x0 + c] = 1;
+          } else {
+            [hi, lo].forEach((code, k) => {
+              if (code < 0x20) return;
+              const g = romGlyph(code);
+              for (let r = 0; r < 14; r++) { const bits = g[r >> 1]; for (let c = 0; c < 5; c++) if (bits & (16 >> c)) out[(y0 + 1 + r) * 128 + x0 + k * 8 + 1 + c] = 1; }
+            });
+          }
+        }
+      }
+      if (this.g) {
+        for (let y = 0; y < 64; y++) {
+          const v = y & 31, hb = y >> 5 ? 8 : 0;
+          for (let x = 0; x < 128; x++) {
+            const byte = this.gdram[(v * 16 + hb + (x >> 4)) * 2 + ((x >> 3) & 1)];
+            if (byte & (0x80 >> (x & 7))) out[y * 128 + x] ^= 1;
+          }
+        }
+      }
+      return out;
+    }
+  }
+
+  // ---------------------------------------------------------------------
   // Teclado: matriz de 8 linhas elétricas × 5 colunas, lida por software.
   // KEY põe a linha A & 7 em nível baixo (74LS156, coletor aberto) e lê as
   // colunas no barramento (bits 0-4; 0 = tecla apertada; bits 5-7 ficam em 1
@@ -546,6 +680,7 @@
       this.onWarn = null;
       this.lcd1 = new HD44780('LCD', (m) => this.warn(m));
       this.lcd2 = new HD44780('LCD de RAM', (m) => this.warn(m));
+      this.lcd3 = new ST7920('Tela gráfica', (m) => this.warn(m));
       this.freq = 10000;
       this.turbo = false;
       this.randomPowerOn = true;
@@ -578,6 +713,7 @@
       this.warnings.length = 0;
       this.lcd1.reset();
       this.lcd2.reset();
+      this.lcd3.reset();
     }
     // Fila de teclas: cada uma fica apertada até o programa ler a linha dela
     // algumas vezes (e pelo menos 30 ms), e depois solta do mesmo jeito.
@@ -644,9 +780,10 @@
       if (c & S.BO) { drivers.push('B'); bus = this.B; }
       if ((c & S.E) && rw) { drivers.push('LCD'); bus = this.lcd1.read(rs, t, this.turbo); }
       if ((c & S.E2) && (c & S.RW2)) { drivers.push('LCD de RAM'); bus = this.lcd2.read((c & S.RS2) ? 1 : 0, t, this.turbo); }
+      if ((c & S.E3) && rw) { drivers.push('Tela gráfica'); bus = this.lcd3.read(rs, t, this.turbo); }
       if (drivers.length > 1) this.warn('Conflito no barramento: ' + drivers.join(' e ') + ' ao mesmo tempo');
       const op = this.IR & 15;
-      const usesBus = (c & (S.II | S.J | S.BK | S.BI | S.WR)) || ((c & S.E) && !rw) || ((c & S.E2) && !(c & S.RW2)) ||
+      const usesBus = (c & (S.II | S.J | S.BK | S.BI | S.WR)) || ((c & (S.E | S.E3)) && !rw) || ((c & S.E2) && !(c & S.RW2)) ||
         ((c & S.AI) && !UNARY.has(ALU_OPS[op]));
       if (bus === null) {
         bus = 0xFF;   // resistores do barramento
@@ -656,6 +793,7 @@
 
       // Fase S1: pulsos (o LCD trava o dado na descida de E)
       if ((c & S.E) && !rw) this.lcd1.write(rs, bus, t, this.turbo);
+      if ((c & S.E3) && !rw) this.lcd3.write(rs, bus, t, this.turbo);
       if ((c & S.E2) && !(c & S.RW2)) {
         const rs2 = (c & S.RS2) ? 1 : 0;
         const f = this.ramFault;
@@ -929,7 +1067,7 @@
 
 
   const api = { SIGNALS, S, PULSES, HW_BITS, T_WRITE, physicalWord, VECTOR, NOPS, ISA, BY_NAME, buildMicrocode, microAddr,
-    ALU_OPS, UNARY, aluFunc, buildAlu, aluRoms, HD44780, ROW_ADDR, Machine, assemble, evaluate, romGlyph, KEYS, K, KEY_WHERE,
+    ALU_OPS, UNARY, aluFunc, buildAlu, aluRoms, HD44780, ROW_ADDR, ST7920, ROW3, Machine, assemble, evaluate, romGlyph, KEYS, K, KEY_WHERE,
     buildKeyTable, SHIFT_POS, FN_POS, lfsr, hex, FETCH, sig };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PC = api;

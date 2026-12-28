@@ -110,7 +110,7 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
 .vrola{overflow:auto;margin-top:10px;border-radius:8px;max-height:80vh}
 .vplaca{display:block;width:100%;border-radius:8px;background:#1a1d21}
 .cgram{margin-top:16px}
-/* Celular em pé (como um Galaxy S22 Ultra, 384 px): as 3 telas e o teclado cabem de uma vez na tela */
+/* Celular em pé (como um Galaxy S22 Ultra, 384 px): as telas e o teclado cabem de uma vez */
 @media(max-width:600px){
   .band{padding:14px 8px}
   .bench{gap:12px;margin-top:14px}
@@ -131,12 +131,11 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
 <body>
 <header class="band"><div class="wrap">
 <h1>PC 74xx mini: emulador</h1>
-<p>Simula ciclo a ciclo o computador de 8 bits de 20 chips: microcódigo em 2 EEPROMs, ALU em outras 2, dois LCDs HD44780 (um é a tela, o outro é a RAM, com os tempos reais de cada comando), uma tela gráfica ST7920 de 128×64 opcional e o teclado lido por software. Os avisos mostram o que daria errado no hardware de verdade. No modo "Fios e pinos", roda o próprio esquema, CI por CI.</p>
+<p>Simula ciclo a ciclo o computador de 8 bits de 20 chips: microcódigo em 2 EEPROMs, ALU em outras 2, dois LCDs HD44780 (um é a tela, o outro é a RAM, com os tempos reais de cada comando) e o teclado lido por software. Os avisos mostram o que daria errado no hardware de verdade. No modo "Fios e pinos", roda o próprio esquema, CI por CI.</p>
 <div class="bench">
   <div class="card">
     <div class="screens">
       <div class="lcd"><span>LCD principal (tela)</span><canvas id="lcd1"></canvas></div>
-      <div class="lcd"><span>Tela gráfica ST7920, 128×64 (opcional: o pulso Y7 que sobrava no 74HCT138, invertido pelo Q1)</span><canvas id="lcd3"></canvas></div>
       <div class="lcd"><span>LCD de RAM (a memória de dados: 80 células na tela)</span><canvas id="lcd2"></canvas></div>
     </div>
     <button id="foco" class="foco" hidden></button>
@@ -216,7 +215,6 @@ function soma(a, b) { return a + b; }
 int dobro(int n) { return n * 2; }</pre>
       <p><b>Contas:</b> <code>+ - * / %</code>, <code>&amp; | ^ ~</code>, <code>&lt;&lt; &gt;&gt;</code> (por número fixo), <code>== != &lt; &gt; &lt;= &gt;=</code>, <code>&amp;&amp; || !</code>. Multiplicação e divisão usam rotinas prontas (por potência de 2 viram deslocamentos; multiplicar por número fixo vira deslocamentos e somas). Um <code>for</code> de contagem fixa sem chamadas de funções é desenrolado: <code>a[i]</code> vira célula direta e o laço fica bem mais rápido.</p>
       <p><b>Prontas:</b> <code>cls()</code> limpa a tela; <code>print("texto", x, ...)</code> escreve textos e números; <code>putc(c)</code> uma letra; <code>cursor(linha, coluna)</code> (0-3, 0-19); <code>key()</code> tecla ou 0; <code>waitkey()</code> espera uma tecla; <code>beep()</code> um clique; <code>tone(periodo, vezes)</code> uma nota (período maior, mais grave); <code>delay(n)</code> cerca de n × 10 ms a 10 kHz; <code>rnd()</code> número de 1 a 255; <code>exit()</code> volta ao menu; <code>pressed(UP)</code> 1 se a tecla está segurada agora (lê a linha dela direto, para jogos); <code>lcd(n)</code> manda um comando ao LCD (<code>lcd(64)</code> e depois <code>putc</code> de 8 bytes desenham a figura 0 da CGRAM, que aparece com <code>putc(0)</code>).</p>
-      <p><b>Tela gráfica (ST7920, 128×64):</b> <code>gcls()</code> liga e apaga a tela (0,3 s a 8 kHz); <code>gpos(coluna, y)</code> (coluna 0-7 de 16 pixels, y 0-63) e <code>gbyte(b)</code> escrevem 8 pixels por vez, dois <code>gbyte</code> por coluna, o jeito rápido de desenhar; <code>pixel(x, y)</code> acende um ponto (lê e grava 16 pixels: uns 30 ms por ponto a 8 kHz); <code>gcursor(linha, coluna)</code> (0-3, 0-15; colunas pares), <code>gprint(...)</code> e <code>gputc(c)</code> escrevem no texto de 16×4 da tela gráfica, que fica por cima do desenho. Exemplo: "Gráficos".</p>
       <p><b>Exemplos:</b> no seletor ao lado do nome. A <b>Corrida</b> desenha uma estrada de 20 × 8 pixels grandes com 4 figuras da CGRAM; segure as setas para desviar. A <b>Estrada</b> é a corrida vista de trás do carro, em perspectiva: segure ← e →.</p>
       <p><b>Teclas:</b> <code>ESC ENTER BS LEFT RIGHT UP DOWN F1</code>…<code>F10</code>; letras como <code>'a'</code>.</p>
       <p><b>Limites:</b> 72 células de RAM (as variáveis aparecem no LCD de RAM, a partir do canto de cima), sem recursão, e ao terminar o programa volta ao menu: use <code>waitkey()</code> no fim para ver o resultado. Programas grandes ocupam vários bancos sozinhos.</p>

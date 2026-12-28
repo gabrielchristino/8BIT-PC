@@ -134,7 +134,7 @@ def verificar(dados, sinais):
         # Saídas com nível alto TTL: LS (2,7 V) e EEPROM, RAM e LCD (2,4 V garantidos).
         # Uma entrada HC pede 3,5 V; sem pull-up, só HCT (2,0 V) é garantido.
         ttl = [m for m in ms if m[3] in ("output", "tri_state", "bidirectional")
-               and (m[4] == "LS" or m[5] in ("X28C256", "62256", "LCD2004", "LCD12864"))]
+               and (m[4] == "LS" or m[5] in ("X28C256", "62256", "LCD2004"))]
         hc = [m for m in entradas + [m for m in ms if m[3] == "bidirectional"] if m[4] == "HC"]
         if ttl and hc and not sobe:
             erros.append(f"rede {rede}: saída de nível TTL ({ttl[0][0]}) em entrada HC ({', '.join(sorted({m[0] for m in hc}))}) "
@@ -143,7 +143,7 @@ def verificar(dados, sinais):
             notas.append(f"rede {rede}: saída de nível TTL em entrada HC, com pull-up")
 
     # Barramento: quem dirige e com qual habilitação
-    enable = {"X28C256": "~OE", "62256": "~OE", "74HCT574": "~OE", "74HC541": "~OE1", "74HC299": "~OE1", "74HCT541": "~OE1", "74HCT299": "~OE1", "LCD2004": "E", "LCD12864": "E"}
+    enable = {"X28C256": "~OE", "62256": "~OE", "74HCT574": "~OE", "74HC541": "~OE1", "74HC299": "~OE1", "74HCT541": "~OE1", "74HCT299": "~OE1", "LCD2004": "E"}
     for i in range(8):
         drivers = [m for m in membros[f"BUS{i}"] if m[3] in ("tri_state", "bidirectional")]
         if i == 0:

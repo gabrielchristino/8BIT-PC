@@ -42,12 +42,6 @@ TEC_DESLOCA = (0, 2, 4, 0)
 # pinos na placa, sobre apoios impressos em 3D: nada é furado.
 LCD_LARG, LCD_ALT = 98 / 2.54, 60 / 2.54
 LCD_PINO1 = (10 / 2.54, 2.5 / 2.54)
-# Tela gráfica 12864B (ST7920): 93 × 70 mm, furos de 2,7 mm a 88 × 65 mm entre centros e a
-# barra de 20 pinos em cima, à esquerda (pino 1 a cerca de 10 mm da borda; confira no seu).
-TELA_DIM = {"LCD2004": (LCD_LARG, LCD_ALT), "LCD12864": (93 / 2.54, 70 / 2.54)}
-# As três telas lado a lado em cima da placa (98 + 93 + 98 mm em 300 mm): texto, gráfica e RAM.
-# Coluna do pino 1 da barra de cada uma, na linha 2.
-BARRA_X = {"LCD1": 5, "LCD3": 45, "LCD2": 82}
 # Etapas de montagem: cada uma é soldada e testada antes da seguinte. Os fios de
 # cada rede são escolhidos de modo que as peças já soldadas fiquem ligadas entre
 # si, sem depender de uma peça de etapa futura.
@@ -71,10 +65,6 @@ ETAPAS = [
     ("RAM, registradores e ALU", ["J_LCD2", "RV3", "R6", "U14", "U15", "U16", "U17", "U18", "U19", "U20"],
      "Encaixe o resto dos chips e ligue o LCD de RAM. Em \"auto\", aperte reset: aparece o menu e, no LCD "
      "de RAM, os 8 caracteres das variáveis do sistema no fim da linha 4."),
-    ("Tela gráfica (preparação)", ["Q1", "R8", "R9", "J_LCD3"],
-     "Solde o transistor Q1 (BC547, face lisa para a frente: C, B, E da esquerda para a direita), R8, R9 e "
-     "a barra de 20 pinos da tela gráfica, no alto, entre as das duas LCDs. Sem a tela, tudo continua igual. Com o PC em "
-     "\"passo\", R9 deixa o pino 6 da barra (E) em 0 V; ele só sobe durante as instruções da tela gráfica."),
     ("Teclado e som", ["BZ1", "R7"],
      "Solde as chaves, os diodos, o R7 e os fios do disco piezo (cole o disco com fita dupla face). Aperte reset: o buzzer dá um bipe curto, e cada tecla "
      "nova dá um clique. No menu, as setas movem a seleção. Rode o Teste da RAM e a Calculadora."),
@@ -83,11 +73,10 @@ PESO_RUA = 3                 # quanto pesa dividir uma rua com outro fio (em fur
 PESO_FILEIRA = 150           # custo de usar mais uma fileira (em furos de fio)
 SOQUETE = {14: "MAC14", 16: "MAC16", 20: "MAC20", 28: "CPT28 largo"}
 # Peças de dois ou mais terminais em linha: distância entre pinos (em furos)
-PASSO = {"R": 4, "C": 2, "CP": 1, "R_POT": 1, "R_NET9": 1, "SW": 3, "SW_SPDT": 1, "BORNE2": 2, "BUZZER": 3, "Q_NPN": 1}
+PASSO = {"R": 4, "C": 2, "CP": 1, "R_POT": 1, "R_NET9": 1, "SW": 3, "SW_SPDT": 1, "BORNE2": 2, "BUZZER": 3}
 ORDEM_PINOS = {"R": ["1", "2"], "C": ["1", "2"], "CP": ["+", "-"], "R_POT": ["1", "W", "3"],
                "R_NET9": ["COM"] + [f"R{i}" for i in range(8)], "SW": ["1", "2"],
-               "SW_SPDT": ["A", "C", "B"], "BORNE2": ["+", "-"], "BUZZER": ["+", "-"], "Q_NPN": ["C", "B", "E"]}
-TELAS = {"LCD2004", "LCD12864"}
+               "SW_SPDT": ["A", "C", "B"], "BORNE2": ["+", "-"], "BUZZER": ["+", "-"]}
 # Disco piezo de 20 mm com fios, colado na sobra à direita do teclado; os fios
 # vão a dois furos logo abaixo dele, e o resistor fica embaixo
 BUZZER_XY = (106, 56)
@@ -169,7 +158,7 @@ class Placa:
         desac = [p for p in pecas if p["peca"] in ("C", "CP") and set(p["redes"].values()) == {VCC, GND}]
         chips = [p for p in pecas if p["peca"] in self.dips()]
         ja = {q["ref"] for q in self.pecas}
-        outras = [p for p in pecas if p not in desac and p not in chips and p["peca"] not in TELAS and p["ref"] not in ja]
+        outras = [p for p in pecas if p not in desac and p not in chips and p["peca"] != "LCD2004" and p["ref"] not in ja]
         self.conectores()
         fixos = {}
         for q in self.pecas:
@@ -203,19 +192,16 @@ class Placa:
         """Contorno de cada LCD, com a barra de pinos dele bem em cima da barra da placa,
         e as peças que ficam embaixo (para a altura dos apoios)."""
         self.lcds = []
-        for lcd in ("LCD1", "LCD3", "LCD2"):
-            j = next((q for q in self.pecas if q["ref"] == "J_" + lcd), None)
-            if not j:
-                continue
-            w, h = TELA_DIM[next(p["peca"] for p in self.d["pecas"] if p["ref"] == lcd)]
+        for lcd in ("LCD1", "LCD2"):
+            j = next(q for q in self.pecas if q["ref"] == "J_" + lcd)
             x, y = j["caixa"][0] - LCD_PINO1[0], j["caixa"][1] - LCD_PINO1[1]
             embaixo = [q["ref"] for q in self.pecas if q["forma"] in ("dip", "desac", "linha")
-                       and x < q["caixa"][0] + q["caixa"][2] and q["caixa"][0] < x + w
-                       and y < q["caixa"][1] + q["caixa"][3] and q["caixa"][1] < y + h]
-            self.lcds.append({"ref": lcd, "caixa": [round(x, 2), round(y, 2), round(w, 2), round(h, 2)],
-                              "embaixo": embaixo, "apoios": self.apoios(x, y, w, h)})
+                       and x < q["caixa"][0] + q["caixa"][2] and q["caixa"][0] < x + LCD_LARG
+                       and y < q["caixa"][1] + q["caixa"][3] and q["caixa"][1] < y + LCD_ALT]
+            self.lcds.append({"ref": lcd, "caixa": [round(x, 2), round(y, 2), round(LCD_LARG, 2), round(LCD_ALT, 2)],
+                              "embaixo": embaixo, "apoios": self.apoios(x, y)})
 
-    def apoios(self, x, y, LCD_LARG=LCD_LARG, LCD_ALT=LCD_ALT):
+    def apoios(self, x, y):
         """Para cada canto da tela, o ponto livre mais perto (dentro do contorno) onde o pé de
         um apoio pode encostar na placa: longe de pinos, de trilhos e do corpo das peças."""
         trilhos = [t["y"] for f in self.fileiras for t in f["trilhos"]]
@@ -366,18 +352,14 @@ class Placa:
         return {k for k, t in self.tipos.items() if any(n == 1 for n, *_ in t["pinos"]) and t.get("colunas", 0) > 0}
 
     def conectores(self):
-        """Barras de pinos das telas, atrás (em cima): texto, gráfica e RAM, lado a lado."""
-        for lcd, x, y, dx, dy in ((r, BARRA_X[r], 2, 1, 0) for r in ("LCD1", "LCD3", "LCD2")):
-            p = next((q for q in self.d["pecas"] if q["ref"] == lcd), None)
-            if not p:
-                continue
-            t = self.tipos[p["peca"]]["pinos"]
-            ordem = [str(n) for n, *_ in t]
-            nomes = {str(n): nm for n, nm, _ in t}
-            pinos = {k: self.poe("J_" + lcd, k, x + i * dx, y + i * dy, p["redes"].get(k)) for i, k in enumerate(ordem)}
-            n = len(ordem) - 1
-            self.pecas.append({"ref": "J_" + lcd, "tipo": "barra", "valor": f"barra de pinos 1×{n + 1}", "fileira": None,
-                               "forma": "barra", "caixa": [x, y, n * dx, n * dy], "pinos": pinos, "nomes": nomes, "liga": lcd})
+        """Barras de pinos dos dois LCDs, atrás (em cima)."""
+        for lcd, x in (("LCD1", 20), ("LCD2", 74)):
+            p = next(q for q in self.d["pecas"] if q["ref"] == lcd)
+            ordem = [str(n) for n, *_ in self.tipos["LCD2004"]["pinos"]]
+            nomes = {str(n): nm for n, nm, _ in self.tipos["LCD2004"]["pinos"]}
+            pinos = {k: self.poe("J_" + lcd, k, x + i, 2, p["redes"].get(k)) for i, k in enumerate(ordem)}
+            self.pecas.append({"ref": "J_" + lcd, "tipo": "barra", "valor": "barra de pinos 1×16", "fileira": None,
+                               "forma": "barra", "caixa": [x, 2, 15, 0], "pinos": pinos, "nomes": nomes, "liga": lcd})
 
     def teclado(self):
         """38 chaves tácteis de 12 × 12 mm, montadas como um teclado feito à mão.
@@ -621,7 +603,7 @@ class Placa:
         # todo pino do esquema está na placa, com a mesma rede
         na_placa = {(p["ref"], pino): self.redes.get(tuple(xy)) for p in self.pecas for pino, xy in p["pinos"].items()}
         for p in self.d["pecas"]:
-            ref = "J_" + p["ref"] if p["peca"] in TELAS else p["ref"]
+            ref = "J_" + p["ref"] if p["peca"] == "LCD2004" else p["ref"]
             for pino, rede in p["redes"].items():
                 if na_placa.get((ref, pino)) != rede:
                     erros.append(f"{p['ref']}:{pino} deveria estar em {rede}")

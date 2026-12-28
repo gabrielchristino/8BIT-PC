@@ -153,16 +153,6 @@ peca("LCD2004", _p(
     *((7 + i, f"D{i}", B) for i in range(8)), (15, "LED+", PA), (16, "LED-", PA)),
     "TTL_IN", "LCD", "", colunas=0, descricao="módulo LCD 20x4 HD44780")
 
-# Tela gráfica opcional: módulo 12864B com ST7920, em paralelo de 8 bits (PSB em 1).
-# V0, NC e VOUT ficam soltos: o módulo traz o próprio trimpot de contraste.
-peca("LCD12864", _p(
-    (1, "VSS", PW), (2, "VDD", PW), (3, "V0", PA), (4, "RS", I), (5, "RW", I), (6, "E", I),
-    *((7 + i, f"D{i}", B) for i in range(8)), (15, "PSB", I), (16, "NC", PA), (17, "~RST", I),
-    (18, "VOUT", PA), (19, "LED+", PA), (20, "LED-", PA)),
-    "TTL_IN", "LCD", "", colunas=0, descricao="módulo LCD gráfico 128x64 ST7920")
-# Transistor NPN em TO-92 (BC547: pernas C, B, E com a face lisa para você)
-peca("Q_NPN", _p((1, "C", OC), (2, "B", PA), (3, "E", PA)), "", "Q", "", colunas=0, descricao="transistor NPN (BC547)")
-
 peca("R", _p((1, "1", PA), (2, "2", PA)), "", "R", "", colunas=0)
 peca("R_POT", _p((1, "1", PA), (2, "W", PA), (3, "3", PA)), "", "RV", "", colunas=0)
 peca("R_NET9", _p((1, "COM", PA), *((i, f"R{i - 2}", PA) for i in range(2, 10))), "", "RN", "", colunas=0)

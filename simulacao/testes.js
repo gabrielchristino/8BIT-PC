@@ -270,18 +270,6 @@ console.log('Placa do emulador (modo "Fios e pinos"): o mesmo simulador por trá
   const px2 = e.ramAt(r.mapa.px);
   confere(px1 < px0 && px2 > px1, 'segurando ← e → o carro anda pela matriz: ' + px0 + ' → ' + px1 + ' → ' + px2 + '  [' + tela(e.lcd1)[3] + ']');
   confere(e.warnings.length === 0, 'sem conflitos nem avisos: ' + e.warnings.map((w) => w.msg).slice(0, 3).join('; '));
-  // Tela gráfica opcional: Y7 do 74HCT138 → R8 → Q1 (com R9 de pull-up) → E do ST7920
-  const g = PCC.build(fonte, 'gcls(); gpos(0, 0); gbyte(255); gbyte(129); gcursor(1, 0); gprint("OI"); pixel(100, 40); waitkey();', { base: asm, nome: 'G' });
-  const pg = nova(g.rom, false);
-  pg.run(30000);
-  pg.pressKey(String(g.item).charCodeAt(0));
-  pg.run(120000);
-  if (!pg.lcd3) confere(false, 'tela gráfica: o netlist não tem a LCD3');
-  else {
-    const gp = pg.lcd3.pixels(new Uint8Array(8192));
-    confere(Array.from(gp.slice(0, 16)).join('') === '1111111110000001' && gp[19 * 128 + 1] === 1 && gp[40 * 128 + 100] === 1 && pg.warnings.length === 0,
-      'tela gráfica pelo transistor: gbyte, texto e pixel (que lê a tela) chegam ao ST7920, sem avisos  [' + Array.from(gp.slice(0, 16)).join('') + ']');
-  }
 }
 
 console.log('\n' + ((Date.now() - inicio) / 1000).toFixed(1) + ' s');

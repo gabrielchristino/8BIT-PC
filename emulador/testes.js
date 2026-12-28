@@ -590,53 +590,5 @@ console.log('Estrada (exemplo do compilador)');
   }
 }
 
-console.log('Tela gráfica ST7920 (pulso E3, opcional)');
-{
-  // modelo: endereços da GDRAM (metade de baixo = palavras 8-15), leitura falsa, texto XOR gráfico
-  const g = new PC.ST7920('G', (msg) => { throw new Error(msg); });
-  const T = (() => { let t = 1; return () => (t += 2e-3); })();
-  g.gdram.fill(0);
-  [0x30, 0x0C, 0x01, 0x34, 0x36].forEach((c) => g.write(0, c, T()));
-  g.write(0, 0x80 | 5, T()); g.write(0, 0x80 | 9, T()); g.write(1, 0xA5, T()); g.write(1, 0x0F, T());
-  const px = g.pixels(new Uint8Array(8192)), lin = (y, x0) => Array.from(px.slice(y * 128 + x0, y * 128 + x0 + 16)).join('');
-  confere(lin(37, 16) === '1010010100001111', 'GDRAM: vertical 5, horizontal 9 é a linha 37, pixels 16-31  [' + lin(37, 16) + ']');
-  g.write(0, 0x80 | 5, T()); g.write(0, 0x80 | 9, T());
-  const lidos = [g.read(1, T()), g.read(1, T()), g.read(1, T())];
-  confere(lidos[1] === 0xA5 && lidos[2] === 0x0F, 'leitura: a primeira é falsa, depois os 2 bytes da palavra  [' + lidos.map((v) => v.toString(16)).join(' ') + ']');
-  g.write(0, 0x30, T()); g.write(0, 0x80 | PC.ROW3[2], T()); g.write(1, 0x48, T());
-  const px2 = g.pixels(new Uint8Array(8192));
-  confere(px2[(32 + 3) * 128 + 1] === 1 && g.g === 1, 'texto na linha 2 (endereço 0x08) sem desligar o gráfico (0x30 mantém G)');
-  let pegou = '';
-  const g2 = new PC.ST7920('G', (msg) => { pegou = msg; });
-  g2.write(0, 0x30, 1); g2.write(0, 0x0C, 1 + 30e-6);
-  confere(/ocupada/.test(pegou), 'comando antes de 72 µs gera aviso  [' + pegou + ']');
-  confere(PC.BY_NAME.IN3.op === 0x3B && PC.PULSES.indexOf('E3') === 6, 'IN3 = 0x3B; E3 é o código 7 do 74HCT138 (Y7)');
-
-  // o exemplo Gráficos: moldura com gbyte, montanhas com pixel, texto e o carro com as setas
-  const PCC = require('./compilador.js');
-  const EX = require('./exemplos.js');
-  const r = PCC.build(src, EX.find((x) => x.nome === 'Gráficos').codigo, { base: asm, nome: 'Graficos' });
-  confere(r.ok, 'Gráficos compila: ' + (r.ok ? r.bytes + ' bytes, ' + r.celulas + ' células' : r.errors.map((e) => e.line + ': ' + e.msg).join('; ')));
-  if (r.ok) {
-    const mm = new PC.Machine(); mm.freq = 10000; mm.load(r.rom, asm.symbols); mm.reset();
-    ocioso(mm); tecla(mm, String(r.item));
-    for (let k = 0; k < 400 && mm.lcd3.accesses < 3000; k++) mm.run(5000);
-    ocioso(mm);
-    const p = mm.lcd3.pixels(new Uint8Array(8192)), pt = (x, y) => p[y * 128 + x];
-    const carroEm = (col) => [52, 53, 54, 55, 56, 57].every((y) => [0, 1, 2, 3, 4, 5, 6, 7].some((x) => pt(col * 8 + x, y)));
-    confere(pt(5, 0) && pt(100, 63) && pt(0, 30) && pt(127, 30), 'moldura nas quatro bordas');
-    let montanha = 0; for (let x = 2; x < 126; x++) for (let y = 34; y <= 50; y++) if (pt(x, y)) { montanha++; break; }
-    confere(montanha >= 120, 'montanhas: um ponto em cada coluna  [' + montanha + ' de 124]');
-    confere(carroEm(7) && !carroEm(8), 'carro na posição 7');
-    tecla(mm, PC.K.RIGHT); ocioso(mm);
-    const p2 = mm.lcd3.pixels(new Uint8Array(8192));
-    confere([52, 56].every((y) => p2[y * 128 + 8 * 8 + 3] || p2[y * 128 + 8 * 8 + 4]) && !p2[56 * 128 + 7 * 8 + 3], '→ leva o carro 8 pixels para a direita');
-    confere(tela(mm.lcd1)[0].includes('Veja a tela grafica'), 'a LCD de texto continua funcionando junto  [' + tela(mm.lcd1)[0] + ']');
-    confere(mm.warnings.length === 0, 'sem avisos de hardware: ' + avisos(mm).join('; '));
-    tecla(mm, PC.K.ESC);
-    confere(tela(mm.lcd1)[0].includes('PC 74XX MINI'), 'Esc volta ao menu');
-  }
-}
-
 console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTudo certo');
 process.exit(falhas ? 1 : 0);

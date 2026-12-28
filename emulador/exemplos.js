@@ -264,45 +264,6 @@ while (1) {
   waitkey();
 }
 ` },
-    { nome: 'Gráficos', codigo: `// Gráficos: a tela ST7920 de 128x64, a opcional, ligada junto com a LCD.
-// gbyte escreve 8 pixels de uma vez (rápido); pixel acende um ponto lendo e
-// gravando 16 pixels (bem mais lento: dá para ver as montanhas surgindo).
-// O texto da tela gráfica (16x4) fica por cima do desenho.
-var i; var y; var x; var t; var k;
-var p = 7;
-var forma[8];
-function carro(q, liga) {
-  var r; var v;
-  for (r = 0; r < 8; r++) {
-    if (liga) { v = forma[r]; } else { v = 0; }
-    gpos(q >> 1, 52 + r);
-    if (q & 1) { gbyte(0); gbyte(v); } else { gbyte(v); gbyte(0); }
-  }
-}
-cursor(0, 0); print("Veja a tela grafica");
-cursor(1, 0); print("<- -> movem o carro");
-cursor(2, 0); print("Esc volta ao menu");
-gcls();
-gpos(0, 0); for (i = 0; i < 16; i++) { gbyte(255); }
-gpos(0, 63); for (i = 0; i < 16; i++) { gbyte(255); }
-for (y = 1; y < 63; y++) { gpos(0, y); gbyte(128); gpos(7, y); gbyte(0); gbyte(1); }
-gcursor(0, 2); gprint("PC 74XX MINI");
-gcursor(1, 4); gprint("128x64");
-t = 0;
-for (x = 0; x < 128; x++) {
-  if (x > 1 && x < 126) { pixel(x, 50 - t); }
-  if (x & 16) { t--; } else { t++; }
-}
-forma[0] = 0x18; forma[1] = 0x3C; forma[2] = 0x3C; forma[3] = 0x7E;
-forma[4] = 0xFF; forma[5] = 0xFF; forma[6] = 0x66; forma[7] = 0x66;
-carro(p, 1);
-while (1) {
-  k = waitkey();
-  if (k == ESC) { exit(); }
-  if (k == LEFT && p > 2) { carro(p, 0); p--; carro(p, 1); beep(); }
-  if (k == RIGHT && p < 13) { carro(p, 0); p++; carro(p, 1); beep(); }
-}
-` },
   ];
   if (typeof module !== 'undefined' && module.exports) module.exports = EXEMPLOS;
   else root.EXEMPLOS = EXEMPLOS;

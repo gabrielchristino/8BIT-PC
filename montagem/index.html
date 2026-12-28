@@ -350,10 +350,8 @@ function secaoDef() {
         '<text x="' + (x0 + ww / 2) + '" y="' + (y0 + hh / 2 - 2) + '" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">' + esc(p.ref) + '</text>' +
         '<text x="' + (x0 + ww / 2) + '" y="' + (y0 + hh / 2 + 10) + '" fill="#bbb" font-size="8.5" text-anchor="middle">' + esc(p.tipo) + '</text>';
     } else if (p.forma === 'barra') {
-      corpo = '<rect x="' + (dx(x) - 5) + '" y="' + (dy(y) - 5) + '" width="' + (w * DS + 10) + '" height="' + (h * DS + 10) + '" fill="#111" stroke="#666"/>' +
-        (h > w   // barra em pé: o nome vai embaixo dela
-          ? '<text x="' + (dx(x) + 6) + '" y="' + (dy(y + h) + 20) + '" fill="#fff" font-size="10" font-weight="700" text-anchor="end">' + esc(p.ref + ' → ' + p.liga) + '</text>'
-          : '<text x="' + (dx(x) + w * DS / 2) + '" y="' + (dy(y) + (y < 10 ? -9 : 18)) + '" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">' + esc(p.ref + ' → ' + (p.liga === 'teclado' ? 'teclado' : p.liga)) + '</text>');
+      corpo = '<rect x="' + (dx(x) - 5) + '" y="' + (dy(y) - 5) + '" width="' + (w * DS + 10) + '" height="10" fill="#111" stroke="#666"/>' +
+        '<text x="' + (dx(x) + w * DS / 2) + '" y="' + (dy(y) + (y < 10 ? -9 : 18)) + '" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">' + esc(p.ref + ' → ' + (p.liga === 'teclado' ? 'teclado' : p.liga)) + '</text>';
     } else if (p.forma === 'tecla') {
       const [cx, cy] = p.centro;
       corpo = '<rect x="' + dx(cx - 3.4) + '" y="' + dy(cy - 3.4) + '" width="' + 6.8 * DS + '" height="' + 6.8 * DS + '" rx="7" fill="#e9e4d6" opacity=".18"/>' +
@@ -373,7 +371,7 @@ function secaoDef() {
       corpo = '<rect x="' + (dx(x) - 3.5) + '" y="' + (dy(y) + 4) + '" width="7" height="' + (2 * DS - 8) + '" rx="2" fill="' + (p.tipo === 'CP' ? '#2b4c8c' : '#d9a441') + '"/>';
     } else {
       const lg = w * DS;
-      const fill = { R: '#d8c29a', C: '#d9a441', CP: '#2b4c8c', R_POT: '#3e7fd6', R_NET9: '#1c1c1c', SW: '#444', SW_SPDT: '#444', BORNE2: '#2f8f4e', Q_NPN: '#202020' }[p.tipo] || '#666';
+      const fill = { R: '#d8c29a', C: '#d9a441', CP: '#2b4c8c', R_POT: '#3e7fd6', R_NET9: '#1c1c1c', SW: '#444', SW_SPDT: '#444', BORNE2: '#2f8f4e' }[p.tipo] || '#666';
       corpo = '<rect x="' + (dx(x) - 4) + '" y="' + (dy(y) - 4.5) + '" width="' + (lg + 8) + '" height="9" rx="3" fill="' + fill + '" opacity=".9"/>' +
         '<text x="' + (dx(x) + lg / 2) + '" y="' + (dy(y) - 7) + '" fill="#fff" font-size="8.5" text-anchor="middle">' + esc(p.ref) + '</text>';
     }
@@ -427,7 +425,6 @@ function secaoDef() {
     '<li>Teclado, como um teclado feito à mão: chaves tácteis de 12 × 12 mm, de 4 pernas, que caem direto na furação (5 × 2 furos). As duas pernas de cima são ligadas por dentro, e as duas de baixo também: monte todas com a mesma orientação, pernas de 12,5 mm na horizontal (se ficar girada, a tecla fica sempre apertada). Os diodos ficam por baixo da placa (tracejado vermelho): o anodo soldado direto na perna de baixo à esquerda da chave e a perna do catodo (lado da faixa) dobrada na horizontal, emendada na do diodo vizinho: essas pernas formam a barra da linha (em cinza claro). Cada fileira tem duas barras, porque as 5 teclas da esquerda e as 5 da direita são linhas diferentes: não emende as duas no meio. As colunas e o resto são fios encapados. As capas são opcionais: dá para imprimir em 3D ou usar o botão redondo direto.</li>' +
     '<li>Buzzer: um disco piezo de 20 mm com fios, colado com fita dupla face na sobra à direita do teclado. O fio vermelho vai ao +5 V e o preto ao R7 de 1 kΩ, logo abaixo. Ao ligar, ele dá um bipe; cada tecla nova dá um clique, e a instrução BIP faz um clique (num laço, vira um tom).</li>' +
     '<li>Por fim, as telas: cada uma fica por cima dos chips, com a sua barra de pinos bem em cima da barra da placa (contorno azul), sobre apoios impressos em 3D. Nada é furado. Os quadradinhos amarelos são pontos livres da placa, perto dos cantos, onde os pés dos apoios podem encostar. A ligação é pelos jumpers fêmea-fêmea, da barra da tela à da placa. Para trocar uma EEPROM que fica embaixo, tire a tela.</li>' +
-    '<li>A tela gráfica (opcional, ST7920 de 128 × 64) fica no meio, entre a de texto e a de RAM, do mesmo jeito: em cima da sua barra J_LCD3, de 20 pinos, sobre 4 apoios, ligada por 20 jumpers fêmea-fêmea, pino 1 com pino 1. Q1, R8 e R9 invertem o pulso do Y7 do 74HCT138 para o E dela. Dá para soldar tudo agora e encaixar a tela depois: sem ela, o PC funciona igual. Antes de ligar, confira no módulo que o pino 15 é o PSB (o que liga o modo paralelo) e que a luz (pinos 19 e 20) já tem resistor na placa dele, como no 12864B.</li>' +
     '<li>Encaixe os chips aos poucos, etapa por etapa (abaixo e em hardware/REVISAO.md): U1 e U2; depois U3 a U9; depois U10 a U13; e assim por diante. Com os soquetes, cada etapa testa só o que já está encaixado.</li></ol>';
   // etapas
   h += '<h3>Etapas de montagem e teste</h3><p class="sub">Toque no número da etapa, acima do desenho, para ver só o que entra nela (os fios novos em destaque; o que veio antes, apagado). Para testar, use uma sonda: um LED com resistor de 1 kΩ até o GND, que acende em nível alto. Com 8 sondas na protoboard de teste, dá para ver um byte inteiro.</p><ol class="passos">';
@@ -439,7 +436,7 @@ function secaoDef() {
   h += '</ol>';
   // telas
   const pt = (q) => 'coluna ' + (q[0] + 1).toFixed(1).replace('.', ',') + ', linha ' + (q[1] + 1).toFixed(1).replace('.', ',');
-  h += '<h3>Telas e apoios</h3><p class="sub">Cada LCD de texto tem 98 × 60 mm, com 4 furos de 3 mm nos cantos (93 × 55 mm entre centros) para prender nos apoios. A tela gráfica (12864B) tem 93 × 70 mm, com furos de 2,7 mm a 88 × 65 mm entre centros; as três, lado a lado, ocupam a largura da placa. A parte de baixo da tela precisa ficar a pelo menos 15 mm da placa: embaixo dela há chips em soquetes (as EEPROMs no soquete torneado chegam a uns 10 mm) e capacitores de 100 nF em pé; nenhum eletrolítico. A posição do pino 1 da barra da tela (cerca de 10 mm da borda esquerda) muda de um fabricante para outro: confira no seu e, se for diferente, a tela só anda um pouco para o lado.</p><div class="scroll"><table><thead><tr><th>Tela</th><th>Onde fica</th><th>Pés dos apoios (pontos livres)</th></tr></thead><tbody>' +
+  h += '<h3>Telas e apoios</h3><p class="sub">Cada LCD tem 98 × 60 mm, com 4 furos de 3 mm nos cantos (93 × 55 mm entre centros) para prender nos apoios. A parte de baixo da tela precisa ficar a pelo menos 15 mm da placa: embaixo dela há chips em soquetes (as EEPROMs no soquete torneado chegam a uns 10 mm) e capacitores de 100 nF em pé; nenhum eletrolítico. A posição do pino 1 da barra da tela (cerca de 10 mm da borda esquerda) muda de um fabricante para outro: confira no seu e, se for diferente, a tela só anda um pouco para o lado.</p><div class="scroll"><table><thead><tr><th>Tela</th><th>Onde fica</th><th>Pés dos apoios (pontos livres)</th></tr></thead><tbody>' +
   D.lcds.map((l) => '<tr><td class="m">' + esc(l.ref) + '</td><td>canto de cima à esquerda na ' + pt(l.caixa) + '<small>por cima de ' + esc(l.embaixo.filter((r) => r[0] === 'U').join(', ')) + '</small></td><td>' + l.apoios.map(pt).join('<br>') + '</td></tr>').join('') + '</tbody></table></div>';
   // peças
   h += '<h3>Onde vai cada peça</h3><div class="scroll"><table><thead><tr><th>Peça</th><th>O que é</th><th>Posição</th></tr></thead><tbody>';

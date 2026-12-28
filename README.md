@@ -187,32 +187,9 @@ KiCad só rodam no Actions.
   redesenhadas a cada quadro, com listras que descem. No emulador, segurar
   uma tecla do seu teclado a mantém apertada no PC até soltar, como no
   teclado de verdade.
-- **Tela gráfica ST7920 (opcional)**: um LCD
-  gráfico de 128 × 64 ligado junto com a LCD de 20 × 4, no mesmo barramento
-  e nos mesmos RS = IR0 e RW = IR1, com o enable vindo do Y7 do 74HCT138, o
-  único código de pulso que sobrava (E3). Seis instruções novas nos opcodes
-  livres: `OUTC3`, `OUT3`, `CMD3 n`, `PRT3 n` escrevem; `STAT3` e `IN3`
-  leem para a RAM pelo B, porque os opcodes livres com RW = 1 não têm a
-  operação PASS da ALU. O sistema continua todo na LCD de texto; o
-  compilador ganhou `gcls`, `gpos`/`gbyte` (8 pixels por vez),
-  `pixel(x, y)` e o texto de 16 × 4 da tela gráfica (`gcursor`, `gprint`,
-  `gputc`). No exemplo "Gráficos", a moldura sai com `gbyte`, as
-  montanhas ponto a ponto e o carrinho anda com as setas. Medido a 10 kHz:
-  apagar tudo 0,25 s, a tela inteira byte a byte 0,6 s (laço desenrolado),
-  um ponto com `pixel` 25 ms (lê e grava 16 pixels). No hardware, o Y7 é
-  ativo em nível baixo e o E do ST7920 é ativo em alto: como as 6 portas do
-  74HC14 estão em uso, quem inverte é um BC547 (Q1) com R8 de 10 kΩ na base
-  e R9 de 10 kΩ de pull-up no coletor. A tela fica em cima da placa, entre
-  a LCD de texto e a de RAM (as três lado a lado), sobre apoios e ligada por
-  20 jumpers à barra J_LCD3 (PSB em +5 V para o modo paralelo; contraste no
-  trimpot do próprio módulo). Está
-  no esquema, na placa definitiva (etapa "Tela gráfica (preparação)"), no
-  modo "Fios e pinos" e na lista de compras (segunda compra, no Mercado
-  Livre: a Mult não tem o ST7920). Sem a tela, nada muda; com ela, é só
-  regravar o microcódigo.
 - **Fios e pinos** (seletor de modo na página): em vez do emulador rápido,
-  roda o próprio esquema do KiCad. Os 20 CIs, os 2 LCDs, a tela gráfica e o Q1 são simulados pela
-  tabela do datasheet (`simulacao/netsim.js`), ligados pelas 153 redes de
+  roda o próprio esquema do KiCad. Os 20 CIs e os 2 LCDs são simulados pela
+  tabela do datasheet (`simulacao/netsim.js`), ligados pelas 150 redes de
   `hardware/projeto.json`; o oscilador vira a cada meio período, as teclas
   fecham as chaves da matriz (com os diodos) e o buzzer, os registradores e o
   barramento são lidos dos fios. Um painel mostra qualquer CI como um DIP

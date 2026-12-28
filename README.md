@@ -202,9 +202,10 @@ KiCad só rodam no Actions.
   um ponto com `pixel` 25 ms (lê e grava 16 pixels). No hardware, o Y7 é
   ativo em nível baixo e o E do ST7920 é ativo em alto: como as 6 portas do
   74HC14 estão em uso, quem inverte é um BC547 (Q1) com R8 de 10 kΩ na base
-  e R9 de 10 kΩ de pull-up no coletor. A tela fica fora da placa, num cabo
-  de 20 jumpers que sai da barra J_LCD3, em pé na borda direita (PSB em
-  +5 V para o modo paralelo; contraste no trimpot do próprio módulo). Está
+  e R9 de 10 kΩ de pull-up no coletor. A tela fica em cima da placa, entre
+  a LCD de texto e a de RAM (as três lado a lado), sobre apoios e ligada por
+  20 jumpers à barra J_LCD3 (PSB em +5 V para o modo paralelo; contraste no
+  trimpot do próprio módulo). Está
   no esquema, na placa definitiva (etapa "Tela gráfica (preparação)"), no
   modo "Fios e pinos" e na lista de compras (segunda compra, no Mercado
   Livre: a Mult não tem o ST7920). Sem a tela, nada muda; com ela, é só

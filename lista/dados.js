@@ -68,7 +68,7 @@ self.LISTA = {
     // ---- Mercado Livre: tela gráfica (segunda compra, 27/12/2026) ----
     ['ml', 'grafica', 'Display LCD gráfico 128×64 com ST7920 (12864B, 20 pinos, azul)', 1, 50.99, 'a tela gráfica opcional; no anúncio tem de estar escrito ST7920 ou ter o pino 15 marcado PSB. O HG1286416-B não serve (é KS0108)'],
     ['ml', 'grafica', 'Transistor NPN BC547 (ou BC548, 2N3904, BC337)', 2, 0.50, 'Q1: inverte o pulso Y7 do 74HCT138 para o E da tela (e 1 de reserva); costuma vir em pacote de 10', true],
-    ['ml', 'grafica', 'Kit 40 jumpers fêmea-fêmea 20 cm', 1, 12.00, 'os 20 fios da barra J_LCD3 até a tela (dos 40 da primeira compra, as duas LCDs usam 32)', true],
+    ['ml', 'grafica', 'Kit 40 jumpers fêmea-fêmea 20 cm', 1, 12.00, 'os 20 fios da barra J_LCD3 até a tela, que fica em cima da placa entre as duas LCDs (dos 40 da primeira compra, as duas LCDs usam 32)', true],
     ['ml', 'grafica', 'Barra de pinos macho 1×40', 1, 3.00, '20 na placa (J_LCD3) e 20 na tela, se ela vier sem; sobram 16 da primeira compra', true],
     // ---- Outros ----
     // Fio rígido: cabo de rede CAT5e sólido (uns 5 m = 40 m de fio em 8 cores; a placa usa uns 27 m), que você já tem.

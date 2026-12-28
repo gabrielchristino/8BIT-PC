@@ -109,6 +109,23 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
 .legenda span{display:flex;gap:5px;align-items:center}
 .vrola{overflow:auto;margin-top:10px;border-radius:8px;max-height:80vh}
 .vplaca{display:block;width:100%;border-radius:8px;background:#1a1d21}
+.cgram{margin-top:16px}
+/* Celular em pé (como um Galaxy S22 Ultra, 384 px): as 3 telas e o teclado cabem de uma vez na tela */
+@media(max-width:600px){
+  .band{padding:14px 8px}
+  .bench{gap:12px;margin-top:14px}
+  .card{padding:8px;border-radius:10px}
+  .screens{gap:6px}
+  .lcd{padding:5px 6px 6px;border-radius:8px}
+  .lcd span{font-size:11px;line-height:1.3;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kb{gap:5px;margin-top:8px}
+  .kr{gap:4px}
+  .kb button{height:40px;font-size:13px;border-radius:6px}
+  .kb button small{top:1px;right:3px;font-size:9px}
+  .cgram{margin-top:10px}
+}
+/* Na tela de toque não há teclado físico para capturar */
+@media(pointer:coarse){.foco{display:none!important}}
 </style>
 </head>
 <body>
@@ -121,10 +138,10 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
       <div class="lcd"><span>LCD principal (tela)</span><canvas id="lcd1"></canvas></div>
       <div class="lcd"><span>Tela gráfica ST7920, 128×64 (opcional: o pulso Y7 que sobrava no 74HCT138, invertido pelo Q1)</span><canvas id="lcd3"></canvas></div>
       <div class="lcd"><span>LCD de RAM (a memória de dados: 80 células na tela)</span><canvas id="lcd2"></canvas></div>
-      <div class="lcd"><span>CGRAM do LCD de RAM (variáveis do sistema; em destaque, o ponteiro)</span><div class="ram" id="ram"></div></div>
     </div>
     <button id="foco" class="foco" hidden></button>
     <div class="kb" id="kb"></div>
+    <div class="lcd cgram"><span>CGRAM do LCD de RAM (variáveis do sistema; em destaque, o ponteiro)</span><div class="ram" id="ram"></div></div>
     <p class="note">Também dá para usar o teclado do computador quando o editor não está em foco: setas, Enter, Esc, Backspace, F1 a F10 e Delete (limpar). No teclado da página, o canto de cada tecla mostra o que ela dá com Shift (como o <code>:</code> no ponto e o <code>;</code> na vírgula) e com Fn. Cada tecla fica apertada até o programa varrer a linha dela algumas vezes, como um dedo de verdade.</p>
     <p class="note">Menu: setas e Enter, ou o número do item. A IDE (último item) cria e altera programas em mnemônicos, gravados nas duas EEPROMs: digite uma linha e Enter para gravá-la antes do cursor (<code>ldi 05</code>, <code>prt "Oi"</code>, <code>ljmp 81:03</code>), Delete apaga a linha, → entra no banco de um LJMP, F1 roda e Esc volta. Na lista da IDE, C copia e A apaga. Reiniciar mantém o que foi gravado; "Montar e reiniciar" grava as EEPROMs de novo com o código do editor.</p>
   </div>

@@ -126,9 +126,16 @@ td:first-child,td:nth-child(2){font-family:"JetBrains Mono",monospace;white-spac
 }
 /* Na tela de toque não há teclado físico para capturar */
 @media(pointer:coarse){.foco{display:none!important}}
+.pcnav{display:flex;gap:2px;padding:6px max(4vw,16px) 0;border-bottom:1px solid var(--line);font:600 15px Inter,system-ui,sans-serif;overflow-x:auto}
+.pcnav a{color:var(--dim);text-decoration:none;padding:10px 14px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.pcnav a:hover{color:var(--ink)}
+.pcnav a[aria-current]{color:var(--ink);border-bottom-color:var(--led)}
+.pcnav a:focus-visible{outline:2px solid var(--warn);outline-offset:-2px}
 </style>
 </head>
 <body>
+<nav class="pcnav" aria-label="PC 74xx mini"><a href="../lista/index.html">Peças</a><a href="../montagem/index.html">Montagem</a><a href="../emulador/index.html" aria-current="page">Emulador</a></nav>
+<script>try { localStorage.setItem('pc74-aba', 'emulador'); } catch (e) { /* sem armazenamento */ }</script>
 <header class="band"><div class="wrap">
 <h1>PC 74xx mini: emulador</h1>
 <p>Simula ciclo a ciclo o computador de 8 bits de 20 chips: microcódigo em 2 EEPROMs, ALU em outras 2, dois LCDs HD44780 (um é a tela, o outro é a RAM, com os tempos reais de cada comando) e o teclado lido por software. Os avisos mostram o que daria errado no hardware de verdade. No modo "Fios e pinos", roda o próprio esquema, CI por CI.</p>

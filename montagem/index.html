@@ -63,9 +63,16 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok)}
 .info .ptos small{display:block;color:var(--dim)}
 .sw2{float:right;display:flex;gap:6px;align-items:center;color:var(--ink)}
 @media(max-width:700px){table{font-size:13px}th,td{padding:6px 4px}}
+.pcnav{display:flex;gap:2px;padding:6px max(4vw,16px) 0;border-bottom:1px solid var(--line);font:600 15px Inter,system-ui,sans-serif;overflow-x:auto}
+.pcnav a{color:var(--dim);text-decoration:none;padding:10px 14px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.pcnav a:hover{color:var(--ink)}
+.pcnav a[aria-current]{color:var(--ink);border-bottom-color:var(--led)}
+.pcnav a:focus-visible{outline:2px solid var(--warn);outline-offset:-2px}
 </style>
 </head>
 <body>
+<nav class="pcnav" aria-label="PC 74xx mini"><a href="../lista/index.html">Peças</a><a href="../montagem/index.html" aria-current="page">Montagem</a><a href="../emulador/index.html">Emulador</a></nav>
+<script>try { localStorage.setItem('pc74-aba', 'montagem'); } catch (e) { /* sem armazenamento */ }</script>
 <header class="band"><div class="wrap">
 <h1>Montagem do PC 74xx mini</h1>
 <p class="lead">Onde vai cada chip, cada peça e cada fio na placa de 20 × 30 cm, furo por furo, e o gravador das EEPROMs na protoboard. Tudo foi gerado do mesmo esquema que os testes simulam, e o gerador confere que estes fios ligam exatamente as redes do esquema. Marque os fios conforme for soldando: a página guarda o que você marcou.</p>

@@ -49,9 +49,16 @@ a{color:#ffb3ad}
 .notes ul{margin:10px 0 0;padding-left:20px;color:var(--dim)}
 .notes li{margin-top:6px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--dim)}.stack td:empty{display:none}.stack tr.cat td{padding-inline-start:0}.stack tr.cat td::before{content:none}}
+.pcnav{display:flex;gap:2px;padding:6px max(4vw,16px) 0;border-bottom:1px solid var(--line);font:600 15px Inter,system-ui,sans-serif;overflow-x:auto}
+.pcnav a{color:var(--dim);text-decoration:none;padding:10px 14px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.pcnav a:hover{color:var(--ink)}
+.pcnav a[aria-current]{color:var(--ink);border-bottom-color:var(--led)}
+.pcnav a:focus-visible{outline:2px solid var(--warn);outline-offset:-2px}
 </style>
 </head>
 <body>
+<nav class="pcnav" aria-label="PC 74xx mini"><a href="../lista/index.html" aria-current="page">Peças</a><a href="../montagem/index.html">Montagem</a><a href="../emulador/index.html">Emulador</a></nav>
+<script>try { localStorage.setItem('pc74-aba', 'lista'); } catch (e) { /* sem armazenamento */ }</script>
 <header class="band"><div class="wrap">
 <h1 id="titulo">O PC 74xx mini sai por cerca de R$ 630, mais o frete</h1>
 <p class="lead">Tudo para montar o computador mínimo: <span id="nchips">22</span> chips (20 do computador e 2 do gravador), dois LCDs 20×4 (a tela e a RAM), a placa definitiva e os soquetes, duas protoboards (gravador e testes), fios, capacitores, resistores, fonte, peças do teclado e o gravador das EEPROMs. Preços conferidos em 23/12/2026 (os chips, todos na Mult, em 24/12/2026); os marcados como estimativa ainda não foram conferidos na loja. Na Mult e na Proesi, valor no PIX.</p>
